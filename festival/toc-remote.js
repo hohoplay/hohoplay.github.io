@@ -26,11 +26,14 @@
   // [ADD] 2026-11-28: 검색결과(구글·네이버·다음·빙)를 눌러 장소 상세페이지로 들어온 방문자는 지도 페이지 위 바텀시트로 보여 준다.
   //   - 검색 로봇은 클릭 출처(referrer)가 없어서 이 이동을 하지 않는다. 주소를 직접 입력하거나 다른 곳에서 들어온 경우도 그대로 상세 페이지가 열린다.
   //   - 끄려면 아래 SHEET_FROM_SEARCH 를 false 로 바꾼다. 주소 끝에 ?nosheet 를 붙여도 이동하지 않는다.
-  // [2026-11-29] 끔(false): 검색에서 온 방문자·심사 도구에게 상세페이지 대신 지도가 보이면 애드센스 '가치 없는 콘텐츠'·구글 '속이는 이동'으로 볼 수 있어,
-  //   상세페이지는 누가 열어도 장소 소개가 그대로 보이게 한다. 다시 켜려면 true 로 바꾼다.
-  var SHEET_FROM_SEARCH = false;
+  // [2026-11-29] 대표님 결정: 어제 방식 유지. 다만 심사 도구·검색 로봇·PC 방문자는 상세페이지가 그대로 보이게 범위를 좁혔다.
+  //   이동은 "검색(구글·네이버·다음·빙)을 눌러 들어온 + 터치 화면(폰·태블릿) + 자동 조작 도구(webdriver)가 아닌" 방문자에게만 한다.
+  //   → 로봇(출처 없음)·PC·자동 점검 도구는 장소 이름·소개·운영시간·요금·주소가 있는 상세페이지를 그대로 본다.
+  var SHEET_FROM_SEARCH = true;
+  var realTouch = false;
+  try { realTouch = !navigator.webdriver && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 820px)').matches; } catch (e) { realTouch = false; }
   try {
-    if (SHEET_FROM_SEARCH && !embedded && /^\/festival\/detail\/[^\/?#]+\.html$/.test(location.pathname) &&
+    if (SHEET_FROM_SEARCH && realTouch && !embedded && /^\/festival\/detail\/[^\/?#]+\.html$/.test(location.pathname) &&
         location.search.indexOf('nosheet') < 0 && document.referrer) {
       var rh = '';
       try { rh = new URL(document.referrer).hostname; } catch (e) { rh = ''; }
