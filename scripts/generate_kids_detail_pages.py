@@ -332,17 +332,17 @@ def main():
             )
         # [ADD] 2026-11-29: 장소 에디터에서 확인(체크)한 육아 편의시설(수유실·기저귀교환대·유아의자)만 보여 준다. 체크한 것이 없으면 카드 전체를 생략한다.
         _am = []
-        for _k, _ic, _nm in (("nursingRoom", "🍼", "수유실"), ("diaperTable", "🚼", "기저귀교환대"), ("highChair", "🪑", "유아의자")):
+        for _k, _ic, _nm, _vb in (("nursingRoom", "🍼", "수유실", "있어요"), ("diaperTable", "🚼", "기저귀교환대", "있어요"), ("highChair", "🪑", "유아의자", "있어요"), ("stroller", "🛒", "유모차 대여", "가능해요"), ("wheelchair", "♿", "휠체어 대여", "가능해요")):
             if p.get(_k):
                 _t = str(p.get(_k + "Note") or "").strip()
                 _am.append(
                     '      <div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed #bbf7d0;font-size:14px;line-height:1.5">'
-                    f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">있어요' + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
+                    f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">' + _vb + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
                 )
         if _am:
             my_notes += (
                 '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
-                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 육아 편의시설</div>\n'
+                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 육아·이동 편의시설</div>\n'
                 + "".join(_am)
                 + '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 시설만 보여드려요 · 방문 전 한 번 더 확인해 주세요</div>\n'
                 '    </div>\n'
