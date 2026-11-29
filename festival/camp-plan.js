@@ -14,7 +14,7 @@
  *  - 입구: window.HohoCampPlan.open(champ, { mode: 'camp' | 'day' })  (mode 생략 = 'camp') — champ = { contentid, title, addr, lat?, lng?, tel?/_tel?, fee?, hours?, placeType?, costTag?, _near? }
  *          champ._near 는 nearby-pick.js 의 onPicks 콜백이 채운다([{ title, km, placeType, contentid }]).
  *
- * [ADD] 2026-11-30 "🚑 갑자기 아플 때" 칸: 메모 위에 카카오맵 검색 링크 — 근처 응급실·달빛어린이병원(일정 주소에서 시/구를 뽑아 "서울 노원구 응급실"로 검색), 폰에서만 "🎟️ 카카오맵 혜택"(앱). 링크만 건다(병원 데이터는 저장하지 않음).
+ * [ADD] 2026-11-30 "🚑 갑자기 아플 때" 칸: 메모 위에 카카오맵 검색 링크 — 근처 응급실(일정 주소에서 시/구를 뽑아 "서울 노원구 응급실"로 검색), 폰에서만 "🎟️ 카카오맵 혜택"(앱, "혜택 모아보기 노원구"처럼 동네를 붙여 검색). 달빛어린이병원 버튼은 뺐다(2026-11-30). 링크만 건다(병원 데이터는 저장하지 않음).
  * [ADD] 2026-11-30 길찾기 버튼: 각 날짜의 "🏨 숙박 넣기" 옆 "🚗 카카오맵 길찾기" — 그날 일정 중 위치가 있는 장소를 순서대로 출발·경유지·도착으로 묶어 카카오맵 길찾기를 연다.
  *    폰: https://m.map.kakao.com/scheme/route?sp=&vp=&vp2=…&ep=&by=car (카카오 공식 URL 스킴, 경유지 최대 5곳 = 장소 최대 7곳). PC 웹 카카오맵은 링크로 경유지를 못 넣어서 출발→도착만 열고 경유지 이름을 안내한다.
  * [ADD] 2026-11-28 숙박 칸: 일정 아래 "🏨 숙박 넣기" — 카카오 숙박(AD5)에서 호텔·리조트·콘도·펜션·풀빌라·글램핑만 보여 준다(모텔·여관·대실 등은 뺌). 줄 종류는 식사와 같은 k:'m' (제목이 🏨 로 시작).
@@ -1239,20 +1239,20 @@
         }
         return 'https://map.kakao.com/?q=' + encodeURIComponent(q);
     }
+    function emArea() { var R = emRegion(); return R.gu || R.sido || ''; }   // 혜택 검색에 붙일 동네(구·시·군, 없으면 시/도)
+    function emBenefitUrl() { return 'https://m.map.kakao.com/scheme/search?q=' + encodeURIComponent('혜택 모아보기' + (emArea() ? ' ' + emArea() : '')); }
     function emHtml() {
         var R = emRegion(), phone = isPhone();
         var lab = R.sido ? (R.gu ? R.sido + ' ' + R.gu : R.sido) : '';
         var st = 'display:inline-block;text-decoration:none;color:#334155';
         var h = '<h3>🚑 갑자기 아플 때</h3>';
         h += '<p class="cp-sub" style="margin-bottom:8px">' + (lab ? '<b>' + esc(lab) + '</b> 기준으로 ' : '') + '카카오맵 검색이 열려요. 위급하면 바로 <b>119</b>. 운영 여부·소아 진료 가능 여부는 가기 전에 전화로 꼭 확인하세요.</p>';
-        h += '<a class="cp-btn small" style="' + st + '" href="' + esc(emUrl('응급실')) + '" target="_blank" rel="noopener">🚑 근처 응급실</a> ' +
-            '<a class="cp-btn small" style="' + st + '" href="' + esc(emUrl('달빛어린이병원')) + '" target="_blank" rel="noopener">🏥 달빛어린이병원</a>';
-        if (phone) h += ' <a class="cp-btn small" style="' + st + '" href="' + esc('https://m.map.kakao.com/scheme/search?q=' + encodeURIComponent('혜택 모아보기')) + '" target="_blank" rel="noopener">🎟️ 카카오맵 혜택 (앱)</a>';
+        h += '<a class="cp-btn small" style="' + st + '" href="' + esc(emUrl('응급실')) + '" target="_blank" rel="noopener">🚑 근처 응급실</a>';
+        if (phone) h += ' <a class="cp-btn small" style="' + st + '" href="' + esc(emBenefitUrl()) + '" target="_blank" rel="noopener">🎟️ 카카오맵 혜택' + (emArea() ? ' · ' + esc(emArea()) : '') + '</a>';
         if (R.sido && R.gu) {
-            h += '<div class="cp-sub" style="margin:8px 0 0">그 지역에 없으면 넓게 찾기: <a href="' + esc(emUrl('응급실', true)) + '" target="_blank" rel="noopener">' + esc(R.sido) + ' 전체 응급실</a> · ' +
-                '<a href="' + esc(emUrl('달빛어린이병원', true)) + '" target="_blank" rel="noopener">' + esc(R.sido) + ' 전체 달빛어린이병원</a></div>';
+            h += '<div class="cp-sub" style="margin:8px 0 0">그 지역에 없으면 넓게 찾기: <a href="' + esc(emUrl('응급실', true)) + '" target="_blank" rel="noopener">' + esc(R.sido) + ' 전체 응급실</a></div>';
         }
-        if (phone) h += '<div class="cp-sub" style="margin:6px 0 0">혜택은 카카오맵 앱(5.20 이상)에서 열려요. 목록이 안 나오면 앱 첫 화면의 “혜택”을 눌러 보세요.</div>';
+        if (phone) h += '<div class="cp-sub" style="margin:6px 0 0">혜택은 카카오맵 앱(5.20 이상)에서 열려요' + (emArea() ? ' (“혜택 모아보기 ' + esc(emArea()) + '”로 검색)' : '') + '. 목록이 안 나오면 앱 첫 화면의 “혜택”을 눌러 보세요.</div>';
         return h;
     }
 
