@@ -114,41 +114,46 @@ SITE_HEADER_HTML = """<nav class="bg-white/80 backdrop-blur-md border-b sticky t
                 <span class="text-2xl font-black tracking-tighter uppercase"><span class="text-indigo-600">HOHO</span><span class="text-violet-500"> PLAY</span></span>
             </a>
             <div class="hidden md:flex space-x-2 items-center">
-                <div class="relative group">
-                    <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">\U0001F3AE 플레이하기 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
-                    <div class="absolute left-0 top-full mt-2 w-40 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        <a href="/game/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">전체게임</a>
-                        <a href="/vote/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
-                        <a href="/quiz/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
-                        <a href="/fortune/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">운세</a>
+                    <div class="relative group">
+                        <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">\U0001F5FA️ 아이랑 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute left-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/festival/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도</a>
+                            <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
+                            <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
+                            <a href="/festival/pick.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
+                            <a href="/festival/roulette.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
+                            <a href="/festival/poster.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">\U0001F3AE 플레이하기 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute left-0 top-full mt-2 w-40 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/game/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">전체게임</a>
+                            <a href="/vote/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
+                            <a href="/quiz/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
+                            <a href="/fortune/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">운세</a>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">\U0001F4AC 소통·정보 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute left-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/blog/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">커뮤니티</a>
+                            <a href="/blog/magazine/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-indigo-600 bg-indigo-50 transition">호호 매거진</a>
+                            <a href="/guides/index.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">게임공략</a>
+                            <a href="/dream/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">꿈해몽 사전</a>
+                            <a href="/partner/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">파트너</a>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="text-slate-400 hover:text-slate-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">약관·정책 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute right-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/terms/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">이용약관</a>
+                            <a href="/privacy/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">개인정보처리방침</a>
+                            <a href="/copyright/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">저작권·콘텐츠 정책</a>
+                            <a href="/guide/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">FAQ</a>
+                        </div>
                     </div>
                 </div>
-                <div class="relative group">
-                    <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">\U0001F4AC 소통·정보 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
-                    <div class="absolute left-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        <a href="/blog/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">커뮤니티</a>
-                        <a href="/blog/magazine/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-indigo-600 bg-indigo-50 transition">호호 매거진</a>
-                        <a href="/festival/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도</a>
-                        <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
-                        <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
-                        <a href="/festival/pick.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
-                        <a href="/festival/roulette.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
-                        <a href="/festival/poster.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
-                        <a href="/guides/index.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">게임공략</a>
-                        <a href="/dream/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">꿈해몽 사전</a>
-                        <a href="#" onclick="goPartner();return false;" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">파트너</a>
-                    </div>
-                </div>
-                <div class="relative group">
-                    <button class="text-slate-400 hover:text-slate-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">약관·정책 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
-                    <div class="absolute right-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        <a href="/terms/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">이용약관</a>
-                        <a href="/privacy/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">개인정보처리방침</a>
-                        <a href="/copyright/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">저작권·콘텐츠 정책</a>
-                        <a href="/guide/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">FAQ</a>
-                    </div>
-                </div>
-            </div>
             <div class="flex items-center gap-2 sm:gap-3">
                 <button id="menu-btn" onclick="toggleMenu()" class="md:hidden flex flex-col justify-center items-center w-10 h-10 gap-1.5 rounded-xl hover:bg-slate-100 transition">
                     <span id="bar1" class="block w-6 h-0.5 bg-slate-700 transition-all duration-300"></span>
@@ -160,30 +165,36 @@ SITE_HEADER_HTML = """<nav class="bg-white/80 backdrop-blur-md border-b sticky t
     </div>
     <div id="mobile-menu" class="hidden md:hidden bg-white border-t shadow-lg">
         <div class="px-4 py-4 space-y-1">
-            <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">\U0001F3AE 플레이하기</div>
-            <a href="/game/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">전체게임</a>
-            <a href="/vote/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
-            <a href="/quiz/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
-            <a href="/fortune/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">운세</a>
-            <div class="border-t my-2"></div>
-            <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">\U0001F4AC 소통·정보</div>
-            <a href="/blog/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">커뮤니티</a>
-            <a href="/blog/magazine/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-indigo-600 bg-indigo-50 transition">호호 매거진</a>
-            <a href="/festival/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도</a>
-            <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
-            <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
-            <a href="/festival/pick.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
-            <a href="/festival/roulette.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
-            <a href="/festival/poster.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
-            <a href="/guides/index.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">게임공략</a>
-            <a href="/dream/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">꿈해몽 사전</a>
-            <a href="#" onclick="goPartner();return false;" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">파트너</a>
-            <div class="border-t my-2"></div>
-            <a href="/terms/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">이용약관</a>
-            <a href="/privacy/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">개인정보처리방침</a>
-            <a href="/copyright/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">저작권·콘텐츠 정책</a>
-            <a href="/guide/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">FAQ</a>
-        </div>
+
+                <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">\U0001F5FA️ 아이랑</div>
+                <a href="/festival/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도</a>
+                <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
+                <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
+                <a href="/festival/pick.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
+                <a href="/festival/roulette.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
+                <a href="/festival/poster.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
+
+                <div class="border-t my-2"></div>
+                <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">\U0001F3AE 플레이하기</div>
+                <a href="/game/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">전체게임</a>
+                <a href="/vote/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
+                <a href="/quiz/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
+                <a href="/fortune/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">운세</a>
+
+                <div class="border-t my-2"></div>
+                <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">\U0001F4AC 소통·정보</div>
+                <a href="/blog/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">커뮤니티</a>
+                <a href="/blog/magazine/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-indigo-600 bg-indigo-50 transition">호호 매거진</a>
+                <a href="/guides/index.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">게임공략</a>
+                <a href="/dream/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">꿈해몽 사전</a>
+                <a href="/partner/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">파트너</a>
+
+                <div class="border-t my-2"></div>
+                <a href="/terms/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">이용약관</a>
+                <a href="/privacy/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">개인정보처리방침</a>
+                <a href="/copyright/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">저작권·콘텐츠 정책</a>
+                <a href="/guide/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">FAQ</a>
+            </div>
     </div>
 </nav>
 <div id="menu-overlay" onclick="toggleMenu()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:40;background:rgba(0,0,0,0.3);"></div>"""
@@ -378,6 +389,70 @@ def summary_text(content, title=""):
 # 맡긴다.
 def plain_text_excerpt(content, length=200, title=""):
     return summary_text(content, title)[:length]
+
+
+# [ADD] 2026-11-30: 매거진 목록 미리보기에 "한줄요약"을 대신 보여달라는 요청.
+# 글 본문 맨 위에 "📌 한줄요약" 라벨 뒤에 한 문장을 적은 박스를 두는 글이 많다(박스 모양은
+# <p>/<div>/<strong> 등 글마다 달라서, 모양이 아니라 "라벨 글자 + 그 바로 뒤 첫 문단"으로 찾는다).
+# 한줄요약이 있으면 라벨("한줄요약") 글자는 빼고 📌 이모지와 요약 문장만 보여주고,
+# 없으면 예전처럼 본문 앞부분(plain_text_excerpt)을 그대로 쓴다.
+# 목록 미리보기에만 쓰고, 글의 메타 설명(description)은 건드리지 않는다.
+_ONELINE_LABEL_RE = re.compile(r"(?:📌\s*)?한\s*줄\s*요\s*약")
+_ONELINE_STOP_RE = re.compile(r"</p>|</div>|<p\b|<div\b|<ul\b|<ol\b|<li\b|<h[1-6]\b|<table\b|<br\b|</li>|</blockquote>|<blockquote\b", re.I)
+_ONELINE_MAX = 300
+
+
+def one_line_summary(content):
+    """본문에서 '한줄요약' 박스의 문장만 뽑아 돌려준다. 없거나 너무 짧으면 빈 문자열."""
+    text = content or ""
+    for m in _ONELINE_LABEL_RE.finditer(text):
+        # 문장 속에 우연히 들어간 "한줄요약이 있으면…" 같은 말은 라벨이 아니다 —
+        # 라벨은 태그 바로 뒤에서 시작하고, 바로 뒤에 태그 또는 ':' '-' 구분 기호가 온다.
+        if not re.search(r"(?:>|^)\s*$", text[:m.start()]):
+            continue
+        if not re.match(r"\s*(?:<|[:：\-–—])", text[m.end():]):
+            continue
+        tail = text[m.end():]
+        # 라벨이 든 태그가 닫힐 때까지(</p> </div> </strong> 등)는 라벨의 일부로 본다.
+        close = re.match(r"((?:\s*</(?:strong|b|span|em|i|h[1-6]|p|div|dt|th|summary)>)+)", tail, re.I)
+        same = tail
+        if close:
+            tail = tail[close.end():]
+            same = ""          # 라벨 태그가 닫혔으니 같은 줄 뒤쪽 글자는 요약이 아니다
+        else:
+            # 라벨 바로 뒤가 같은 문단 안의 글자("한줄요약: 문장")이면 그 글자가 요약이다.
+            lead = re.match(r"\s*[:：\-–—]\s*([^<]{8,})", tail)
+            if lead:
+                same = lead.group(1)
+            else:
+                same = ""
+        if same:
+            body = _clean_text(same)
+        else:
+            # 라벨 뒤의 여는 태그(<p ...>, <div ...>, <span ...>)는 건너뛰고 첫 문단 글자를 모은다.
+            rest = tail
+            while True:
+                om = re.match(r"\s*<(?:p|div|span|strong|b|em|i)\b[^>]*>", rest, re.I)
+                if not om:
+                    break
+                rest = rest[om.end():]
+            sm = _ONELINE_STOP_RE.search(rest)
+            chunk = rest[:sm.start()] if sm else rest[:600]
+            body = _clean_text(chunk)
+        body = body.lstrip(":：-–— ").strip()
+        if len(body) >= 8:
+            if len(body) > _ONELINE_MAX:
+                body = body[:_ONELINE_MAX].rstrip() + "…"
+            return body
+    return ""
+
+
+def list_preview(content, title=""):
+    """매거진 목록 미리보기 문구: 한줄요약이 있으면 '📌 요약문장', 없으면 본문 앞부분."""
+    one = one_line_summary(content)
+    if one:
+        return "📌 " + one
+    return plain_text_excerpt(content, title=title)
 
 
 # ───────────────────────────────────────────────────────────────────────────
@@ -871,7 +946,7 @@ def generate_post_pages(posts):
         detail = details.get(p["id"])
         if not detail:
             continue
-        post_excerpts[p["id"]] = plain_text_excerpt(detail.get("content", ""), title=detail.get("title", ""))
+        post_excerpts[p["id"]] = list_preview(detail.get("content", ""), title=detail.get("title", ""))
         html_out = render_post_html(template, detail, magazine_titles, post_lanes)
         with open(target_path, "w", encoding="utf-8") as f:
             f.write(html_out)
@@ -1254,7 +1329,10 @@ def _render_archive_page(*, doc_title, desc, canonical, noindex, h1, intro, chip
 # 폴더형 정적 페이지로 만든다(번호 링크가 진짜 <a>라 검색 로봇도 따라갈 수 있다).
 # 2페이지부터는 noindex,follow + 광고 코드 없음 — 목록만 있는 페이지가 검색·광고 심사에서
 # 얇은 페이지로 보이지 않게 하고, sitemap 자동 추가 대상에서도 빠진다(sync_sitemap.py는 noindex를 건너뜀).
-MAGAZINE_PAGE_SIZE = 10
+# [CHANGE] 2026-11-30: 한 페이지 글 수를 10개 → 25개로 늘림(대표님 요청: 45개 글이 5페이지로 나뉘던 것을
+# 2페이지로). 글이 50개를 넘으면 자동으로 3페이지가 된다. 줄어서 필요 없어진 예전 페이지
+# 폴더(page/3~5 등)는 _prune_extra_pages()가 다음 실행 때 지운다.
+MAGAZINE_PAGE_SIZE = 25
 
 
 def _page_path(base_url, n):
