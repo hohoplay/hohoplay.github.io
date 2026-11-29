@@ -16,6 +16,8 @@ data/kids_places.json 중복 장소 검사
      - 한 이름이 다른 이름을 통째로 포함 ("마리앤쥬" ⊂ "마리앤쥬 부산점"), 또는
      - 도로명+번지가 같고 이름도 꽤 비슷함 ("레이저아레나 광안점" ↔ "레이저태그스포츠 광안점")
   ※ 같은 건물에 있는 서로 다른 시설(예: 다이나믹메이즈/런닝맨)은 이름이 달라서 안 걸린다.
+  ※ [2026-11-29] 숨김("hidden": true — 에디터의 운영 OFF) 항목은 지도·검색에 나오지 않는 정리된 중복이므로 검사에서 뺀다.
+     (숨겨 둔 중복 때문에 매번 빨간 X가 뜨던 문제 — 아틀란티스 대구점 kids-0719/0722)
   ※ 진짜 서로 다른 곳인데 걸리면, 아래 KNOWN_DIFFERENT에 그 짝을 추가하거나, 둘 중
      한 항목에 "notDuplicateOf": ["kids-0000"]을 넣어두면 그 짝은 더 이상 경고하지 않는다.
 
@@ -98,7 +100,9 @@ def road_key(addr):
 
 def main():
     with open(DATA_PATH, encoding='utf-8') as f:
-        places = json.load(f)
+        all_places = json.load(f)
+    places = [p for p in all_places if not p.get('hidden')]   # 숨김(운영 OFF) 항목은 제외
+    n_hidden = len(all_places) - len(places)
 
     problems = []
     seen_ids = {}
@@ -139,7 +143,7 @@ def main():
             if reason:
                 problems.append((reason, a['id'], a['title'], b['id'], b['title']))
 
-    lines = ['## 아이랑 장소 중복 검사', '', '- 검사한 장소: %d곳' % len(places)]
+    lines = ['## 아이랑 장소 중복 검사', '', '- 검사한 장소: %d곳' % len(places) + (' (숨김 %d곳 제외)' % n_hidden if n_hidden else '')]
     if problems:
         lines += ['- 중복 의심: **%d쌍**' % len(problems), '',
                   '| 이유 | 앞 항목 | 뒤 항목 |', '|---|---|---|']
