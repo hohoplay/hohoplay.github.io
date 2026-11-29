@@ -14,6 +14,8 @@
  *  - 입구: window.HohoCampPlan.open(champ, { mode: 'camp' | 'day' })  (mode 생략 = 'camp') — champ = { contentid, title, addr, lat?, lng?, tel?/_tel?, fee?, hours?, placeType?, costTag?, _near? }
  *          champ._near 는 nearby-pick.js 의 onPicks 콜백이 채운다([{ title, km, placeType, contentid }]).
  *
+ * [ADD] 2026-11-30 길찾기 버튼: 각 날짜의 "🏨 숙박 넣기" 옆 "🚗 카카오맵 길찾기" — 그날 일정 중 위치가 있는 장소를 순서대로 출발·경유지·도착으로 묶어 카카오맵 길찾기를 연다.
+ *    폰: https://m.map.kakao.com/scheme/route?sp=&vp=&vp2=…&ep=&by=car (카카오 공식 URL 스킴, 경유지 최대 5곳 = 장소 최대 7곳). PC 웹 카카오맵은 링크로 경유지를 못 넣어서 출발→도착만 열고 경유지 이름을 안내한다.
  * [ADD] 2026-11-28 숙박 칸: 일정 아래 "🏨 숙박 넣기" — 카카오 숙박(AD5)에서 호텔·리조트·콘도·펜션·풀빌라·글램핑만 보여 준다(모텔·여관·대실 등은 뺌). 줄 종류는 식사와 같은 k:'m' (제목이 🏨 로 시작).
  * [ADD] 2026-11-23 식사 칸: 일정 아래 "🍴 식당·카페 넣기" — 앞 장소 근처 음식점(FD6)·카페(CE7)를 카카오 장소검색으로 찾아 일정에 넣는다(줄 종류 k:'m').
  *    카카오 지도 SDK(services)는 처음 누를 때만 불러온다(지도 페이지는 이미 불러와 있으면 재사용). 영업시간·메뉴는 저장하지 않고 카카오맵 확인으로 안내한다.
@@ -113,13 +115,6 @@
     var cfg = MODES.camp;
     function fill(t) { return String(t == null ? '' : t).replace(/\{P\}/g, cfg.placeLabel); }
 
-    // [ADD] 2026-11-28: 일정표 종이의 메모 칸에서 거리 표시("앞 장소에서 약 1.5km" · "같은 곳")만 진한 주황색으로 눈에 띄게 한다. 나머지 글자는 그대로.
-    function memoHtml(m) {
-        return String(m == null ? '' : m).split(' · ').map(function (seg) {
-            var h = esc(seg);
-            return (/에서 약\s*[\d.,]+\s*(km|m)\b|같은 곳/i.test(seg)) ? '<b style="color:#c2410c;font-weight:800">' + h + '</b>' : h;
-        }).join(' · ');
-    }
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -309,7 +304,6 @@
             '#campPlan .cp-add textarea{flex:1 1 auto;width:auto;min-width:0}' +
             '#campPlan .cp-title{font-weight:800}' +
             '#campPlan .cp-memo{font-size:13px!important;color:#475569}' +
-            '#campPlan .cp-km{display:inline-block;margin-top:5px;padding:4px 10px;border:1px solid #fdba74;border-radius:8px;background:#fff7ed;font-size:13px;font-weight:800;line-height:1.3;color:#c2410c}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}' +
             '#campPlan .cp-bd{display:inline-block;font-size:11.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}' +
             '#campPlan .cp-bd.in,#campPlan .cp-bd.out{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}' +
@@ -372,7 +366,7 @@
             '#cp-print-host .cpp .rt-t i,#cpPaper .cpp .rt-t i{flex:1;height:0;border-top:2px solid #64748b}' +
             '#cp-print-host .cpp .rt-t i.off,#cpPaper .cpp .rt-t i.off{border-top-color:transparent}' +
             '#cp-print-host .cpp .rt-t b,#cpPaper .cpp .rt-t b{flex:none;width:26px;height:26px;box-sizing:border-box;border:2px solid #334155;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#111;background:#fff;line-height:1}' +
-            '#cp-print-host .cpp .rt-d,#cpPaper .cpp .rt-d{position:absolute;left:0;top:-15px;transform:translateX(-50%);font-size:10.5px;font-weight:800;color:#c2410c;white-space:nowrap}' +
+            '#cp-print-host .cpp .rt-d,#cpPaper .cpp .rt-d{position:absolute;left:0;top:-15px;transform:translateX(-50%);font-size:10px;color:#475569;white-space:nowrap}' +
             '#cp-print-host .cpp .rt-nm,#cpPaper .cpp .rt-nm{font-size:11.5px;font-weight:700;line-height:1.3;margin-top:4px;padding:0 3px;overflow-wrap:anywhere;min-height:2.6em}' +
             '#cp-print-host .cpp .rt-tm,#cpPaper .cpp .rt-tm{font-size:11px;color:#334155;margin-top:1px}' +
             '#cp-print-host .cpp .rt-hr,#cpPaper .cpp .rt-hr{font-size:10px;color:#64748b;margin-top:1px;line-height:1.3;padding:0 2px}' +
@@ -435,14 +429,6 @@
         if (h > 23 || m > 59) return '';
         return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2);
     }
-    // [ADD] 2026-11-28: 편집 화면에서도 거리 표시("앞 장소에서 약 1.5km" · "같은 곳")가 잘 보이게, 메모 칸 아래에 진한 주황색 표시를 따로 띄운다. 메모 글자는 그대로 두고 표시만 추가한다.
-    function kmChip(m) {
-        var segs = String(m == null ? '' : m).split(' · ');
-        for (var q = 0; q < segs.length; q++) {
-            if (/에서 약\s*[\d.,]+\s*(km|m)\b|같은 곳/i.test(segs[q])) return '<div class="cp-km">📏 ' + esc(segs[q].trim()) + '</div>';
-        }
-        return '';
-    }
     function rowHtml(r) {
         var pid = rowPid(r);
         return '<div class="cp-row" data-id="' + r.id + '">' +
@@ -454,7 +440,6 @@
             '<div class="cp-col">' +
             '<textarea class="cp-title" rows="1" maxlength="60" data-f="title" placeholder="일정" aria-label="일정">' + esc(r.title) + '</textarea>' +
             '<textarea class="cp-memo" rows="1" maxlength="100" data-f="memo" placeholder="메모 (예: 예약번호, 준비할 것)" aria-label="메모">' + esc(r.memo) + '</textarea>' +
-            kmChip(r.memo) +
             chipsHtml(rowTags(r)) +
             '</div>' +
             '<div class="cp-btns">' +
@@ -513,7 +498,9 @@
             P.rows.forEach(function (r) { if (r.day === d) h += rowHtml(r); });
             h += '<button type="button" class="cp-btn small" data-act="addrow" data-day="' + d + '">＋ 일정 추가</button> ' +
                 '<button type="button" class="cp-btn small" data-act="mealopen" data-day="' + d + '">🍴 식당·카페 넣기</button>' +
-                ' <button type="button" class="cp-btn small" data-act="stayopen" data-day="' + d + '">🏨 숙박 넣기</button>';
+                ' <button type="button" class="cp-btn small" data-act="stayopen" data-day="' + d + '">🏨 숙박 넣기</button>' +
+                ' <button type="button" class="cp-btn small" data-act="route" data-day="' + d + '">🚗 카카오맵 길찾기</button>' +
+                '<div id="cpRouteNote' + d + '" class="cp-sub" style="display:none;margin:8px 0 0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px" role="status"></div>';
             if (mealUI && mealUI.day === d) h += '<div id="cpMeal" class="cp-meal">' + mealInner() + '</div>';
         }
 
@@ -1190,7 +1177,7 @@
                 if (r.day !== d) return;
                 any = true;
                 var tgs = rowTags(r).map(function (t) { return t[1]; }).join(' · ');
-                h += '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.title) + (tgs ? '<div style="font-size:11px;color:#555">' + esc(tgs) + '</div>' : '') + '</td><td>' + memoHtml(r.memo) + (r.info && r.info.a ? '<div style="font-size:11px;color:#555">📍 ' + esc(r.info.a) + '</div>' : '') + '</td></tr>';
+                h += '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.title) + (tgs ? '<div style="font-size:11px;color:#555">' + esc(tgs) + '</div>' : '') + '</td><td>' + esc(r.memo) + (r.info && r.info.a ? '<div style="font-size:11px;color:#555">📍 ' + esc(r.info.a) + '</div>' : '') + '</td></tr>';
             });
             if (!any) h += '<tr><td colspan="3">&nbsp;</td></tr>';
             h += '</table>';
@@ -1218,6 +1205,72 @@
 
     // ── 동작 ─────────────────────────────────────────────────────────────────────
     function rowIndex(id) { for (var i = 0; i < P.rows.length; i++) if (P.rows[i].id === id) return i; return -1; }
+    // ───── 카카오맵 길찾기(경유지) ─────
+    // 카카오 공식 URL 스킴: route?sp=출발&vp·vp2…vp5=경유지(최대 5)&ep=도착&by=car, 좌표는 "위도,경도". 대중교통(by=publictransit)만 경유지를 못 쓴다.
+    var ROUTE_MAX = 7;           // 출발 1 + 경유지 5 + 도착 1
+    var routeLast = {};          // { 일차: 폰용 링크 } — "링크 복사"에서 쓴다
+    function routePts(d) {
+        var pts = [];
+        P.rows.forEach(function (r) {
+            if (r.day !== d || !geoOk(r)) return;
+            var q = { la: +r.lat, lo: +r.lng, name: plainTitle(r.title) || '장소' };
+            var lp = pts[pts.length - 1];
+            if (lp && kmBetween(lp.la, lp.lo, q.la, q.lo) < 0.05) return;   // 바로 앞과 같은 곳(50m 안)이면 한 번만
+            pts.push(q);
+        });
+        return pts;
+    }
+    function routeCut(pts) {   // 7곳이 넘으면 출발·도착은 두고 가운데에서 5곳을 고르게 뽑는다
+        if (pts.length <= ROUTE_MAX) return pts;
+        var mid = pts.slice(1, -1), pick = [];
+        for (var i = 0; i < 5; i++) pick.push(mid[Math.round(i * (mid.length - 1) / 4)]);
+        return [pts[0]].concat(pick, [pts[pts.length - 1]]);
+    }
+    function ll(q) { return q.la.toFixed(6) + ',' + q.lo.toFixed(6); }
+    function routeMobileUrl(pts) {
+        var u = 'https://m.map.kakao.com/scheme/route?sp=' + ll(pts[0]);
+        for (var i = 1; i < pts.length - 1; i++) u += '&' + (i === 1 ? 'vp' : 'vp' + i) + '=' + ll(pts[i]);
+        return u + '&ep=' + ll(pts[pts.length - 1]) + '&by=car';
+    }
+    function routeWebUrl(pts) {   // PC 웹: 출발→도착만(경유지는 링크로 못 넣음)
+        var a = pts[0], b = pts[pts.length - 1];
+        return 'https://map.kakao.com/link/by/car/' + encodeURIComponent(a.name.replace(/[,\/]/g, ' ')) + ',' + ll(a) + '/' + encodeURIComponent(b.name.replace(/[,\/]/g, ' ')) + ',' + ll(b);
+    }
+    function isPhone() { var u = navigator.userAgent || ''; return /Android|iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
+    function routeNote(d, html) { var e = $('cpRouteNote' + d); if (!e) return; e.innerHTML = html; e.style.display = html ? '' : 'none'; }
+    function routeOpen(d) {
+        var all = routePts(d);
+        if (all.length < 2) {
+            routeNote(d, '위치가 있는 장소가 2곳 이상 있어야 길찾기를 열 수 있어요. 장소를 직접 써서 넣은 줄은 위치 정보가 없어요. "일정 추가"나 "식당·카페 넣기"에서 검색해 넣으면 위치가 같이 들어가요.');
+            return;
+        }
+        var pts = routeCut(all), phone = isPhone();
+        var murl = routeMobileUrl(pts);
+        routeLast[d] = murl;
+        var url = phone ? murl : routeWebUrl(pts);
+        var w = null;
+        try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; }
+        if (!w) { try { location.href = url; } catch (e2) { /* 무시 */ } }
+        var h = '<b style="color:#334155">🚗 카카오맵 길찾기 · ' + pts.length + '곳</b><br>';
+        h += pts.map(function (q, i) { return (i === 0 ? '출발 ' : i === pts.length - 1 ? '도착 ' : '경유 ' + i + ' ') + esc(q.name); }).join(' → ');
+        if (all.length > pts.length) h += '<br>카카오맵은 경유지를 5곳까지만 넣을 수 있어서 ' + all.length + '곳 중 ' + pts.length + '곳만 담았어요.';
+        if (!phone) {
+            h += '<br>PC 카카오맵은 링크로 경유지를 넣을 수 없어서 <b>출발→도착</b>만 열었어요. 경유지는 카카오맵 길찾기 창에서 ＋를 눌러 위 순서대로 넣어 주세요. ' +
+                '<button type="button" class="cp-btn small" data-act="routecopy" data-day="' + d + '" style="margin-top:6px">📱 폰용 링크 복사 (경유지 포함)</button>';
+        } else {
+            h += '<br>카카오맵 앱이 열려요. 경유지 이름은 앱에서 비어 보일 수 있어요(위 순서로 지나가요).';
+        }
+        routeNote(d, h);
+    }
+    function routeCopy(d) {
+        var u = routeLast[d];
+        if (!u) return;
+        function done(ok) { var e = $('cpRouteNote' + d); if (e) { var m = e.querySelector('.cp-rcm'); if (!m) { m = document.createElement('div'); m.className = 'cp-rcm'; m.style.marginTop = '6px'; e.appendChild(m); } m.textContent = ok ? '복사했어요. 폰으로 보내 카카오맵에서 열어 보세요.' : '복사하지 못했어요. 아래 주소를 길게 눌러 복사하세요: ' + u; } }
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(u).then(function () { done(true); }, function () { done(false); }); return; }
+        } catch (e) { /* 아래로 */ }
+        done(false);
+    }
     function lastIndexOfDay(d) { var idx = -1; P.rows.forEach(function (r, i) { if (r.day === d) idx = i; }); return idx; }
     function firstIndexOfDay(d) { for (var i = 0; i < P.rows.length; i++) if (P.rows[i].day === d) return i; return -1; }
     function newRow(day, time, title, k) { return { id: uid(), day: day, time: time || '', title: title || '', memo: '', k: k || 'x' }; }
@@ -1354,6 +1407,12 @@
         } else if (act === 'print') {
             doPrint();
             return;
+        } else if (act === 'route') {
+            routeOpen(+t.getAttribute('data-day'));
+            return;
+        } else if (act === 'routecopy') {
+            routeCopy(+t.getAttribute('data-day'));
+            return;
         } else return;
         save(); render();
     }
@@ -1374,11 +1433,6 @@
                     if (!oldNm || plainTitle(t.value).indexOf(oldNm) < 0) { delete rr0.lat; delete rr0.lng; }
                 }
                 rr0[f] = t.value; save();
-                if (f === 'memo') {   // 메모를 고치면 주황색 거리 표시도 같이 바꾼다
-                    var oldKm = rowEl.querySelector('.cp-km'), newKm = kmChip(t.value);
-                    if (oldKm && oldKm.parentNode) oldKm.parentNode.removeChild(oldKm);
-                    if (newKm) t.insertAdjacentHTML('afterend', newKm);
-                }
             }
         } else if (t.id === 'cpExtraIn') { if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+/g, ' '); fit(t); }
         else if (t.id === 'cpMealQ') { if (mealUI) mealUI.q = t.value; }
