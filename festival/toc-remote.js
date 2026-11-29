@@ -26,7 +26,9 @@
   // [ADD] 2026-11-28: 검색결과(구글·네이버·다음·빙)를 눌러 장소 상세페이지로 들어온 방문자는 지도 페이지 위 바텀시트로 보여 준다.
   //   - 검색 로봇은 클릭 출처(referrer)가 없어서 이 이동을 하지 않는다. 주소를 직접 입력하거나 다른 곳에서 들어온 경우도 그대로 상세 페이지가 열린다.
   //   - 끄려면 아래 SHEET_FROM_SEARCH 를 false 로 바꾼다. 주소 끝에 ?nosheet 를 붙여도 이동하지 않는다.
-  var SHEET_FROM_SEARCH = true;
+  // [2026-11-29] 끔(false): 검색에서 온 방문자·심사 도구에게 상세페이지 대신 지도가 보이면 애드센스 '가치 없는 콘텐츠'·구글 '속이는 이동'으로 볼 수 있어,
+  //   상세페이지는 누가 열어도 장소 소개가 그대로 보이게 한다. 다시 켜려면 true 로 바꾼다.
+  var SHEET_FROM_SEARCH = false;
   try {
     if (SHEET_FROM_SEARCH && !embedded && /^\/festival\/detail\/[^\/?#]+\.html$/.test(location.pathname) &&
         location.search.indexOf('nosheet') < 0 && document.referrer) {
