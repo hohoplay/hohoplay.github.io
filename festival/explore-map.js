@@ -23,7 +23,7 @@
   var BOX = { seoul: [37.7, 37.4, 126.8, 127.2], busan: [35.3, 35.0, 128.9, 129.3], daegu: [35.95, 35.75, 128.45, 128.75], incheon: [37.6, 37.3, 126.4, 126.8], daejeon: [36.5, 36.2, 127.2, 127.55], sejong: [36.7, 36.4, 127.1, 127.4], gyeonggi: [38.0, 36.9, 126.4, 127.7], gangwon: [38.4, 37.0, 127.5, 129.3], chungbuk: [37.2, 36.0, 127.3, 128.5], gyeongbuk: [37.0, 35.7, 128.1, 129.5], gyeongnam: [35.7, 34.7, 127.7, 129.2], chungnam: [37.0, 36.0, 125.9, 127.4], jeonbuk: [36.2, 35.3, 126.4, 127.7], jeonnam: [35.4, 34.3, 126.1, 127.5], gwangju: [35.3, 35.0, 126.7, 127.0], ulsan: [35.7, 35.4, 129.0, 129.45], jeju: [33.6, 33.15, 126.1, 126.95] };
 
   var K = { ready: false };
-  var map, clusterer = null, pts = [], markers = [], labelOv = [], routeOv = [], line = null, selId = null, courseMode = false;
+  var map, clusterer = null, pts = [], markers = [], labelOv = [], routeOv = [], line = null, lineHalo = null, dotOv = [], lineSeq = 0, selId = null, courseMode = false;
   var loading = false, waiters = [], mobOpen = false;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -76,7 +76,10 @@
   function clearRoute() {
     hidePop();
     routeOv.forEach(function (o) { o.setMap(null); }); routeOv = [];
+    lineSeq++;
     if (line) { line.setMap(null); line = null; }
+    if (lineHalo) { lineHalo.setMap(null); lineHalo = null; }
+    dotOv.forEach(function (o) { o.setMap(null); }); dotOv = [];
     [].forEach.call(document.querySelectorAll('.msel'), function (e) { e.classList.remove('msel'); });
     if (courseMode) { courseMode = false; setCluster(true); }
   }
@@ -98,6 +101,39 @@
   }
   K.me = function (p) { mePos = p && p.length ? p : null; applyMe(true); };
   K.hover = function () { /* 기본 마커는 강조 표시를 바꾸지 않는다(예전 지도와 동일) */ };
+  /* [FIX 2026-11-29] 주변 코스·코스 경로 선이 폰에서 안 보이는 문제: ①지도를 맞춘 뒤에 선을 그리고 ②잠시 뒤 한 번 더 그려 주고
+     ③흰 테두리로 더 굵게 보이게 하고 ④그래도 선(SVG)이 화면에 없으면 번호 핀을 잇는 점(DOM 점)으로 경로를 대신 보여 준다 */
+  function lineVisible() {
+    var ps = document.querySelectorAll('#kmap svg path');
+    for (var i = 0; i < ps.length; i++) {
+      var st = String(ps[i].getAttribute('stroke') || '').toLowerCase();
+      if (st.indexOf('4338ca') > -1) { var r = ps[i].getBoundingClientRect(); if (r.width + r.height > 8) return true; }
+    }
+    return false;
+  }
+  function drawDots(path, seq) {
+    if (seq !== lineSeq || !map) return;
+    for (var i = 1; i < path.length; i++) {
+      var a = path[i - 1], b = path[i], km = hav(a.getLat(), a.getLng(), b.getLat(), b.getLng());
+      var n = Math.max(6, Math.min(28, Math.round(km * 1.5)));
+      for (var k = 1; k < n; k++) {
+        var t = k / n, d = document.createElement('i'); d.className = 'cdot';
+        var o = new kakao.maps.CustomOverlay({ position: ll(a.getLat() + (b.getLat() - a.getLat()) * t, a.getLng() + (b.getLng() - a.getLng()) * t), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 5 });
+        o.setMap(map); dotOv.push(o);
+      }
+    }
+  }
+  function showLine(path) {
+    var seq = ++lineSeq;
+    lineHalo = new kakao.maps.Polyline({ path: path, strokeWeight: 8, strokeColor: '#ffffff', strokeOpacity: 0.85, strokeStyle: 'solid' });
+    line = new kakao.maps.Polyline({ path: path, strokeWeight: 4, strokeColor: '#4338ca', strokeOpacity: 0.95, strokeStyle: 'dash' });
+    lineHalo.setMap(map); line.setMap(map);
+    setTimeout(function () {
+      if (seq !== lineSeq || !line) return;
+      try { lineHalo.setMap(null); line.setMap(null); lineHalo.setMap(map); line.setMap(map); } catch (e) { }
+    }, 350);
+    setTimeout(function () { if (seq === lineSeq && !lineVisible()) drawDots(path, seq); }, 1000);
+  }
   K.focus = function (id, st, la, ln, el) {
     if (!K.ready) return;
     clearRoute(); selId = id;
@@ -113,12 +149,9 @@
         var o = new kakao.maps.CustomOverlay({ position: path[i], content: wrap, xAnchor: 0.5, yAnchor: 0.5, zIndex: 10 + i, clickable: true });
         o.setMap(map); routeOv.push(o);
       });
-      if (path.length >= 2) {
-        line = new kakao.maps.Polyline({ path: path, strokeWeight: 3, strokeColor: '#4338ca', strokeOpacity: 0.8, strokeStyle: 'dash' });
-        line.setMap(map);
-      }
       var b = new kakao.maps.LatLngBounds(); path.forEach(function (p) { b.extend(p); });
       map.setBounds(b, 80, 80, 80, 80);
+      if (path.length >= 2) showLine(path);
     } else {
       var t = (window.ITEMS || []).filter(function (x) { return x.id === id; })[0];
       map.setLevel(4); map.setCenter(ll(la, ln));
@@ -257,6 +290,7 @@
       '#pcmap.km #pcsvg,#pcmap.km .zb{display:none}' +
       '.mtop{z-index:5}' +
       /* 아래는 festival/map.html 의 같은 이름 스타일을 그대로 옮긴 것 */
+      '.cdot{display:block;width:7px;height:7px;border-radius:50%;background:#4338ca;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(67,56,202,.35);pointer-events:none}' +
       '.cpin{position:relative;width:28px;height:28px}' +
       '.cpin-no{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#334155;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:14px;font-weight:800;line-height:1;cursor:pointer;box-sizing:border-box}' +
       '.cpin-name{position:absolute;left:32px;top:50%;transform:translateY(-50%);max-width:130px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.95);border:1px solid #cbd5e1;color:#1e293b;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer}' +
