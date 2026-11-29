@@ -212,7 +212,8 @@ def main():
             _items.append('<li class="vc-warn">⚠️ 운영시간·요금 안내에 예약 관련 내용이 있어요. 예약이 필요한지 확인하고 가세요.</li>')
         # [ADD] 2026-11-26: "우리 가족 체크" 카드에 주차·교통/이용 규칙이 직접 정리돼 있는 장소는 같은 뜻의 일반 문구를 반복하지 않는다.
         _cn = notes.get(cid) or {}
-        if not str(_cn.get("access") or "").strip():
+        _pk_set = str(p.get("parking") or "").strip() in ("free", "paid")   # [ADD] 2026-11-29 에디터에서 주차 무료/유료를 확인한 장소
+        if not str(_cn.get("access") or "").strip() and not _pk_set:
             _items.append("<li><b>주차·교통</b> — 주차 가능 여부와 요금, 대중교통은 공식 안내나 지도 앱에서 미리 확인하세요.</li>")
         if not str(_cn.get("rules") or "").strip():
             _items.append("<li><b>아이 동반 시설</b> — 유모차 이용, 수유실, 반려동물 동반 가능 여부는 장소마다 달라요. 필요하면 미리 문의해 보세요.</li>")
@@ -305,18 +306,46 @@ def main():
         # [ADD] 2026-11-26: "우리 가족에게 맞을까?" 블록 — 3번 섹션(아이랑 갈 때 알아둘 점) 안에 들어간다.
         my_notes = ""
         _n = notes.get(cid) or {}
-        _rows = [(lbl, str(_n.get(k) or "").strip()) for lbl, k in (("추천 대상", "fitFor"), ("주차·교통", "access"), ("이용 규칙", "rules"), ("관람 팁", "tip"), ("주의할 점", "caution"), ("가족 비용", "familyCost"))]
+        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("추천 대상", "fitFor"), ("주차·교통", "access"), ("이용 규칙", "rules"), ("관람 팁", "tip"), ("주의할 점", "caution"), ("가족 비용", "familyCost"))]
         _rows = [(lbl, txt) for lbl, txt in _rows if txt]
+        # [ADD] 2026-11-29: 장소 에디터에서 확인한 주차(무료/유료 + 메모)가 있으면 '주차·교통' 행을 이것으로 바꾼다 → 주차 안내가 한 번만 나온다.
+        _pk = str(p.get("parking") or "").strip()
+        _pkn = str(p.get("parkingNote") or "").strip()
+        if _pk in ("free", "paid"):
+            _pk_html = ('<b style="color:#15803d">🆓 주차 무료</b>' if _pk == "free" else '<b style="color:#b45309">💳 주차 유료</b>') + (" · " + html_escape(_pkn) if _pkn else "")
+            _idx = next((i for i, (l, _t) in enumerate(_rows) if l == "주차·교통"), None)
+            if _idx is not None:
+                _rows[_idx] = ("주차·교통", _pk_html)
+            else:
+                _pos = next((i + 1 for i, (l, _t) in enumerate(_rows) if l == "추천 대상"), 0)
+                _rows.insert(_pos, ("주차·교통", _pk_html))
         if _rows:
             my_notes = (
                 '    <div class="pt-mynote">\n'
                 '      <div class="pt-mynote-h">🧭 호호플레이가 정리한 우리 가족 체크</div>\n'
                 + "".join(
-                    f'      <div class="detail-row"><div class="detail-label">{lbl}</div><div class="detail-value">{html_escape(txt)}</div></div>\n'
+                    f'      <div class="detail-row"><div class="detail-label">{lbl}</div><div class="detail-value">{txt}</div></div>\n'
                     for lbl, txt in _rows
                 )
                 + ('      <p class="pt-mynote-sub">가족 비용은 성인 2명+아이 1명 기준으로 위의 요금 안내를 더한 값이에요. 요금은 바뀔 수 있어요.</p>\n' if any(l == "가족 비용" for l, _t in _rows) else "")
                 + '    </div>\n'
+            )
+        # [ADD] 2026-11-29: 장소 에디터에서 확인(체크)한 육아 편의시설(수유실·기저귀교환대·유아의자)만 보여 준다. 체크한 것이 없으면 카드 전체를 생략한다.
+        _am = []
+        for _k, _ic, _nm in (("nursingRoom", "🍼", "수유실"), ("diaperTable", "🚼", "기저귀교환대"), ("highChair", "🪑", "유아의자")):
+            if p.get(_k):
+                _t = str(p.get(_k + "Note") or "").strip()
+                _am.append(
+                    '      <div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed #bbf7d0;font-size:14px;line-height:1.5">'
+                    f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">있어요' + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
+                )
+        if _am:
+            my_notes += (
+                '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
+                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 육아 편의시설</div>\n'
+                + "".join(_am)
+                + '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 시설만 보여드려요 · 방문 전 한 번 더 확인해 주세요</div>\n'
+                '    </div>\n'
             )
 
         html_out = (
