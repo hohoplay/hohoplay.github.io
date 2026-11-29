@@ -190,6 +190,9 @@
       <option value="nursingRoom">🍼 수유실 있음</option>
       <option value="diaperTable">🚼 기저귀교환대 있음</option>
       <option value="highChair">🪑 유아의자 있음</option>
+      <option value="parkNone">🅿️ 주차 무료/유료 체크 안 한 곳</option>
+      <option value="parkFree">🆓 주차 무료</option>
+      <option value="parkPaid">💳 주차 유료</option>
       <option value="hidden">⛔ 숨김 (운영 OFF)</option>
       <option value="edited">✏️ 에디터로 수정한 곳</option>
       <option value="dirty">🟡 저장 전 변경</option>
@@ -242,6 +245,7 @@
      있는 것을 확인한 곳만 true 로 저장되고, 체크를 풀면 항목이 지워진다(= 아직 확인 안 함). CSV 에도 같은 이름의 열(Y 표시)이 들어간다.
    - [2026-11-28] 세 시설마다 위치·이용 안내 글(nursingRoomNote · diaperTableNote · highChairNote)을 적을 수 있다. 글을 쓰면 '있음' 체크가 자동으로 켜지고,
      체크를 풀어도 글은 남는다(상세페이지·지도에서는 체크된 시설의 글만 쓴다). 글을 비우면 항목이 지워진다.
+   - [2026-11-29] 주차: parking("free" 무료 / "paid" 유료 — 둘 중 하나, 체크 안 함 = 미확인)과 parkingNote(요금·시간 메모)를 적을 수 있다. CSV 열 parking(무료/유료)·parkingNote, 목록 필터에도 들어 있다.
    - 저장한 항목에는 updatedAt("YYYY-MM-DD HH:mm", 한국시간)이 기록되어 목록에 "최근 수정"으로 보인다.
    - 지도는 JSON을 바로 읽으므로 1~2분 뒤 반영되고, 상세페이지(festival/detail)는
      Actions의 "Fetch Kids Place Images"를 실행해야 새 내용으로 다시 만들어진다(저장 후 버튼이 나온다).
@@ -253,6 +257,7 @@ var OPTIONAL_STR = ['fee','hours','tel','homepage','image','overview','ageWarnin
 /* [ADD] 2026-11-28: 육아 편의시설 체크(수유실·기저귀교환대·유아의자). 확인된 곳만 true 로 저장하고, 체크를 풀면 항목 자체를 지운다(= 아직 확인 안 함). */
 var AMENITIES = [['nursingRoom','🍼','수유실'], ['diaperTable','🚼','기저귀교환대'], ['highChair','🪑','유아의자']];
 var AMEN_KEYS = AMENITIES.map(function (a) { return a[0]; });
+var PARKING = [['free','🆓','주차 무료'], ['paid','💳','주차 유료']];   // parking: 'free' | 'paid' (체크 안 함 = 아직 확인 안 함), parkingNote: 요금·시간 등 메모
 var AMEN_NOTE_KEYS = AMEN_KEYS.map(function (k) { return k + 'Note'; });   // 위치·이용 안내 글 (예: 1층 안내데스크 옆)
 var PAGE_SIZE = 20;
 var LS_CFG = 'kpe_cfg', LS_TOKEN = 'kpe_token', LS_DRAFT = 'kpe_draft_v1';
@@ -526,6 +531,9 @@ function visible(){
       case 'nursingRoom': return !!r.nursingRoom;
       case 'diaperTable': return !!r.diaperTable;
       case 'highChair': return !!r.highChair;
+      case 'parkNone': return r.parking !== 'free' && r.parking !== 'paid';
+      case 'parkFree': return r.parking === 'free';
+      case 'parkPaid': return r.parking === 'paid';
       case 'hidden': return !!r.hidden;
       case 'edited': return hasVal(r.updatedAt);
       case 'dirty': return isDirty(r.contentid);
@@ -547,6 +555,8 @@ function rowHead(r){
   if (r.hidden) flags = '<span class="flag" style="color:#b42318;background:#fee4e2;font-weight:700">⛔ 운영 OFF · 지도·코스에 안 나와요</span>' + flags;
   if (r.coordLock) flags += '<span class="flag" style="color:var(--pine-deep);background:var(--pine-mist)">📍 좌표 고정</span>';
   AMENITIES.forEach(function (a) { if (r[a[0]]) { var an = r[a[0] + 'Note']; flags += '<span class="flag" style="color:#067647;background:#dcfae6;font-weight:700"' + (an ? ' title="' + esc(an) + '"' : '') + '>' + a[1] + ' ' + a[2] + (an ? ' · ' + esc(an.length > 14 ? an.slice(0, 14) + '…' : an) : '') + '</span>'; } });
+  if (r.parking === 'free' || r.parking === 'paid') flags += '<span class="flag" style="' + (r.parking === 'free' ? 'color:#067647;background:#dcfae6' : 'color:#b54708;background:#fef0c7') + ';font-weight:700"' + (r.parkingNote ? ' title="' + esc(r.parkingNote) + '"' : '') + '>🅿️ ' + (r.parking === 'free' ? '주차 무료' : '주차 유료') + (r.parkingNote ? ' · ' + esc(r.parkingNote.length > 14 ? r.parkingNote.slice(0, 14) + '…' : r.parkingNote) : '') + '</span>';
+  else if (hasVal(r.parkingNote)) flags += '<span class="flag" title="' + esc(r.parkingNote) + '">🅿️ 주차 메모만 있음</span>';
   var upd;
   if (dirty) upd = '<div class="upd pending">🟡 저장 전 변경 있음 — 저장하면 수정일이 기록돼요</div>';
   else if (hasVal(r.updatedAt)) upd = '<div class="upd">✏️ 최근 수정 ' + esc(r.updatedAt) + ' <span style="opacity:.7">(' + esc(agoText(r.updatedAt)) + ')</span></div>';
@@ -648,6 +658,10 @@ function buildForm(r){
       '<input class="in" data-f="' + nk + '" value="' + esc(r[nk] == null ? '' : r[nk]) + '" placeholder="' + esc(a[2] + ' 위치·안내 (예: 1층 안내데스크 옆)') + '"></div>'; }).join('') +
     '</div>' +
     '</div></div>';
+  h += '<div class="full"><label class="f">🅿️ 주차 <span style="font-weight:400">(확인한 곳만 체크 · 체크 안 함 = 아직 확인 안 함)</span></label>' +
+    '<div class="pkwrap" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
+    PARKING.map(function (a) { var on = r.parking === a[0]; return '<label class="check" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid ' + (on ? (a[0] === 'free' ? '#abefc6' : '#fedf89') : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (on ? (a[0] === 'free' ? '#ecfdf3' : '#fffaeb') : '#fff') + '"><input type="checkbox" data-f="parking" value="' + a[0] + '"' + (on ? ' checked' : '') + '> ' + a[1] + ' ' + a[2] + '</label>'; }).join('') +
+    '</div><input class="in" data-f="parkingNote" value="' + esc(r.parkingNote == null ? '' : r.parkingNote) + '" placeholder="주차 메모 (예: 공영주차장 30분 무료, 이후 10분당 500원 / 주말 만차 잦음)"></div>';
   h += '<div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">' +
     '<label class="check"><input type="checkbox" data-f="hasDetail"' + (r.hasDetail !== false ? ' checked' : '') + '> 상세페이지 만들기</label>' +
     '<label class="check"><input type="checkbox" data-f="imageBlocked"' + (r.imageBlocked ? ' checked' : '') + '> 자동 사진 가져오기 막기</label></div>';
@@ -673,6 +687,16 @@ function setField(r, key, el){
     var amb = el.closest('label'); if (amb) amb.style.background = el.checked ? '#ecfdf3' : '#fff';
     return;
   }
+  if (key === 'parking') {                      // 무료/유료는 둘 중 하나만 (다시 누르면 해제 = 미확인)
+    if (el.checked) r.parking = el.value; else if (r.parking === el.value) delete r.parking;
+    var pw = el.closest('.pkwrap');
+    if (pw) [].forEach.call(pw.querySelectorAll('input[data-f="parking"]'), function (x) {
+      x.checked = (r.parking === x.value); var lb = x.closest('label'), fr = x.value === 'free';
+      if (lb) { lb.style.background = x.checked ? (fr ? '#ecfdf3' : '#fffaeb') : '#fff'; lb.style.borderColor = x.checked ? (fr ? '#abefc6' : '#fedf89') : '#d0d5dd'; }
+    });
+    return;
+  }
+  if (key === 'parkingNote') { var pv2 = el.value.trim(); if (pv2 === '') delete r.parkingNote; else r.parkingNote = pv2; return; }
   if (AMEN_NOTE_KEYS.indexOf(key) >= 0) {
     var nv = el.value.trim();
     if (nv === '') delete r[key]; else r[key] = nv;
@@ -1009,11 +1033,11 @@ $('#jsonBtn').addEventListener('click', function () {
   download('kids_places.json', JSON.stringify(out, null, 2) + '\n', 'application/json');
   toast('kids_places.json을 내려받았어요 (data/ 폴더에 덮어쓰면 돼요)', 3000);
 });
-var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','nursingRoomNote','diaperTableNote','highChairNote'];
+var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','nursingRoomNote','diaperTableNote','highChairNote','parking','parkingNote'];
 function csvCell(v){ var s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 $('#exportBtn').addEventListener('click', function () {
   var lines = [CSV_COLS.join(',')];
-  cur.forEach(function (r) { lines.push(CSV_COLS.map(function (c) { return csvCell(AMEN_KEYS.indexOf(c) >= 0 ? (r[c] ? 'Y' : '') : r[c]); }).join(',')); });
+  cur.forEach(function (r) { lines.push(CSV_COLS.map(function (c) { return csvCell(AMEN_KEYS.indexOf(c) >= 0 ? (r[c] ? 'Y' : '') : (c === 'parking' ? (r.parking === 'free' ? '무료' : r.parking === 'paid' ? '유료' : '') : r[c])); }).join(',')); });
   download('kids_places_' + nowKST().slice(0, 10) + '.csv', '﻿' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
 });
 function parseCSV(text){
@@ -1039,12 +1063,19 @@ var ALIAS = {
   tel: ['tel','phone','전화','전화번호','연락처'], homepage: ['homepage','url','홈페이지','사이트'], desc: ['desc','description','한줄설명','설명'],
   overview: ['overview','상세설명','소개','상세'], image: ['image','이미지','사진','대표사진'], ageWarning: ['agewarning','연령주의'], checkedAt: ['checkedat','정보확인시기','확인시기'],
   nursingRoom: ['nursingroom','수유실'], diaperTable: ['diapertable','기저귀교환대','기저귀교환실','기저귀'], highChair: ['highchair','유아의자','유아용의자','아기의자'],
+  parking: ['parking','주차','주차요금','주차무료유료','주차구분'], parkingNote: ['parkingnote','주차메모','주차안내','주차비고'],
   nursingRoomNote: ['nursingroomnote','수유실위치','수유실안내','수유실메모'], diaperTableNote: ['diapertablenote','기저귀교환대위치','기저귀교환대안내','기저귀교환대메모'], highChairNote: ['highchairnote','유아의자위치','유아의자안내','유아의자메모']
 };
 function mapYN(v){   // 수유실·기저귀교환대·유아의자 칸: Y/O/1/있음/예/✓ → true, N/X/0/없음/아니오 → false, 빈 칸 → null(건드리지 않음)
   v = String(v || '').replace(/\s/g, '').toLowerCase(); if (v === '') return null;
   if (/^(y|yes|o|ㅇ|1|true|있음|있어요|예|네|✓|✔|v)$/.test(v)) return true;
   if (/^(n|no|x|0|false|없음|없어요|아니오|아니요|미확인)$/.test(v)) return false;
+  return null;
+}
+function mapParking(v){   // 무료/free → 'free', 유료/paid → 'paid', 그 밖(빈 칸·미확인) → null(건드리지 않음)
+  v = String(v || '').replace(/\s/g, '').toLowerCase(); if (v === '') return null;
+  if (/(유료|paid|pay)/.test(v)) return 'paid';
+  if (/(무료|free)/.test(v)) return 'free';
   return null;
 }
 function mapType(v){ v = String(v || '').replace(/\s/g, ''); if (/^(실내외|실내\+실외|실내\/실외|실내,실외|indoor\/outdoor|both)$/i.test(v)) return '실내외'; if (/^(실내|indoor)$/i.test(v)) return '실내'; if (/^(실외|야외|outdoor)$/i.test(v)) return '실외'; return ''; }
@@ -1083,6 +1114,8 @@ function planImport(text){
     ['title','addr','desc','fee','hours','tel','homepage','overview','image','ageWarning','checkedAt'].forEach(function (k) { var v = get(row, k); if (v !== '') data[k] = v; });
     var la = parseFloat(get(row, 'lat')), ln = parseFloat(get(row, 'lng')); if (isFinite(la) && isFinite(ln)) { data.lat = la; data.lng = ln; }
     AMEN_KEYS.forEach(function (k) { var yn = mapYN(get(row, k)); if (yn !== null) data[k] = yn; var nt = get(row, k + 'Note'); if (nt !== '') { data[k + 'Note'] = nt; if (yn === null) data[k] = true; } });
+    var pk = mapParking(get(row, 'parking')); if (pk) data.parking = pk;
+    var pkn = get(row, 'parkingNote'); if (pkn !== '') data.parkingNote = pkn;
     var pt = mapType(get(row, 'placeType')); if (pt) data.placeType = pt;
     if (get(row, 'costTag') !== '') data.costTag = mapCost(get(row, 'costTag'));
     var ex = cid ? pool.filter(function (r) { return r.contentid === cid; })[0] : null;
