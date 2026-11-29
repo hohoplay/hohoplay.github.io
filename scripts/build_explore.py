@@ -275,9 +275,17 @@ def post(s, root, work):
     s = s.replace('<a href="#">지도</a>', '<a href="#map" class="mapt">🗺️ 지도</a>')
     s = s.replace('class="mapt">🗺️ 지도</a></nav>', 'class="mapt">🗺️ 지도</a></nav><p class="maphint">지도를 누르면 지도 페이지로 보여줘요</p>')
 
+    # 6b) 숫자 설명: 코스 화면 '186' = 코스 수, 전체목록 화면 숫자 = 장소 수 (메인의 "장소 676곳"과 헷갈리지 않게)
+    _rg = '<p class="rgt">지역<small class="rgh">옆으로 밀어서 더 보기 →</small></p>'
+    if s.count(_rg) == 2:
+        _i = s.index(_rg) + len(_rg)
+        s = s[:_i] + (f'<p class="cnote">숫자는 <b>코스 수</b>예요 · 전체 <b>{ncourse}개 코스</b>(장소 {n}곳) · 코스 1개 = 가까운 장소 3~4곳</p>') + s[_i:]
+        _j = s.index(_rg, _i) + len(_rg)
+        s = s[:_j] + (f'<p class="cnote">숫자는 <b>장소 수</b>예요 · 전체 <b>{n}곳</b></p>') + s[_j:]
+
     # 7) PC 지도: 메뉴(80px) 아래에 붙이기 + 카카오맵 어댑터 위임 ------------------------------------------
     s = s.replace('</head>', '<style>@media(min-width:1024px){#pcmap{top:80px;height:calc(100vh - 80px)}}'
-                  '#pcmain{position:relative}#pcmap #pcsvg,#pcmap .zb{display:none!important}#pcmap{background:#eef2f7}</style></head>', 1)
+                  '#pcmain{position:relative}#pcmap #pcsvg,#pcmap .zb{display:none!important}#pcmap{background:#eef2f7}.cnote{margin:-2px 0 10px;font-size:12px;line-height:1.5;color:var(--sub)}.cnote b{color:var(--ink,#1e293b)}</style></head>', 1)
     d1 = "var api={set:function(a){pts=a;if(visible())dots();},"
     assert d1 in s
     s = s.replace(d1, "var api={set:function(a){pts=a;if(window.KMAP&&KMAP.ready){KMAP.set(a);return}if(visible())dots();},")
