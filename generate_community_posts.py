@@ -1205,6 +1205,14 @@ body { font-family: 'Noto Sans KR', sans-serif; }
 .pager .cur { background: #4f46e5; border-color: #4f46e5; color: #fff; }
 .pager .gap { border: none; background: transparent; min-width: 20px; padding: 0; color: #94a3b8; }
 .lane-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #4f46e5; background: #eef2ff; padding: 1px 9px; border-radius: 999px; margin-right: 10px; }
+.related-pages { margin: 34px 0 6px; }
+.rp-title { font-size: 15px; font-weight: 900; color: #1e293b; margin: 0 0 10px; }
+.rp-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .rp-grid { grid-template-columns: repeat(3, 1fr); } }
+.rp-card { display: block; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
+.rp-card:hover { border-color: #818cf8; box-shadow: 0 6px 18px rgba(79,70,229,.10); }
+.rp-card b { display: block; font-size: 14.5px; font-weight: 900; color: #312e81; margin-bottom: 4px; }
+.rp-card span { display: block; font-size: 12.5px; line-height: 1.5; color: #64748b; word-break: keep-all; }
 </style>
 %%MM_STYLE%%</head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -1219,30 +1227,17 @@ body { font-family: 'Noto Sans KR', sans-serif; }
 %%PAGER%%
 %%BACK%%
 
-<!-- [ADD] 2026-10-17: 게임공략 페이지 하단과 같은 방식으로 HOHO PICK을 붙인다.
-     data-exclude="magazine"은 hoho-pick.html 쪽에서 "이 페이지가 이미 다루는
-     섹션(호호 매거진)은 추천 목록에서 또 보여주지 않는다"는 뜻으로 읽는 값이다
-     (게임공략 페이지가 data-exclude="guide"를 쓰는 것과 같은 패턴). -->
-<div id="hoho-pick-placeholder" data-exclude="magazine" style="margin-top:24px;"></div>
-<script>
-(function(){
-    var ph = document.getElementById('hoho-pick-placeholder');
-    if (!ph) return;
-    fetch('/hoho-pick.html').then(function(r){ return r.text(); }).then(function(html){
-        ph.innerHTML = html;
-        var scripts = ph.querySelectorAll('script');
-        for (var i = 0; i < scripts.length; i++) {
-            var old = scripts[i];
-            var s = document.createElement('script');
-            for (var j = 0; j < old.attributes.length; j++) {
-                s.setAttribute(old.attributes[j].name, old.attributes[j].value);
-            }
-            s.textContent = old.textContent;
-            old.parentNode.replaceChild(s, old);
-        }
-    }).catch(function(){});
-})();
-</script>
+<!-- [CHANGE] 2026-11-30: 호호픽(자바스크립트로 불러오던 블록)을 없애고, 목록 페이지 아래에
+     나들이 지도·도구 모음·축제 포스터로 이어지는 "관련 페이지" 링크를 정적 HTML(진짜 <a>)로 둔다. -->
+<section class="related-pages" aria-label="관련 페이지">
+<h2 class="rp-title">🔗 함께 보면 좋은 페이지</h2>
+<div class="rp-grid">
+<a class="rp-card" href="/festival/"><b>🗺️ 아이랑 나들이 지도</b><span>전국 축제와 아이랑 가볼 만한 곳을 지도에서 찾아보세요.</span></a>
+<a class="rp-card" href="/festival/tools.html"><b>🧰 도구 모음</b><span>월드컵·룰렛·코스 추천으로 오늘 어디 갈지 정해 보세요.</span></a>
+<a class="rp-card" href="/festival/poster.html"><b>🎪 축제 포스터</b><span>지금 가볼 만한 전국 축제를 사진으로 보세요.</span></a>
+</div>
+</section>
+
 </main>
 %%FOOTER%%
 </body>
