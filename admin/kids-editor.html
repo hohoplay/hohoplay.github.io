@@ -190,6 +190,8 @@
       <option value="nursingRoom">🍼 수유실 있음</option>
       <option value="diaperTable">🚼 기저귀교환대 있음</option>
       <option value="highChair">🪑 유아의자 있음</option>
+      <option value="stroller">🛒 유모차 대여 있음</option>
+      <option value="wheelchair">♿ 휠체어 대여 있음</option>
       <option value="parkNone">🅿️ 주차 무료/유료 체크 안 한 곳</option>
       <option value="parkFree">🆓 주차 무료</option>
       <option value="parkPaid">💳 주차 유료</option>
@@ -217,7 +219,7 @@
     <button class="chip" data-c="유료">유료</button>
     <button class="chip" data-c="확인 필요">확인 필요</button>
     <button class="chip" data-c="__off">⛔ 운영 OFF</button>
-    <button class="chip" data-c="__noamen" title="수유실·기저귀교환대·유아의자를 하나도 체크하지 않은 곳(운영 OFF 제외)">👶 편의시설 없음·미확인</button>
+    <button class="chip" data-c="__noamen" title="수유실·기저귀교환대·유아의자·유모차·휠체어를 하나도 체크하지 않은 곳(운영 OFF 제외)">👶 편의시설 없음·미확인</button>
   </div>
   <div class="summary" id="summary"></div>
 
@@ -241,6 +243,7 @@
    - data/kids_places.json 을 읽어 목록으로 보여주고, 수정하면 화면에 바로 반영한다.
    - "저장하기"를 누르면 GitHub 저장소의 kids_places.json 을 바로 바꾼다(커밋 1번에 모아서).
      그 사이 자동화(좌표·사진 보정 등)가 같은 파일을 바꿨어도, 내가 바꾼 항목만 골라 합쳐서 저장한다.
+   - [2026-11-29] 유모차 대여(stroller)·휠체어 대여(wheelchair)도 같은 방식(체크 + stroller/wheelchair Note 글칸)으로 추가했다. CSV 열·필터·가져오기 별칭 포함.
    - [2026-11-28] 장소마다 "육아 편의시설"(수유실 nursingRoom · 기저귀교환대 diaperTable · 유아의자 highChair)을 체크할 수 있다.
      있는 것을 확인한 곳만 true 로 저장되고, 체크를 풀면 항목이 지워진다(= 아직 확인 안 함). CSV 에도 같은 이름의 열(Y 표시)이 들어간다.
    - [2026-11-28] 세 시설마다 위치·이용 안내 글(nursingRoomNote · diaperTableNote · highChairNote)을 적을 수 있다. 글을 쓰면 '있음' 체크가 자동으로 켜지고,
@@ -255,7 +258,8 @@ var PLACE_TYPES = ['실내','실외','실내외'];
 var COST_TAGS = ['완전무료','유료(일부 무료 조건 있음)','유료','확인 필요'];
 var OPTIONAL_STR = ['fee','hours','tel','homepage','image','overview','ageWarning','checkedAt'];
 /* [ADD] 2026-11-28: 육아 편의시설 체크(수유실·기저귀교환대·유아의자). 확인된 곳만 true 로 저장하고, 체크를 풀면 항목 자체를 지운다(= 아직 확인 안 함). */
-var AMENITIES = [['nursingRoom','🍼','수유실'], ['diaperTable','🚼','기저귀교환대'], ['highChair','🪑','유아의자']];
+var AMENITIES = [['nursingRoom','🍼','수유실'], ['diaperTable','🚼','기저귀교환대'], ['highChair','🪑','유아의자'],
+  ['stroller','🛒','유모차 대여','안내데스크 무료 대여 · 신분증 맡김'], ['wheelchair','♿','휠체어 대여','1층 안내데스크 · 무료 · 예약 불가']];   // 4번째 값 = 글칸 예시
 var AMEN_KEYS = AMENITIES.map(function (a) { return a[0]; });
 var PARKING = [['free','🆓','주차 무료'], ['paid','💳','주차 유료']];   // parking: 'free' | 'paid' (체크 안 함 = 아직 확인 안 함), parkingNote: 요금·시간 등 메모
 var AMEN_NOTE_KEYS = AMEN_KEYS.map(function (k) { return k + 'Note'; });   // 위치·이용 안내 글 (예: 1층 안내데스크 옆)
@@ -531,6 +535,8 @@ function visible(){
       case 'nursingRoom': return !!r.nursingRoom;
       case 'diaperTable': return !!r.diaperTable;
       case 'highChair': return !!r.highChair;
+      case 'stroller': return !!r.stroller;
+      case 'wheelchair': return !!r.wheelchair;
       case 'parkNone': return r.parking !== 'free' && r.parking !== 'paid';
       case 'parkFree': return r.parking === 'free';
       case 'parkPaid': return r.parking === 'paid';
@@ -651,11 +657,11 @@ function buildForm(r){
     '<img class="preview" id="pv-' + esc(id) + '" alt=""' + (hasVal(r.image) ? ' src="' + esc(r.image) + '"' : ' style="display:none"') + ' onerror="this.style.display=\'none\'" onload="this.style.display=\'block\'"></div>';
   h += fld('연령 주의', 'ageWarning', r.ageWarning, { full: true, ph: '예: 영유아 비권장 / 12세 이상 (필요할 때만)' });
   h += fld('정보 확인 시기', 'checkedAt', r.checkedAt, { ph: '예: 2026-11' });
-  h += '<div class="full"><label class="f">👶 육아 편의시설 <span style="font-weight:400">(있는 것을 확인한 곳만 체크 · 체크 안 함 = 아직 확인 안 함 · 칸에 글을 쓰면 자동으로 체크돼요)</span></label>' +
+  h += '<div class="full"><label class="f">👶 육아·이동 편의시설 <span style="font-weight:400">(있는 것을 확인한 곳만 체크 · 체크 안 함 = 아직 확인 안 함 · 칸에 글을 쓰면 자동으로 체크돼요)</span></label>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:100%">' +
     AMENITIES.map(function (a) { var nk = a[0] + 'Note'; return '<div class="amen" style="display:flex;flex-direction:column;gap:6px"><label class="check" style="display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #d0d5dd;border-radius:10px;font-weight:700;background:' + (r[a[0]] ? '#ecfdf3' : '#fff') + '"><input type="checkbox" data-f="' + a[0] + '"' + (r[a[0]] ? ' checked' : '') + '> ' + a[1] + ' ' + a[2] + '</label>' +
-      '<input class="in" data-f="' + nk + '" value="' + esc(r[nk] == null ? '' : r[nk]) + '" placeholder="' + esc(a[2] + ' 위치·안내 (예: 1층 안내데스크 옆)') + '"></div>'; }).join('') +
+      '<input class="in" data-f="' + nk + '" value="' + esc(r[nk] == null ? '' : r[nk]) + '" placeholder="' + esc(a[2] + ' 위치·안내 (예: ' + (a[3] || '1층 안내데스크 옆') + ')') + '"></div>'; }).join('') +
     '</div>' +
     '</div></div>';
   h += '<div class="full"><label class="f">🅿️ 주차 <span style="font-weight:400">(확인한 곳만 체크 · 체크 안 함 = 아직 확인 안 함)</span></label>' +
@@ -1033,7 +1039,7 @@ $('#jsonBtn').addEventListener('click', function () {
   download('kids_places.json', JSON.stringify(out, null, 2) + '\n', 'application/json');
   toast('kids_places.json을 내려받았어요 (data/ 폴더에 덮어쓰면 돼요)', 3000);
 });
-var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','nursingRoomNote','diaperTableNote','highChairNote','parking','parkingNote'];
+var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','stroller','wheelchair','nursingRoomNote','diaperTableNote','highChairNote','strollerNote','wheelchairNote','parking','parkingNote'];
 function csvCell(v){ var s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 $('#exportBtn').addEventListener('click', function () {
   var lines = [CSV_COLS.join(',')];
@@ -1063,6 +1069,8 @@ var ALIAS = {
   tel: ['tel','phone','전화','전화번호','연락처'], homepage: ['homepage','url','홈페이지','사이트'], desc: ['desc','description','한줄설명','설명'],
   overview: ['overview','상세설명','소개','상세'], image: ['image','이미지','사진','대표사진'], ageWarning: ['agewarning','연령주의'], checkedAt: ['checkedat','정보확인시기','확인시기'],
   nursingRoom: ['nursingroom','수유실'], diaperTable: ['diapertable','기저귀교환대','기저귀교환실','기저귀'], highChair: ['highchair','유아의자','유아용의자','아기의자'],
+  stroller: ['stroller','유모차','유모차대여','유모차대여여부'], wheelchair: ['wheelchair','휠체어','휠체어대여','휠체어대여여부'],
+  strollerNote: ['strollernote','유모차위치','유모차안내','유모차메모','유모차대여안내'], wheelchairNote: ['wheelchairnote','휠체어위치','휠체어안내','휠체어메모','휠체어대여안내'],
   parking: ['parking','주차','주차요금','주차무료유료','주차구분'], parkingNote: ['parkingnote','주차메모','주차안내','주차비고'],
   nursingRoomNote: ['nursingroomnote','수유실위치','수유실안내','수유실메모'], diaperTableNote: ['diapertablenote','기저귀교환대위치','기저귀교환대안내','기저귀교환대메모'], highChairNote: ['highchairnote','유아의자위치','유아의자안내','유아의자메모']
 };
