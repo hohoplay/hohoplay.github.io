@@ -1,0 +1,38 @@
+name: 🪥 돌봄상식 옛 글 H1 → H2 정리 (1회성)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'true 로 하면 실제로 수정합니다. 처음에는 false(미리 보기)로 먼저 실행하세요.'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+        default: 'false'
+
+jobs:
+  fix_dolbom_h1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 📥 체크아웃
+        uses: actions/checkout@v5
+
+      - name: 🐍 Python 설치
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+
+      - name: 📦 패키지 설치
+        run: pip install requests
+
+      - name: 🪥 돌봄상식 H1 정리
+        env:
+          BLOG_ID: ${{ secrets.DOLBOM_BLOG_ID }}      # 돌봄상식 블로그 (운세 블로그용 BLOG_ID 가 아님)
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          APPLY: ${{ github.event.inputs.apply }}
+        run: python scripts/fix_old_h1_dolbom.py
