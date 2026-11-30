@@ -27,6 +27,11 @@ data/kids_places.json의 실내/실내외 장소를 시/도 단위로 모아
        sitemap-check 워크플로가 blog/ 밖 새 파일만 경고하므로, 이 스크립트가 sitemap도
        직접 갱신해야 새 페이지가 누락 경고 없이 바로 반영된다.
 
+    4. [ADD] 2026-11-30: 각 지역 페이지에 지역 통합 섹션을 넣는다 — 목차 · 한눈에 보기 · 이런 분께 추천 · 방문 전 꿀팁 ·
+       날씨·계절별 · 자주 묻는 질문 · 호호매거진 최신 글(scripts/magazine_latest.py의 LATEST) · 다른 지역·코스 링크.
+       서울은 서울 데이터만, 대구는 대구 데이터만으로 계산하고, 데이터가 없는 칸은 만들지 않는다.
+       매거진 최신 글을 바꿨다면 이 스크립트를 다시 돌려야 지역 페이지에도 반영된다(Actions "Build Indoor Region Pages").
+
 주의:
     - 장소가 바뀔 때마다(실내 태그 수정, 신규 추가) 이 스크립트를 다시 실행하면 전체 지역
       페이지가 다시 생성됩니다(이미 있는 파일도 덮어씀 — 내용이 바뀌었을 수 있으니 항상 전체
@@ -104,6 +109,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <link rel="icon" href="/favicon.svg">
 <style>
   * {{ box-sizing: border-box; }}
+  html {{ scroll-behavior: smooth; }}
   body {{ font-family: -apple-system, sans-serif; background: #f8fafc; margin: 0; }}
   .wrap {{ max-width: 640px; margin: 0 auto; padding: 24px 20px 60px; }}
   .back-row {{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }}
@@ -133,7 +139,12 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   <div class="intro">{intro}</div>
   <div class="count-note">총 {count}곳</div>
 
+{toc}
+{overview}
+
+{list_h2}
 {place_cards}
+{extra}
 
   <p style="font-size:11px; color:#94a3b8; text-align:center; margin-top:24px; line-height:1.6;">
     위치 정보는 지역 중심 좌표를 기준으로 안내되며, 실제 방문 전 정확한 주소와 운영시간을 확인해주세요.<br>
@@ -213,7 +224,244 @@ def build_place_card(p):
     )
 
 
-def build_page(region_name, places):
+# ── 지역 통합 섹션(목차·한눈에·추천·꿀팁·날씨별·FAQ·매거진·다른 지역) ──
+# [ADD] 2026-11-30: 아이랑 나들이 상세페이지처럼 지역 페이지에도 읽을거리를 둔다.
+#   서울은 서울 데이터만, 대구는 대구 데이터만으로 계산한다. 모든 숫자·장소 이름은 장소 데이터에서 다시 계산하고,
+#   데이터가 없는 칸은 만들지 않는다(목차도 그 페이지에 있는 칸만 보여 준다).
+try:
+    import magazine_latest as _ml  # 같은 scripts/ 폴더. 없으면 매거진 칸만 빠진다.
+except Exception:  # noqa: BLE001
+    _ml = None
+
+_S_H2 = "font-size:19px;font-weight:900;color:#1e293b;margin:34px 0 10px;scroll-margin-top:16px"
+_S_P = "margin:0 0 10px;font-size:14px;color:#334155;line-height:1.8"
+_S_NOTE = "margin:8px 0 0;font-size:12px;color:#94a3b8;line-height:1.6"
+_S_BOX = "margin:0 0 10px;padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px"
+_CAT_RULES = (
+    ("박물관·전시관", ("박물관", "미술관", "전시", "아트", "뮤지엄", "갤러리", "기념관")),
+    ("과학·체험관", ("과학", "천문", "수학", "로봇", "체험", "에듀", "탐험", "발명")),
+    ("도서관·책", ("도서관", "책", "북")),
+    ("키즈카페·놀이", ("키즈", "놀이", "플레이", "트램펄린", "짐", "볼풀", "파크", "랜드", "월드")),
+    ("수족관·동물", ("수족관", "아쿠아", "동물", "아쿠아리움", "펫")),
+)
+_MON_CUT = re.compile(r"월요일(에도|도)\s*(운영|개관)|월요일\s*정상\s*운영")
+_MON_RE = re.compile(r"월요일[^.;/]{0,12}(휴관|휴무)|(휴관|휴무)[^.;/]{0,6}월요일|월\s*정기휴무|매주\s*월요일")
+
+
+def _names(lst, n=3, link=True):
+    out = []
+    for x in lst[:n]:
+        t = html_escape(x.get("title") or "")
+        if link and x.get("contentid"):
+            out.append(f'<a href="/festival/detail/{html_escape(str(x["contentid"]))}.html" style="color:#4f46e5;font-weight:600">{t}</a>')
+        else:
+            out.append(t)
+    return ", ".join(out)
+
+
+def _is_closed_mon(p):
+    h = _MON_CUT.sub("", p.get("hours") or "")
+    return bool(_MON_RE.search(h))
+
+
+def _needs_booking(p):
+    txt = " ".join(str(p.get(k) or "") for k in ("hours", "fee", "desc"))
+    pos = len(re.findall("예약", txt))
+    neg = len(re.findall(r"예약\s*(불필요|없이)", txt))
+    return pos > neg
+
+
+def _category_of(p):
+    t = re.sub(r"\s+", "", p.get("title") or "")
+    for label, kws in _CAT_RULES:
+        if any(k in t for k in kws):
+            return label
+    return None
+
+
+def _sub_area(addr):
+    toks = (addr or "").split()
+    return toks[1] if len(toks) > 1 and toks[1][-1] in "시군구" and len(toks[1]) > 1 else None
+
+
+def _table(head, rows, min_w=420):
+    h = "".join(f'<th style="{_TH}">{html_escape(c)}</th>' for c in head)
+    b = "".join("<tr>" + "".join(f'<td style="{_TD}">{c}</td>' for c in r) + "</tr>" for r in rows)
+    return (f'<div style="overflow-x:auto;margin:0 0 12px"><table style="border-collapse:collapse;width:100%;min-width:{min_w}px;font-size:13px;line-height:1.6">'
+            f"<thead><tr>{h}</tr></thead><tbody>{b}</tbody></table></div>")
+
+
+def _course_links(slug):
+    """blog/kids-course/<slug>-*.html (시·군·구 코스 글)이 있으면 (제목, 주소) 목록."""
+    out = []
+    for f in sorted((REPO_ROOT / "blog" / "kids-course").glob(f"{slug}-*.html")):
+        try:
+            m = re.search(r"<title>([^<]*)</title>", f.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        t = re.sub(r"\s*[-|]\s*HOHO PLAY.*$", "", (m.group(1) if m else f.stem)).strip()
+        out.append((t, f"/blog/kids-course/{f.name}"))
+    return out
+
+
+def build_region_sections(region_name, places, grouped):
+    """(toc_html, overview_html, extra_html, list_heading) 를 돌려준다. places 는 이 지역 장소(정렬 전)."""
+    esc = html_escape
+    slug, short = REGION_SLUGS[region_name]
+    lst = sorted(places, key=lambda p: p.get("title", ""))
+    n = len(lst)
+    n_in = sum(1 for x in lst if x.get("placeType") == "실내")
+    n_mix = n - n_in
+    free = [x for x in lst if _is_free(x)]
+    mon = [x for x in lst if _is_closed_mon(x)]
+    book = [x for x in lst if _needs_booking(x)]
+    fee_unknown = [x for x in lst if x.get("costTag") == "확인 필요"]
+    last_in = [x for x in lst if re.search(r"입장\s*마감|마지막\s*입장|입장마감", x.get("hours") or "")]
+    nurse = [x for x in lst if x.get("nursingRoom")]
+    diaper = [x for x in lst if x.get("diaperTable")]
+    reps = pick_representatives(lst)
+    areas = {}
+    for x in lst:
+        a = _sub_area(x.get("addr"))
+        if a:
+            areas.setdefault(a, []).append(x)
+    area_rank = sorted(areas.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    cats = {}
+    for x in lst:
+        c = _category_of(x)
+        if c:
+            cats.setdefault(c, []).append(x)
+    seasons = [(lbl, [x for x in lst if key in (x.get("seasonTag") or [])])
+               for key, lbl in (("spring", "🌸 봄"), ("summer", "☀️ 여름"), ("fall", "🍁 가을"), ("winter", "❄️ 겨울"))]
+    seasons = [(l, v) for l, v in seasons if v]
+
+    secs = []  # (id, label, html)
+
+    # 1) 한눈에 보기
+    glance = [["실내", f"{n_in}곳"], ["실내+야외", f"{n_mix}곳"], ["입장료 없음", f"{len(free)}곳"],
+              ["월요일 휴관 안내", f"{len(mon)}곳"], ["예약 안내가 있는 곳", f"{len(book)}곳"]]
+    html1 = _table(["구분", "장소 수"], glance, 260)
+    html1 += f'<p style="{_S_P}">{esc(short)}에는 비 오는 날에도 갈 수 있는 실내·실내+야외 나들이 장소가 모두 <b>{n}곳</b> 있어요.'
+    if reps:
+        html1 += f' 사진·소개·운영시간이 갖춰진 곳으로는 {_names(reps, 3)} 등이 있어요.'
+    html1 += "</p>"
+    if area_rank:
+        top = ", ".join(f"{esc(a)} {len(v)}곳" for a, v in area_rank[:5])
+        html1 += f'<p style="{_S_P}">시·군·구별로는 {top}{" 순" if len(area_rank) > 1 else ""}이에요.</p>'
+    html1 += (f'<p style="{_S_NOTE}">입장료·월요일 휴관·예약 숫자는 장소 정보에 적힌 안내문을 기준으로 센 것이라 실제와 다를 수 있어요. 방문 전에 공식 안내로 한 번 더 확인해 주세요.</p>')
+    secs.append(("ik-overview", f"{short} 실내 나들이 한눈에 보기", html1))
+
+    # 2) 장소 목록은 본문에서 따로 넣는다(번호만 예약)
+    secs.append(("ik-list", f"{short} 실내 나들이 장소 {n}곳", None))
+
+    # 3) 이런 분께 추천
+    rec = []
+    if free:
+        rec.append(["입장료 부담을 줄이고 싶은 분", f"입장료 없는 {len(free)}곳 중에서: {_names(free, 3)}"])
+    for label, v in sorted(cats.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:3]:
+        rec.append([f"{label} 좋아하는 아이", f"{len(v)}곳 — {_names(v, 3)}"])
+    rec.append(["날씨 걱정 없이 다녀오고 싶은 분", f"실내 {n_in}곳" + (f", 실내+야외 {n_mix}곳은 야외 구간 운영 여부 확인" if n_mix else "")])
+    if nurse or diaper:
+        parts = []
+        if nurse:
+            parts.append(f"수유실 확인 {len(nurse)}곳({_names(nurse, 2, link=False)})")
+        if diaper:
+            parts.append(f"기저귀 교환대 확인 {len(diaper)}곳({_names(diaper, 2, link=False)})")
+        rec.append(["영유아와 함께 가는 분", " · ".join(parts)])
+    html3 = _table(["이런 분께", "이 지역에서는"], rec, 320)
+    html3 += f'<p style="{_S_NOTE}">유형은 장소 이름에 들어 있는 낱말(박물관·도서관·키즈 등)로 나눈 것이라 이름만으로 알기 어려운 곳은 빠질 수 있어요. 시설은 호호플레이가 확인한 곳만 적었어요.</p>'
+    secs.append(("ik-rec", "이런 분께 추천", html3))
+
+    # 4) 꿀팁
+    tips = []
+    if mon:
+        tips.append(f"월요일에 쉬는 곳으로 안내된 곳이 {len(mon)}곳이에요({_names(mon, 4, link=False)}{' 등' if len(mon) > 4 else ''}). 월요일에 가신다면 먼저 확인하세요.")
+    if book:
+        tips.append(f"예약 안내가 있는 곳이 {len(book)}곳이에요({_names(book, 4, link=False)}{' 등' if len(book) > 4 else ''}). 필수인지 권장인지는 장소마다 달라요.")
+    if last_in:
+        tips.append(f"입장 마감 시간이 따로 안내된 곳이 {len(last_in)}곳이에요. 문 닫는 시간보다 이른 경우가 있어 오후에는 마감 시간을 확인하세요.")
+    if fee_unknown:
+        tips.append(f"요금이 '확인 필요'로 남아 있는 곳이 {len(fee_unknown)}곳이에요. 현장 요금은 공식 안내를 확인해 주세요.")
+    tips.append("주차 요금과 체험·프로그램 비용은 입장료와 따로인 곳이 많아요.")
+    if n_mix:
+        tips.append(f"실내+야외 {n_mix}곳은 비가 오면 야외 구간이 닫히거나 미끄러울 수 있어요.")
+    html4 = '<ul style="margin:0 0 6px;padding-left:20px;list-style:disc">' + "".join(
+        f'<li style="margin:0 0 6px;font-size:14px;color:#334155;line-height:1.7">{t}</li>' for t in tips) + "</ul>"
+    secs.append(("ik-tips", "방문 전 꿀팁", html4))
+
+    # 5) 날씨·계절별
+    wrows = [
+        ["비가 많이 오는 날", f"실내 {n_in}곳을 먼저 보세요." + (f" 실내+야외 {n_mix}곳은 야외 구간이 있어요." if n_mix else ""), "야외 구간 운영 여부"],
+        ["미세먼지가 심한 날", "실내 장소를 먼저 고르고, 실내+야외는 실내 시설만 이용할 수 있는지 확인하세요." if n_mix else "실내 장소 중에서 고르세요.", "마스크 안내·야외 체험 운영"],
+        ["한파·무더위", f"냉난방이 되는 실내 {n_in}곳 위주로 고르세요." if n_in else "실내+야외 장소는 야외 구간 운영 여부를 확인하세요.", "이동 거리, 대기 줄 길이"],
+    ]
+    html5 = _table(["상황", "이렇게 골라 보세요", "확인할 점"], wrows, 340)
+    if seasons:
+        html5 += f'<p style="{_S_P}"><b>계절 분류가 있는 곳</b> — ' + " / ".join(f"{l} {_names(v, 3, link=False)}" for l, v in seasons) + "</p>"
+        html5 += f'<p style="{_S_NOTE}">호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어요.</p>'
+    secs.append(("ik-weather", "날씨·계절별로 고르기", html5))
+
+    # 6) FAQ
+    faqs = [(f"{short}에서 비 오는 날 갈 수 있는 실내 장소는 몇 곳인가요?",
+             f"호호플레이 지도에 올라 있는 장소 중 {short}의 실내는 {n_in}곳, 실내와 야외를 함께 쓰는 곳은 {n_mix}곳으로 모두 {n}곳이에요.")]
+    if free:
+        faqs.append((f"{short}에서 입장료가 없는 실내 장소는 어디인가요?", f"{n}곳 중 입장료 없는 곳은 {len(free)}곳이에요. 예: {_names(free, 4, link=False)}. 장소마다 체험·주차 비용은 따로 있을 수 있어요."))
+    if mon:
+        faqs.append((f"{short}에서 월요일에 쉬는 실내 장소가 있나요?", f"월요일 휴관으로 안내된 곳이 {len(mon)}곳이에요({_names(mon, 4, link=False)}{' 등' if len(mon) > 4 else ''}). 공휴일에는 달라질 수 있어 방문 전 확인이 안전해요."))
+    if book:
+        faqs.append((f"{short} 실내 장소는 예약이 필요한가요?", f"예약 안내가 있는 곳이 {len(book)}곳이에요. 나머지 곳도 체험 프로그램은 예약이 필요할 수 있으니 공식 안내를 확인해 주세요."))
+    if area_rank:
+        faqs.append((f"{short}에서 실내 장소가 가장 많은 곳은 어디인가요?", ", ".join(f"{a} {len(v)}곳" for a, v in area_rank[:3]) + f" 순으로 많아요(지도에 올라 있는 {short} 실내 장소 기준)."))
+    if n_mix:
+        faqs.append(("'실내+야외' 장소는 비 오는 날 가도 되나요?", "건물 안 전시·체험과 야외 공간을 함께 쓰는 곳이라 비가 와도 실내 시설은 이용할 수 있는 경우가 많아요. 다만 야외 구간은 닫히거나 위험할 수 있으니 방문 전에 확인해 주세요."))
+    faqs.append(("정보는 어디서 가져오고 얼마나 자주 확인하나요?", "한국관광공사 TourAPI(공공데이터포털)와 호호플레이가 직접 정리한 내용을 바탕으로 해요. 요금·운영시간은 바뀔 수 있으니 방문 전 공식 안내로 한 번 더 확인해 주세요."))
+    html6 = "".join(f'<div style="{_S_BOX}"><p style="margin:0 0 4px;font-weight:800;color:#1e293b;font-size:14px">Q. {esc(q)}</p><p style="margin:0;color:#475569;font-size:14px;line-height:1.7">{esc(a)}</p></div>' for q, a in faqs)
+    secs.append(("ik-faq", "자주 묻는 질문", html6))
+
+    # 7) 호호매거진 최신 글
+    if _ml is not None and getattr(_ml, "LATEST", None):
+        items = "".join(
+            f'<li style="margin:0 0 6px"><a href="/blog/magazine/{int(pid)}.html" style="color:#4f46e5;font-weight:700;text-decoration:none">{esc(title)}</a> <span style="font-size:12px;color:#94a3b8">{esc(dt)}</span></li>'
+            for pid, title, dt in _ml.LATEST)
+        html7 = (f'<ul style="margin:0 0 8px;padding-left:20px;list-style:disc;font-size:14px;line-height:1.7">{items}</ul>'
+                 f'<p style="margin:0"><a href="/blog/" style="color:#4f46e5;font-weight:700;text-decoration:none;font-size:14px">매거진 전체 보기 →</a></p>')
+        secs.append(("ik-mag", "호호매거진 최신 글", html7))
+
+    # 8) 다른 지역·함께 보면 좋은 페이지
+    chips = []
+    for r in INDEX_ORDER:
+        if r == region_name or r not in grouped:
+            continue
+        s2, sh2 = REGION_SLUGS[r]
+        chips.append(f'<a href="/blog/indoor-kids/{s2}.html" style="display:inline-block;margin:0 6px 8px 0;padding:7px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:999px;font-size:13px;font-weight:700;color:#334155;text-decoration:none">{esc(sh2)} {len(grouped[r])}곳</a>')
+    html8 = f'<p style="{_S_P}">다른 시·도의 실내 나들이 장소도 볼 수 있어요.</p><div>{"".join(chips)}</div>'
+    links = [(f"🗺️ 나들이 지도에서 {short} 장소 보기(실내·야외 전체)", f"/festival/?region={slug}"),
+             ("☔ 전국 실내 나들이 모음", "/blog/indoor-kids/")]
+    courses = _course_links(slug)
+    if courses:
+        links += [(f"🧭 {t}", u) for t, u in courses]
+    html8 += '<ul style="margin:6px 0 0;padding-left:20px;list-style:disc;font-size:14px;line-height:1.9">' + "".join(
+        f'<li><a href="{u}" style="color:#4f46e5;font-weight:700;text-decoration:none">{esc(t)}</a></li>' for t, u in links) + "</ul>"
+    secs.append(("ik-more", "다른 지역·함께 보면 좋은 페이지", html8))
+
+    # 번호 붙이고 목차·본문 조립
+    toc_items = "".join(f'<li style="margin:0 0 4px"><a href="#{sid}" style="color:#4f46e5;text-decoration:none;font-weight:700">{i}. {esc(label)}</a></li>' for i, (sid, label, _h) in enumerate(secs, 1))
+    toc = (f'<details open style="{_S_BOX}"><summary style="cursor:pointer;font-weight:900;color:#1e293b;font-size:15px">📑 목차</summary>'
+           f'<ol style="margin:10px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.8">{toc_items}</ol></details>')
+    parts = {}
+    for i, (sid, label, h) in enumerate(secs, 1):
+        parts[sid] = (i, label, h)
+    def sec_html(sid):
+        i, label, h = parts[sid]
+        return f'<section id="{sid}"><h2 style="{_S_H2}">{i}. {esc(label)}</h2>\n{h}\n</section>'
+    overview = sec_html("ik-overview")
+    li, llabel, _ = parts["ik-list"]
+    list_h2 = f'<h2 id="ik-list" style="{_S_H2}">{li}. {esc(llabel)}</h2>'
+    extra = "\n".join(sec_html(sid) for sid, _l, _h in secs if sid not in ("ik-overview", "ik-list"))
+    return toc, overview, list_h2, extra
+
+
+def build_page(region_name, places, grouped=None):
     slug, short_name = REGION_SLUGS[region_name]
     places_sorted = sorted(places, key=lambda p: p.get("title", ""))
     cards_html = "".join(build_place_card(p) for p in places_sorted)
@@ -229,7 +477,13 @@ def build_page(region_name, places):
         f"볼 수 있습니다."
     )
     canonical = f"{SITE_BASE}/blog/indoor-kids/{slug}.html"
+    # [ADD] 2026-11-30: 지역 통합 섹션(목차·한눈에·추천·꿀팁·날씨별·FAQ·매거진·다른 지역)
+    toc, overview, list_h2, extra = build_region_sections(region_name, places_sorted, grouped or {region_name: places_sorted})
     return canonical, PAGE_TEMPLATE.format(
+        toc=toc,
+        overview=overview,
+        list_h2=list_h2,
+        extra=extra,
         title=html_escape(title),
         description=html_escape(description),
         canonical=canonical,
@@ -454,7 +708,7 @@ def main():
     new_urls = []
     written = []
     for region_name, region_places in sorted(grouped.items()):
-        canonical, html_out = build_page(region_name, region_places)
+        canonical, html_out = build_page(region_name, region_places, grouped)
         slug = REGION_SLUGS[region_name][0]
         out_path = out_dir / f"{slug}.html"
         with open(out_path, "w", encoding="utf-8", newline="") as f:
