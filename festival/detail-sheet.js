@@ -74,7 +74,10 @@
     'try{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;' +
     'var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;' +
     'var t=a.getAttribute("target");if(t&&t!=="_self"&&t!=="_top")return;' +
-    'var h=a.getAttribute("href");if(!h||h.charAt(0)==="#"||/^(tel|mailto|sms|javascript):/i.test(h))return;' +
+    'var h=a.getAttribute("href");' +
+    // [ADD] 2026-11-30: 팝업 안 목차(#소제목) 링크는 같은 팝업 안에서 그 칸으로 부드럽게 이동한다. (<base> 때문에 그대로 두면 팝업이 원본 상세페이지로 바뀌어 위 줄·푸터가 다시 보였다)
+    'if(h&&h.charAt(0)==="#"){var hid=h.slice(1);try{hid=decodeURIComponent(hid);}catch(_){}var hel=hid?document.getElementById(hid):null;if(hel){e.preventDefault();hel.scrollIntoView({behavior:"smooth",block:"start"});}return;}' +
+    'if(!h||/^(tel|mailto|sms|javascript):/i.test(h))return;' +
     'var u=new URL(h,"__BASE__");' +
     'if(u.origin!==window.top.location.origin){return;}' +
     'e.preventDefault();' +
