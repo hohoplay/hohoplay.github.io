@@ -168,6 +168,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
         .catch(function () {{ /* 푸터 로드 실패해도 목록페이지 표시엔 영향 없음 */ }});
 </script>
 <script src="/festival/nav-remote.js?v=20261127a" defer></script>
+<script src="/festival/detail-sheet.js?v=20261130a" defer></script>
 </body>
 </html>
 """
@@ -676,7 +677,7 @@ def update_index(out_dir, written, grouped=None):
     if "/festival/nav-remote.js" not in html and html.count("</body>") == 1:
         html = html.replace("</body>", '<script src="/festival/nav-remote.js?v=20261127a" defer></script>\n</body>', 1)
     if "/festival/detail-sheet.js" not in html and html.count("</body>") == 1:
-        html = html.replace("</body>", '<script src="/festival/detail-sheet.js?v=20261122a" defer></script>\n</body>', 1)
+        html = html.replace("</body>", '<script src="/festival/detail-sheet.js?v=20261130a" defer></script>\n</body>', 1)
     idx.write_text(html, encoding="utf-8", newline="")
     print(f"목록 페이지 갱신: {n_regions}개 시·도, 총 {total}곳 (카드 영역 교체 {k1}건)")
 
