@@ -1,0 +1,43 @@
+name: Set Magazine Latest
+
+# 상세페이지(festival/detail/*.html)의 "📰 호호매거진 최신 글" 3개를 scripts/magazine_latest.py 의 LATEST 로 바꿉니다.
+# 새 매거진 글이 나왔을 때: scripts/magazine_latest.py 위쪽 LATEST 3줄을 고쳐 올린 뒤 이 작업을 수동 실행하세요.
+# 여러 번 실행해도 결과는 같습니다. (kids-* 페이지는 "Fetch Kids Place Images"로 다시 만들 때도 같은 3개가 들어갑니다.)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: set-magazine-latest
+  cancel-in-progress: false
+
+jobs:
+  set-magazine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 최신 글 3개 정적 반영
+        run: python3 scripts/magazine_latest.py
+
+      - name: 변경사항 커밋 및 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add festival/detail
+          if git diff --cached --quiet; then
+            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+          else
+            git commit -m "chore: 상세페이지 호호매거진 최신 글 3개 정적 반영"
+            git pull --rebase
+            git push
+          fi
