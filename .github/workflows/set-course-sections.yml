@@ -1,0 +1,46 @@
+name: Set Course Sections
+
+# 아이랑 나들이 코스 글(blog/kids-course/*.html)에
+#   목차 · 이런 분께 추천 · 방문 전 꿀팁 · 호호매거진 최신 글 · 함께 보면 좋은 페이지 를 넣고 맨 아래 댓글 칸을 뺍니다.
+# 새 코스 글을 만들었거나, 코스 글의 한눈에 보기·동선·FAQ 칸을 다시 썼거나, 매거진 최신 글(scripts/magazine_latest.py)을
+# 바꾼 뒤 수동 실행하세요. 여러 번 실행해도 결과는 같습니다.
+# 필요한 파일: scripts/kids_course_sections.py, scripts/generate_indoor_region_pages.py, scripts/kids_images.py,
+# scripts/magazine_latest.py, data/kids_places.json
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: set-course-sections
+  cancel-in-progress: false
+
+jobs:
+  set-sections:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 코스 글 칸 정적 반영
+        run: python3 scripts/kids_course_sections.py
+
+      - name: 변경사항 커밋 및 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add blog/kids-course
+          if git diff --cached --quiet; then
+            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+          else
+            git commit -m "chore: 코스 글 목차·추천·꿀팁·매거진 반영, 댓글 칸 제거"
+            git pull --rebase
+            git push
+          fi
