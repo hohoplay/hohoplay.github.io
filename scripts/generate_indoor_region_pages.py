@@ -32,6 +32,10 @@ data/kids_places.json의 실내/실내외 장소를 시/도 단위로 모아
        서울은 서울 데이터만, 대구는 대구 데이터만으로 계산하고, 데이터가 없는 칸은 만들지 않는다.
        매거진 최신 글을 바꿨다면 이 스크립트를 다시 돌려야 지역 페이지에도 반영된다(Actions "Build Indoor Region Pages").
 
+    5. [ADD] 2026-12-01: 각 장소 카드에 '이런 날은 패스 / 미리 알아두세요' 한 줄(최대 2문장)을, 꿀팁에 '안 해도 되는 것' 2줄을 넣는다.
+       문장은 scripts/kids_avoid.py 가 장소 데이터(휴관 요일·예약·입장 마감·실내외·요금·주차·연령)에서만 만든다(없으면 그 줄만 빠진다).
+       주차 문장은 에디터에서 확인한 parking(무료/유료)·parkingNote 가 있는 장소에만 나온다.
+
 주의:
     - 장소가 바뀔 때마다(실내 태그 수정, 신규 추가) 이 스크립트를 다시 실행하면 전체 지역
       페이지가 다시 생성됩니다(이미 있는 파일도 덮어씀 — 내용이 바뀌었을 수 있으니 항상 전체
@@ -48,11 +52,16 @@ data/kids_places.json의 실내/실내외 장소를 시/도 단위로 모아
 import json
 import re
 import sys
+import zlib
 from pathlib import Path
 from datetime import date
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kids_images as ki  # noqa: E402  (공식 사진 조각)
+try:
+    import kids_avoid as _ka  # noqa: E402  (같은 scripts/ 폴더 — '안 해도 되는 것·이런 날은 패스' 문장. 없으면 그 줄만 빠진다)
+except Exception:  # noqa: BLE001
+    _ka = None
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -135,6 +144,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   .place-row {{ font-size:13px; color:#64748b; line-height:1.6; }}
   .place-row b {{ color:#334155; }}
   .place-desc {{ font-size:13px; color:#475569; line-height:1.6; margin-top:8px; }}
+  .place-skip {{ font-size:12.5px; color:#9a3412; background:#fff7ed; border-radius:8px; padding:7px 10px; line-height:1.6; margin-top:8px; }}
+  .place-skip b {{ color:#7c2d12; }}
 </style>
 </head>
 <body>
@@ -187,7 +198,7 @@ PLACE_CARD_TEMPLATE = """  <a href="/festival/detail/{contentid}.html" class="pl
     <span class="place-type">{type_label}</span>
     <div class="place-row"><b>장소</b>&nbsp; {addr}</div>
 {fee_row}{hours_row}    <div class="place-desc">{desc}</div>
-  </a>
+{skip_row}  </a>
 """
 
 
@@ -222,6 +233,12 @@ def build_place_card(p):
     desc = p.get("desc") or ""
     # [ADD] 2026-11-10: 공식 사진(image)이 있으면 카드 맨 위에 넣는다 (scripts/kids_images.py)
     _th = ki.card_thumb(p)
+    # [ADD] 2026-12-01: 장소 데이터에 적힌 사실로 만든 '이런 날은 패스 / 미리 알아두세요' 한 줄(최대 2문장). 쓸 말이 없으면 줄 자체를 만들지 않는다.
+    skip_row = ""
+    _note = _ka.card_note(p) if _ka is not None else None
+    if _note:
+        _label, _lines = _note
+        skip_row = '    <div class="place-skip"><b>🙅 %s</b> %s</div>\n' % (_label, " ".join(html_escape(x) for x in _lines))
     return PLACE_CARD_TEMPLATE.format(
         thumb=('    ' + _th + '\n') if _th else '',
         contentid=p["contentid"],
@@ -231,6 +248,7 @@ def build_place_card(p):
         fee_row=fee_row,
         hours_row=hours_row,
         desc=html_escape(desc),
+        skip_row=skip_row,
     )
 
 
@@ -270,6 +288,8 @@ def _names(lst, n=3, link=True):
 
 
 def _is_closed_mon(p):
+    if _ka is not None:   # 요일을 정확히 읽는 판정(매월 셋째 주·월~목 범위 같은 안내는 단정하지 않는다)
+        return "월" in _ka.closed_days(p.get("hours"))
     h = _MON_CUT.sub("", p.get("hours") or "")
     return bool(_MON_RE.search(h))
 
@@ -292,6 +312,11 @@ def _category_of(p):
 def _sub_area(addr):
     toks = (addr or "").split()
     return toks[1] if len(toks) > 1 and toks[1][-1] in "시군구" and len(toks[1]) > 1 else None
+
+
+def _q(text):
+    """섹션 첫 줄에 두는 질문형 도입."""
+    return f'<p style="{_S_P}"><b>{html_escape(text)}</b></p>'
 
 
 def _table(head, rows, min_w=420):
@@ -350,7 +375,7 @@ def build_region_sections(region_name, places, grouped):
     # 1) 한눈에 보기
     glance = [["실내", f"{n_in}곳"], ["실내+야외", f"{n_mix}곳"], ["입장료 없음", f"{len(free)}곳"],
               ["월요일 휴관 안내", f"{len(mon)}곳"], ["예약 안내가 있는 곳", f"{len(book)}곳"]]
-    html1 = _table(["구분", "장소 수"], glance, 260)
+    html1 = _q(f"{short}에서 비 오는 날 어디로 가야 할지 막막하신가요?") + _table(["구분", "장소 수"], glance, 260)
     html1 += f'<p style="{_S_P}">{esc(short)}에는 비 오는 날에도 갈 수 있는 실내·실내+야외 나들이 장소가 모두 <b>{n}곳</b> 있어요.'
     if reps:
         html1 += f' 사진·소개·운영시간이 갖춰진 곳으로는 {_names(reps, 3)} 등이 있어요.'
@@ -378,7 +403,7 @@ def build_region_sections(region_name, places, grouped):
         if diaper:
             parts.append(f"기저귀 교환대 확인 {len(diaper)}곳({_names(diaper, 2, link=False)})")
         rec.append(["영유아와 함께 가는 분", " · ".join(parts)])
-    html3 = _table(["이런 분께", "이 지역에서는"], rec, 320)
+    html3 = _q("우리 아이한테는 어디가 맞을까요?") + _table(["이런 분께", "이 지역에서는"], rec, 320)
     html3 += f'<p style="{_S_NOTE}">유형은 장소 이름에 들어 있는 낱말(박물관·도서관·키즈 등)로 나눈 것이라 이름만으로 알기 어려운 곳은 빠질 수 있어요. 시설은 호호플레이가 확인한 곳만 적었어요.</p>'
     secs.append(("ik-rec", "이런 분께 추천", html3))
 
@@ -395,8 +420,26 @@ def build_region_sections(region_name, places, grouped):
     tips.append("주차 요금과 체험·프로그램 비용은 입장료와 따로인 곳이 많아요.")
     if n_mix:
         tips.append(f"실내+야외 {n_mix}곳은 비가 오면 야외 구간이 닫히거나 미끄러울 수 있어요.")
-    html4 = '<ul style="margin:0 0 6px;padding-left:20px;list-style:disc">' + "".join(
-        f'<li style="margin:0 0 6px;font-size:14px;color:#334155;line-height:1.7">{t}</li>' for t in tips) + "</ul>"
+    # [ADD] 2026-12-01: '안 해도 되는 것' 2줄 — 이 지역 데이터(실내·무료·실내+야외 곳 수)에서 만든다. 지역마다 다른 두 줄이 고르게 나오도록 지역 이름으로 시작점을 돌린다.
+    avoid = []
+    if n_in:
+        avoid.append(f"비 오는 날 일기예보를 보며 장소를 다시 고르지 않아도 돼요. 실내 {n_in}곳은 비가 와도 그대로 이용할 수 있어요.")
+    if free:
+        avoid.append(f"입장료 때문에 망설이지 않아도 돼요. 입장료 없는 곳이 {len(free)}곳 있어요({_names(free, 3, link=False)}).")
+    if n_mix:
+        avoid.append(f"실내+야외 {n_mix}곳은 비 오는 날 야외까지 다 보겠다고 욕심내지 마세요. 건물 안 위주로만 보세요.")
+    if len(avoid) > 2:
+        st = zlib.crc32(slug.encode("utf-8")) % len(avoid)
+        avoid = [avoid[st], avoid[(st + 1) % len(avoid)]]
+    _LI = "margin:0 0 6px;font-size:14px;color:#334155;line-height:1.7"
+    html4 = _q(f"{short} 실내 나들이, 가기 전에 뭘 확인해야 헛걸음을 줄일 수 있을까요?")
+    if avoid:
+        html4 += (f'<p style="{_S_P};margin-bottom:4px"><b>🙅 안 해도 되는 것</b></p>'
+                  '<ul style="margin:0 0 10px;padding-left:20px;list-style:disc">'
+                  + "".join(f'<li style="{_LI}">{t}</li>' for t in avoid) + "</ul>")
+        html4 += f'<p style="{_S_P};margin-bottom:4px"><b>✅ 꼭 확인할 것</b></p>'
+    html4 += '<ul style="margin:0 0 6px;padding-left:20px;list-style:disc">' + "".join(
+        f'<li style="{_LI}">{t}</li>' for t in tips) + "</ul>"
     secs.append(("ik-tips", "방문 전 꿀팁", html4))
 
     # 5) 날씨·계절별
@@ -405,7 +448,7 @@ def build_region_sections(region_name, places, grouped):
         ["미세먼지가 심한 날", "실내 장소를 먼저 고르고, 실내+야외는 실내 시설만 이용할 수 있는지 확인하세요." if n_mix else "실내 장소 중에서 고르세요.", "마스크 안내·야외 체험 운영"],
         ["한파·무더위", f"냉난방이 되는 실내 {n_in}곳 위주로 고르세요." if n_in else "실내+야외 장소는 야외 구간 운영 여부를 확인하세요.", "이동 거리, 대기 줄 길이"],
     ]
-    html5 = _table(["상황", "이렇게 골라 보세요", "확인할 점"], wrows, 340)
+    html5 = _q("날씨가 안 좋은 날엔 뭘 보고 골라야 할까요?") + _table(["상황", "이렇게 골라 보세요", "확인할 점"], wrows, 340)
     if seasons:
         html5 += f'<p style="{_S_P}"><b>계절 분류가 있는 곳</b> — ' + " / ".join(f"{l} {_names(v, 3, link=False)}" for l, v in seasons) + "</p>"
         html5 += f'<p style="{_S_NOTE}">호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어요.</p>'

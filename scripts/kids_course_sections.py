@@ -5,6 +5,7 @@
 넣는 것 (모두 그 코스에 들어 있는 장소의 데이터에서 계산 — 데이터가 없는 칸은 만들지 않는다)
   - 본문 맨 위 목차(소제목 이동 링크)
   - "이런 분께 추천"(입장료·유형별·야외·영유아 시설) / "방문 전 꿀팁"(예약·입장 마감·요금 확인 필요·야외)
+  - "이 코스, 이런 때는 맞지 않아요"(비 오는 날·쉬는 요일·예약·입장 마감·연령·주차) + 코스 소개 아래 질문형 도입 (scripts/kids_avoid.py 사용, 2026-12-01)
   - "호호매거진 최신 글" 3개 / "함께 보면 좋은 페이지"(같은 시·도 다른 코스, 시·도 실내 장소 모음)
 빼는 것
   - 맨 아래 "💬 댓글" 칸과 댓글을 불러오는 스크립트(공유 버튼·조회수는 그대로)
@@ -17,7 +18,7 @@
 
 사용:  python scripts/kids_course_sections.py            (blog/kids-course/*.html 전체)
        python scripts/kids_course_sections.py --dry-run  (바뀔 파일 수만 보여 주고 저장 안 함)
-필요한 파일: data/kids_places.json, scripts/generate_indoor_region_pages.py, scripts/kids_images.py,
+필요한 파일: data/kids_places.json, scripts/generate_indoor_region_pages.py, scripts/kids_avoid.py, scripts/kids_images.py,
              scripts/magazine_latest.py (없으면 매거진 칸만 빠진다)
 """
 import glob
@@ -36,6 +37,11 @@ try:
     import magazine_latest as ml  # noqa: E402
 except Exception:  # noqa: BLE001
     ml = None
+
+try:
+    import kids_avoid as av  # noqa: E402  ('안 해도 되는 것·이런 날은 패스' 문장 — 없으면 그 칸만 빠진다)
+except Exception:  # noqa: BLE001
+    av = None
 
 COURSE_DIR = os.path.join(ROOT, "blog", "kids-course")
 INDOOR_DIR = os.path.join(ROOT, "blog", "indoor-kids")
@@ -82,6 +88,53 @@ def course_places(page, by_id):
     return [by_id[i] for i in ids if i in by_id]
 
 
+def build_avoid(area, places):
+    """'이 코스, 이런 때는 맞지 않아요' 칸 — 코스에 들어 있는 장소의 데이터에서만 만든다. 쓸 말이 없는 줄은 만들지 않는다."""
+    if av is None or not places:
+        return "", None
+    outdoor = [p for p in places if p.get("placeType") == "실외"]
+    mixed = [p for p in places if p.get("placeType") == "실내외"]
+    rows = []
+    if outdoor or mixed:
+        bits = []
+        if outdoor:
+            bits.append(f"야외 {len(outdoor)}곳({names(outdoor, 3)})")
+        if mixed:
+            bits.append(f"실내+야외 {len(mixed)}곳({names(mixed, 3)})")
+        rows.append(["비 오는 날·미세먼지 심한 날", "이 코스를 그대로 따라가면 맞지 않아요. " + " · ".join(bits) + "은 순서를 바꾸거나 실내 장소만 골라 가세요."])
+    else:
+        rows.append(["비 오는 날·미세먼지 심한 날", "걱정하지 않아도 돼요. 이 코스는 모두 실내 장소예요."])
+    by_day = {}
+    for p in places:
+        for d in av.closed_days(p.get("hours")):
+            by_day.setdefault(d, []).append(p)
+    for d, v in sorted(by_day.items(), key=lambda kv: (-len(kv[1]), "월화수목금토일".index(kv[0])))[:2]:
+        rows.append([f"{d}요일에 가는 일정", f"{len(v)}곳({names(v, 3)})이 쉬는 날로 안내돼요. 이 요일은 피하세요."])
+    book = [p for p in places if av.needs_booking(p)]
+    if book:
+        rows.append(["예약 없이 즉흥으로 가는 일정", f"예약 안내가 있는 곳이 {len(book)}곳({names(book, 3)})이에요. 예약 여부를 먼저 확인하지 않으면 맞지 않을 수 있어요."])
+    last_in = [p for p in places if re.search(r"입장\s*마감|마지막\s*입장", p.get("hours") or "")]
+    if last_in:
+        rows.append(["늦은 오후에 출발하는 일정", f"입장 마감이 따로 안내된 곳이 {len(last_in)}곳이에요. 문 닫는 시간만 믿고 늦게 가면 못 들어갈 수 있어요."])
+    aged = [p for p in places if p.get("ageWarning")]
+    if aged:
+        rows.append(["아주 어린 아기·연령이 걸리는 가족", " / ".join(f"{esc(p.get('title') or '')}: {esc(av._cut(p['ageWarning'], 60))}" for p in aged[:2])])
+    paid = [p for p in places if p.get("parking") == "paid"]
+    free_pk = [p for p in places if p.get("parking") == "free"]
+    if paid or free_pk:
+        bits = []
+        if paid:
+            bits.append(f"주차 유료로 확인된 곳 {names(paid, 3, link=False)}")
+        if free_pk:
+            bits.append(f"무료로 확인된 곳 {names(free_pk, 3, link=False)}")
+        rows.append(["자차로 이동하는 일정", " · ".join(bits) + ". 나머지 장소의 주차 요금은 방문 전에 확인하세요."])
+    q = f'<p style="margin:0 0 8px;font-size:14px;color:#334155;line-height:1.8"><b>{esc(area)} 코스, 우리 가족한테 맞을지 먼저 따져 볼까요?</b></p>'
+    html = (f'<h2 id="kc-avoid" style="{H2}">{esc(area)} 이 코스, 이런 때는 맞지 않아요</h2>' + q +
+            table(["이런 때", "이 코스는"], rows, 320) +
+            '<p style="margin:-4px 0 12px;font-size:12px;color:#94a3b8;line-height:1.6">장소 정보에 적힌 안내를 기준으로 정리했어요. 휴관일·예약·요금은 바뀔 수 있으니 방문 전에 공식 안내를 확인해 주세요.</p>')
+    return html, ("kc-avoid", "이 코스, 이런 때는 맞지 않아요")
+
+
 def build_mid(area, places):
     n = len(places)
     free = [p for p in places if g._is_free(p)]
@@ -116,6 +169,10 @@ def build_mid(area, places):
 
     out = ""
     toc = []
+    av_html, av_toc = build_avoid(area, places)
+    if av_html:
+        out += av_html
+        toc.append(av_toc)
     if rec:
         out += (f'<h2 id="kc-rec" style="{H2}">{esc(area)} 이런 분께 추천</h2>' + table(["이런 분께", "이 코스에서는"], rec) +
                 f'<p style="margin:-4px 0 12px;font-size:12px;color:#94a3b8;line-height:1.6">유형은 장소 이름의 낱말(박물관·도서관·키즈 등)로 나눈 것이고, 시설은 호호플레이가 확인한 곳만 적었어요.</p>')
@@ -253,7 +310,7 @@ def apply(page, fname, by_id):
 
     # 목차 — 첫 문단 바로 뒤
     out = KT_RE.sub("", out)
-    labels = (("kc-glance", "코스 한눈에 보기"), ("kc-places", "장소별 안내"), ("kc-rec", "이런 분께 추천"),
+    labels = (("kc-glance", "코스 한눈에 보기"), ("kc-places", "장소별 안내"), ("kc-avoid", "이 코스, 이런 때는 맞지 않아요"), ("kc-rec", "이런 분께 추천"),
               ("kc-tips", "방문 전 꿀팁"), ("kc-route", "추천 동선과 방문 요령"), ("kc-day", "하루 일정 잡기"),
               ("kc-faq", "자주 묻는 질문"), ("kc-mag", "호호매거진 최신 글"), ("kc-more", "함께 보면 좋은 페이지"))
     present = [(i, lb) for i, lb in labels if f'id="{i}"' in out]
@@ -261,7 +318,12 @@ def apply(page, fname, by_id):
         li = "".join(f'<li style="margin:0 0 4px"><a href="#{i}" style="{A}">{n}. {esc(lb)}</a></li>' for n, (i, lb) in enumerate(present, 1))
         toc = (f'<!--kt:v1--><style>html{{scroll-behavior:smooth}}[id^="kc-"]{{scroll-margin-top:72px}}</style>'
                f'<details open style="{BOX}"><summary style="cursor:pointer;font-weight:900;color:#1e293b;font-size:15px">📑 목차</summary>'
-               f'<ol style="margin:10px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.8">{li}</ol></details><!--/kt:v1-->')
+               f'<ol style="margin:10px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.8">{li}</ol></details>')
+        if 'id="kc-avoid"' in out and places:   # 질문형 도입 — 코스 소개 바로 아래
+            toc += (f'<p style="margin:0 0 14px;font-size:14px;color:#334155;line-height:1.8"><b>{esc(area)}에서 아이랑 어디부터 가야 할지 고민이세요?</b> '
+                    f'이 코스는 {len(places)}곳을 묶었어요. 비 오는 날·쉬는 요일·예약처럼 헛걸음하기 쉬운 경우는 '
+                    f'아래 <a href="#kc-avoid" style="{A}">이 코스, 이런 때는 맞지 않아요</a>에서 먼저 짚어 드려요.</p>')
+        toc += '<!--/kt:v1-->'
         c = out.find(CONTENT_OPEN) + len(CONTENT_OPEN)
         p_end = out.find("</p>", c)
         if p_end != -1:
