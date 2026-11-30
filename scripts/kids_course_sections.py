@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""아이랑 나들이 코스 글(blog/kids-course/<시도>-<시군구>.html)에 새 칸을 넣고 댓글을 뺀다. (2026-11-30)
+
+넣는 것 (모두 그 코스에 들어 있는 장소의 데이터에서 계산 — 데이터가 없는 칸은 만들지 않는다)
+  - 본문 맨 위 목차(소제목 이동 링크)
+  - "이런 분께 추천"(입장료·유형별·야외·영유아 시설) / "방문 전 꿀팁"(예약·입장 마감·요금 확인 필요·야외)
+  - "호호매거진 최신 글" 3개 / "함께 보면 좋은 페이지"(같은 시·도 다른 코스, 시·도 실내 장소 모음)
+빼는 것
+  - 맨 아래 "💬 댓글" 칸과 댓글을 불러오는 스크립트(공유 버튼·조회수는 그대로)
+
+이미 있는 칸(코스 한눈에 보기·장소별 카드·추천 동선·하루 일정·FAQ)과 제목·설명·H1·구조는 건드리지 않는다.
+이 파일이 넣는 칸은 <!--kt:v1--> <!--kx:v1--> <!--ky:v1--> 표시 안에만 있어서, 여러 번 돌려도 결과는 같다.
+(코스 글을 다시 만들거나 한눈에 보기·동선·FAQ 칸을 새로 쓴 뒤에는 한 번 더 돌려 주세요.)
+
+사용:  python scripts/kids_course_sections.py            (blog/kids-course/*.html 전체)
+       python scripts/kids_course_sections.py --dry-run  (바뀔 파일 수만 보여 주고 저장 안 함)
+필요한 파일: data/kids_places.json, scripts/generate_indoor_region_pages.py, scripts/kids_images.py,
+             scripts/magazine_latest.py (없으면 매거진 칸만 빠진다)
+"""
+import glob
+import html as htmllib
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import generate_indoor_region_pages as g  # noqa: E402  (월요일 휴관·예약·유형 판정 함수를 같이 쓴다)
+
+try:
+    import magazine_latest as ml  # noqa: E402
+except Exception:  # noqa: BLE001
+    ml = None
+
+COURSE_DIR = os.path.join(ROOT, "blog", "kids-course")
+INDOOR_DIR = os.path.join(ROOT, "blog", "indoor-kids")
+esc = lambda s: htmllib.escape(s or "", quote=True)  # noqa: E731
+
+H2 = "font-size:20px;font-weight:900;color:#1e293b;margin:32px 0 8px"
+LI = "margin:0 0 6px"
+UL = "margin:0 0 12px;padding-left:20px;list-style:disc"
+A = "color:#4f46e5;font-weight:700;text-decoration:none"
+BOX = "margin:0 0 14px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px"
+
+KT_RE = re.compile(r"<!--kt:v1-->.*?<!--/kt:v1-->", re.S)
+KX_RE = re.compile(r"<!--kx:v1-->.*?<!--/kx:v1-->", re.S)
+KY_RE = re.compile(r"<!--ky:v1-->.*?<!--/ky:v1-->", re.S)
+CONTENT_OPEN = '<div class="space-y-4 text-slate-700 leading-relaxed" style="white-space:pre-wrap">'
+TAIL_ANCHOR = '<div style="margin-top:32px;padding-top:20px;border-top:1px solid #f1f5f9;display:flex'
+PLACE_H2_RE = re.compile(r'<h2[^>]*>\s*\d+\.\s*<a href="/festival/detail/(kids-\d+)\.html"')
+
+
+def one_line(s):
+    # 본문 칸이 white-space:pre-wrap 이라 줄바꿈이 그대로 보인다 → 한 줄로 이어 붙인다.
+    return re.sub(r"\s*\n\s*", "", s)
+
+
+def names(lst, n=3, link=True):
+    return g._names(lst, n, link)
+
+
+def table(head, rows, min_w=320):
+    return one_line(g._table(head, rows, min_w))
+
+
+def area_of(page):
+    m = re.search(r"<title>([^<]*)</title>", page)
+    t = m.group(1) if m else ""
+    return re.sub(r"\s*아이랑 나들이 추천 코스.*$", "", t).strip()
+
+
+def course_places(page, by_id):
+    ids = []
+    for cid in PLACE_H2_RE.findall(page):
+        if cid not in ids:
+            ids.append(cid)
+    return [by_id[i] for i in ids if i in by_id]
+
+
+def build_mid(area, places):
+    n = len(places)
+    free = [p for p in places if g._is_free(p)]
+    outdoor = [p for p in places if p.get("placeType") == "실외"]
+    book = [p for p in places if g._needs_booking(p)]
+    last_in = [p for p in places if re.search(r"입장\s*마감|마지막\s*입장", p.get("hours") or "")]
+    fee_unknown = [p for p in places if p.get("costTag") == "확인 필요"]
+    nurse = [p for p in places if p.get("nursingRoom")]
+    diaper = [p for p in places if p.get("diaperTable")]
+    cats = {}
+    for p in places:
+        if p.get("placeType") == "실외":  # 야외 장소는 아래 '야외' 줄에서 따로 보여 준다
+            continue
+        c = g._category_of(p)
+        if c:
+            cats.setdefault(c, []).append(p)
+
+    rec = []
+    if free:
+        rec.append(["입장료 부담을 줄이고 싶은 분", f"입장료 없는 {len(free)}곳: {names(free, 3)}"])
+    for label, v in sorted(cats.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:3]:
+        rec.append([f"{label} 좋아하는 아이", f"{len(v)}곳 — {names(v, 3)}"])
+    if outdoor:
+        rec.append(["야외에서 뛰어놀게 하고 싶은 분", f"야외 {len(outdoor)}곳: {names(outdoor, 3)}"])
+    if nurse or diaper:
+        parts = []
+        if nurse:
+            parts.append(f"수유실 확인 {len(nurse)}곳({names(nurse, 2, link=False)})")
+        if diaper:
+            parts.append(f"기저귀 교환대 확인 {len(diaper)}곳({names(diaper, 2, link=False)})")
+        rec.append(["영유아와 함께 가는 분", " · ".join(parts)])
+
+    out = ""
+    toc = []
+    if rec:
+        out += (f'<h2 id="kc-rec" style="{H2}">{esc(area)} 이런 분께 추천</h2>' + table(["이런 분께", "이 코스에서는"], rec) +
+                f'<p style="margin:-4px 0 12px;font-size:12px;color:#94a3b8;line-height:1.6">유형은 장소 이름의 낱말(박물관·도서관·키즈 등)로 나눈 것이고, 시설은 호호플레이가 확인한 곳만 적었어요.</p>')
+        toc.append(("kc-rec", "이런 분께 추천"))
+    tips = []
+    if book:
+        tips.append(f"예약 안내가 있는 곳이 {len(book)}곳이에요({names(book, 4, link=False)}{' 등' if len(book) > 4 else ''}). 필수인지 권장인지는 장소마다 달라요.")
+    if last_in:
+        tips.append(f"입장 마감 시간이 따로 안내된 곳이 {len(last_in)}곳이에요. 문 닫는 시간보다 이른 경우가 있어 오후에는 마감 시간을 확인하세요.")
+    if fee_unknown:
+        tips.append(f"요금이 '확인 필요'로 남아 있는 곳이 {len(fee_unknown)}곳이에요({names(fee_unknown, 3, link=False)}). 현장 요금은 공식 안내를 확인해 주세요.")
+    if outdoor:
+        tips.append(f"야외 {len(outdoor)}곳은 비가 오거나 미세먼지가 심한 날에는 상황을 보고 순서를 바꾸세요.")
+    tips.append("주차 요금과 체험·프로그램 비용은 입장료와 따로인 곳이 많아요.")
+    out += (f'<h2 id="kc-tips" style="{H2}">{esc(area)} 방문 전 꿀팁</h2><ul style="{UL}">' +
+            "".join(f'<li style="{LI}">{t}</li>' for t in tips) + "</ul>")
+    toc.append(("kc-tips", "방문 전 꿀팁"))
+    return f"<!--kx:v1-->{out}<!--/kx:v1-->", toc
+
+
+def other_courses(slug_prefix, self_name):
+    res = []
+    for f in sorted(glob.glob(os.path.join(COURSE_DIR, slug_prefix + "-*.html"))):
+        if os.path.basename(f) == self_name:
+            continue
+        try:
+            t = re.search(r"<title>([^<]*)</title>", open(f, encoding="utf-8").read())
+        except OSError:
+            continue
+        label = re.sub(r"\s*[-|]\s*HOHO PLAY.*$", "", t.group(1) if t else os.path.basename(f)).strip()
+        res.append((label, "/blog/kids-course/" + os.path.basename(f)))
+    return res
+
+
+def build_tail(area, slug_prefix, self_name):
+    out = ""
+    toc = []
+    if ml is not None and getattr(ml, "LATEST", None):
+        items = "".join(
+            f'<li style="{LI}"><a href="/blog/magazine/{int(pid)}.html" style="{A}">{esc(title)}</a> <span style="font-size:12px;color:#94a3b8">{esc(dt)}</span></li>'
+            for pid, title, dt in ml.LATEST)
+        out += (f'<h2 id="kc-mag" style="{H2}">호호매거진 최신 글</h2><ul style="{UL}">{items}</ul>'
+                f'<p style="margin:0 0 12px"><a href="/blog/" style="{A};font-size:14px">매거진 전체 보기 →</a></p>')
+        toc.append(("kc-mag", "호호매거진 최신 글"))
+    links = [(f"🧭 {t}", u) for t, u in other_courses(slug_prefix, self_name)[:4]]  # 같은 시·도 코스는 최대 4개
+    if os.path.exists(os.path.join(INDOOR_DIR, slug_prefix + ".html")):
+        label = area.split()[0]
+        links.append((f"☔ {label} 실내 나들이 장소 모음", f"/blog/indoor-kids/{slug_prefix}.html"))
+    if links:
+        out += (f'<h2 id="kc-more" style="{H2}">함께 보면 좋은 페이지</h2><ul style="{UL}">' +
+                "".join(f'<li style="{LI}"><a href="{u}" style="{A}">{esc(t)}</a></li>' for t, u in links) + "</ul>")
+        toc.append(("kc-more", "함께 보면 좋은 페이지"))
+    if not out:
+        return "", []
+    return f"<!--ky:v1-->{out}<!--/ky:v1-->", toc
+
+
+def tag_h2(page, regex, hid):
+    """본문 소제목(h2) 하나에 id 를 붙인다(이미 있으면 그대로)."""
+    if f'id="{hid}"' in page:
+        return page
+    pat = re.compile(r"<h2 style=(\"[^\"]*\")>(" + regex + r")</h2>")
+    return pat.sub(lambda m: f'<h2 id="{hid}" style={m.group(1)}>{m.group(2)}</h2>', page, count=1)
+
+
+def remove_comments(page):
+    """맨 아래 댓글 칸과 댓글 스크립트를 뺀다. (공유 버튼·조회수 스크립트는 그대로)"""
+    out = page
+    start_tag = '<div style="padding:20px;background:#fff;border:1px solid #f1f5f9;border-radius:20px;margin-top:24px">'
+    i = out.find(start_tag)
+    if i != -1 and "💬 댓글" in out[i:i + 400]:
+        depth, pos = 0, i
+        for m in re.finditer(r"<(/?)div\b", out[i:]):
+            depth += -1 if m.group(1) else 1
+            if depth == 0:
+                end = out.find(">", i + m.start()) + 1
+                out = out[:i].rstrip(" \t") + out[end:]
+                break
+    a = out.find("        const COMMENTS_API")
+    m = re.compile(r"\n {8}loadComments\(\);\n").search(out, a) if a != -1 else None  # 맨 바깥 호출(들여쓰기 8칸)만
+    if a != -1 and m:
+        keep = "        const INQUIRY_GAME_NAME = '커뮤니티 게시글';\n\n" if "INQUIRY_GAME_NAME" in out[a:m.start()] else ""
+        out = out[:a] + keep + out[m.end():].lstrip("\n")
+    return out
+
+
+def apply(page, fname, by_id):
+    if CONTENT_OPEN not in page:
+        return page
+    out = remove_comments(page)
+    area = area_of(out)
+    places = course_places(out, by_id)
+    slug_prefix = fname.split("-")[0]
+
+    # 기존 소제목에 이동용 id
+    out = tag_h2(out, r"[^<]*코스 한눈에 보기", "kc-glance")
+    out = tag_h2(out, r"[^<]*아이랑 갈만한 곳 \d+곳", "kc-places")
+    out = tag_h2(out, r"[^<]*추천 동선과 방문 요령", "kc-route")
+    out = tag_h2(out, r"[^<]*하루 일정 잡기", "kc-day")
+    # FAQ 는 <!--kg:v1--> 안의 첫 소제목
+    if 'id="kc-faq"' not in out:
+        a = out.find("<!--kg:v1-->")
+        if a != -1:
+            m = re.compile(r"<h2 style=(\"[^\"]*\")>").search(out, a)
+            if m:
+                out = out[:m.start()] + f'<h2 id="kc-faq" style={m.group(1)}>' + out[m.end():]
+
+    # 본문 칸(추천·꿀팁) — 추천 동선 앞(없으면 하루 일정·FAQ 앞)
+    out = KX_RE.sub("", out)
+    mid_html, mid_toc = build_mid(area, places) if places else ("", [])
+    if mid_html:
+        for anchor in ("<!--kr:v1-->", "<!--ko:v1-->", "<!--kg:v1-->", TAIL_ANCHOR):
+            k = out.find(anchor)
+            if k != -1:
+                out = out[:k] + mid_html + out[k:]
+                break
+
+    # 본문 칸(매거진·함께 보면 좋은 페이지) — 맨 아래 버튼 줄 앞
+    out = KY_RE.sub("", out)
+    tail_html, tail_toc = build_tail(area, slug_prefix, fname)
+    if tail_html:
+        k = out.find(TAIL_ANCHOR)
+        if k != -1:
+            out = out[:k] + tail_html + out[k:]
+
+    # 목차 — 첫 문단 바로 뒤
+    out = KT_RE.sub("", out)
+    labels = (("kc-glance", "코스 한눈에 보기"), ("kc-places", "장소별 안내"), ("kc-rec", "이런 분께 추천"),
+              ("kc-tips", "방문 전 꿀팁"), ("kc-route", "추천 동선과 방문 요령"), ("kc-day", "하루 일정 잡기"),
+              ("kc-faq", "자주 묻는 질문"), ("kc-mag", "호호매거진 최신 글"), ("kc-more", "함께 보면 좋은 페이지"))
+    present = [(i, lb) for i, lb in labels if f'id="{i}"' in out]
+    if len(present) >= 3:
+        li = "".join(f'<li style="margin:0 0 4px"><a href="#{i}" style="{A}">{n}. {esc(lb)}</a></li>' for n, (i, lb) in enumerate(present, 1))
+        toc = (f'<!--kt:v1--><style>html{{scroll-behavior:smooth}}[id^="kc-"]{{scroll-margin-top:72px}}</style>'
+               f'<details open style="{BOX}"><summary style="cursor:pointer;font-weight:900;color:#1e293b;font-size:15px">📑 목차</summary>'
+               f'<ol style="margin:10px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.8">{li}</ol></details><!--/kt:v1-->')
+        c = out.find(CONTENT_OPEN) + len(CONTENT_OPEN)
+        p_end = out.find("</p>", c)
+        if p_end != -1:
+            p_end += len("</p>")
+            out = out[:p_end] + toc + out[p_end:]
+    return out
+
+
+def main():
+    dry = "--dry-run" in sys.argv
+    with open(os.path.join(ROOT, "data", "kids_places.json"), encoding="utf-8") as f:
+        by_id = {p["contentid"]: p for p in json.load(f)}
+    files = [p for p in sorted(glob.glob(os.path.join(COURSE_DIR, "*.html"))) if not p.endswith("index.html")]
+    changed = same = skipped = 0
+    for path in files:
+        with open(path, encoding="utf-8") as f:
+            page = f.read()
+        out = apply(page, os.path.basename(path), by_id)
+        if out == page:
+            same += 1
+            if CONTENT_OPEN not in page:
+                skipped += 1
+            continue
+        changed += 1
+        if not dry:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(out)
+    print("코스 글 %d개 / 수정 %d개 / 변경 없음 %d개(구조가 달라 건너뜀 %d개)" % (len(files), changed, same, skipped))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
