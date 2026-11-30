@@ -1720,6 +1720,50 @@ def update_pick_count_text():
     print(f"festival/pick.html 아이랑 장소 수 문구 갱신 완료 ({n}곳)")
 
 
+# [ADD] 2026-11-30: "지역별 아이랑 나들이 장소 한눈에 보기"에 장소별 요금·운영시간을 같이 보여 준다.
+#   data/kids_places.json 의 fee·hours 를 그대로 줄여 쓴다(없거나 "확인되지 않음"이면 그 항목은 빼고, 지어내지 않는다).
+_KS_CLOSED_RE = re.compile(r"연중\s*무휴|(?:매주\s*)?[월화수목금토일][월화수목금토일·,~\s]*요일\s*(?:정기\s*)?(?:휴관|휴무)")
+_KS_CUT_SEPS = (" · ", ", ", "; ", " (", ". ", " / ", " | ")
+_KS_UNKNOWN_RE = re.compile(r"확인되지\s*않|확인\s*필요|정보\s*없음")
+
+
+def _kids_short(text, limit, closed_hint=False):
+    """요금·운영시간 문장을 limit 글자 안으로 줄인다(자연스러운 끊김 자리에서 자르고 …). closed_hint=True 면 잘린 휴관 정보는 뒤에 다시 붙인다."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or _KS_UNKNOWN_RE.search(t):
+        return ""
+    if len(t) <= limit:
+        return t
+    cut, cut_sep = -1, ""
+    for sep in _KS_CUT_SEPS:
+        i = t.rfind(sep, 12, limit)
+        if i > cut:
+            cut, cut_sep = i, sep
+    if cut < 0:
+        i = t.rfind(" ", 12, limit)
+        cut = i if i > 0 else limit
+    out = t[:cut].rstrip(" ,;·./|")
+    if out.count("(") > out.count(")"):
+        out = out[:out.rfind("(")].rstrip(" ,;·./|")
+        cut_sep = " ("
+    # 문장·괄호 설명이 끝나는 자리에서 자르면 "…" 없이 깔끔하게 끝낸다(말이 중간에 잘린 경우에만 …).
+    if cut_sep not in (". ", " ("):
+        out += "…"
+    if closed_hint:
+        m = _KS_CLOSED_RE.search(t)
+        if m and m.group(0) not in out:
+            out += " · " + re.sub(r"\s+", " ", m.group(0))
+    return out
+
+
+def _kids_fee_hours(pl, fee_limit, hrs_limit):
+    fee = _kids_short(pl.get('fee'), fee_limit)
+    if not fee and pl.get('costTag') == '완전무료':
+        fee = '무료'
+    hrs = _kids_short(pl.get('hours'), hrs_limit, closed_hint=True)
+    return fee, hrs
+
+
 def build_kids_region_summary_html(places):
     groups = {}
     for pl in places:
@@ -1763,8 +1807,19 @@ def build_kids_region_summary_html(places):
             g.setdefault(sigungu(x), []).append(x)
         rows = []
         for sg, items in sorted(g.items(), key=lambda kv: (-len(kv[1]), kv[0])):
-            names = ', '.join(link(x) for x in sorted(items, key=lambda x: x.get('title', '')))
-            rows.append(f'<p style="margin:0 0 6px; font-size:14px; line-height:1.8;"><strong>{html.escape(sg)}</strong> ({len(items)}곳): {names}</p>')
+            lis = []
+            for x in sorted(items, key=lambda x: x.get('title', '')):
+                # [CHG] 2026-11-30: 이름만 나열하던 것을 장소마다 요금·운영시간까지 보이게 한 줄씩 나열한다.
+                fee_t, hrs_t = _kids_fee_hours(x, 36, 44)
+                bits = []
+                if fee_t:
+                    bits.append('요금 ' + html.escape(fee_t))
+                if hrs_t:
+                    bits.append('운영 ' + html.escape(hrs_t))
+                tail = (' <span style="font-size:12.5px; color:#64748b;">— ' + ' · '.join(bits) + '</span>') if bits else ''
+                lis.append(f'<li style="margin-bottom:3px;">{link(x)}{tail}</li>')
+            rows.append(f'<p style="margin:10px 0 4px; font-size:14px;"><strong>{html.escape(sg)}</strong> ({len(items)}곳)</p>'
+                        f'<ul style="margin:0 0 6px; padding-left:20px; font-size:14px; line-height:1.7;">{"".join(lis)}</ul>')
         return ''.join(rows)
 
     big = sorted([(k, v) for k, v in groups.items() if len(v) >= KIDS_SUMMARY_MIN], key=lambda kv: -len(kv[1]))
@@ -1773,7 +1828,7 @@ def build_kids_region_summary_html(places):
     out = []
     out.append(f'<p style="margin:0 0 14px;">운영자가 직접 골라 정리한 아이랑 나들이 장소 {total}곳을 지역별로 묶었습니다. '
                f'지역 이름 옆 숫자는 등록된 장소 수이고, 장소 이름을 누르면 운영시간·요금·위치가 담긴 상세 정보를 볼 수 있습니다. '
-               f'지역마다 대표 장소를 먼저 보여 드리고, "전체 장소 보기"를 누르면 그 지역에 등록된 장소를 시·구별로 모두 확인할 수 있습니다. '
+               f'지역마다 대표 장소를 먼저 보여 드리고, "전체 장소 보기"를 누르면 그 지역에 등록된 장소를 시·구별로 요금·운영시간과 함께 확인할 수 있습니다. '
                f'요금·운영시간은 공식 자료와 운영자 조사로 확인한 내용이며, 확인하지 못한 곳은 "확인 필요"로 표시했습니다.</p>')
     for label, lst in big:
         indoor = sum(1 for x in lst if x.get('placeType') == '실내')
@@ -1787,7 +1842,13 @@ def build_kids_region_summary_html(places):
         for pl in pick(lst):
             desc = (pl.get('desc') or '').strip()
             tail = f' — {html.escape(desc)}' if len(desc) >= 15 else ''   # "무료" 같은 한두 단어짜리 설명은 생략
-            out.append(f'<li style="margin-bottom:4px;">{link(pl)} <span style="font-size:13px; color:#64748b;">({html.escape(tag(pl))})</span>{tail}</li>')
+            fee_t, hrs_t = _kids_fee_hours(pl, 60, 70)
+            info = ''
+            if fee_t:
+                info += f'<br><span style="font-size:13px; color:#475569;"><b style="color:#64748b;">요금</b> {html.escape(fee_t)}</span>'
+            if hrs_t:
+                info += f'<br><span style="font-size:13px; color:#475569;"><b style="color:#64748b;">운영</b> {html.escape(hrs_t)}</span>'
+            out.append(f'<li style="margin-bottom:8px;">{link(pl)} <span style="font-size:13px; color:#64748b;">({html.escape(tag(pl))})</span>{tail}{info}</li>')
         out.append('</ul>')
         out.append(f'<details style="margin-top:10px;"><summary style="cursor:pointer; font-weight:700; color:#4f46e5; font-size:14px;">{html.escape(label)} 전체 장소 보기 ({len(lst)}곳)</summary>'
                    f'<div style="margin-top:8px;">{all_by_sigungu(lst)}</div></details>')
