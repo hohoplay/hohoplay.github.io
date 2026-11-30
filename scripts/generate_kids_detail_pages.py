@@ -95,6 +95,14 @@ NEARBY_NEAR_KM = 10
 NEARBY_FAR_KM = 25
 NEARBY_UNKNOWN_PENALTY_KM = 2
 NEARBY_PER_COORD = 2
+# [ADD] 2026-11-30: 호호매거진 최신 글 3개를 정적으로 넣는 함수(같은 폴더의 magazine_latest.py). 없으면 None → 예전 자바스크립트 방식 유지.
+try:
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from magazine_latest import apply as _mag_apply
+except Exception:
+    _mag_apply = None
+
 NEARBY_BLOCK_RE = re.compile(r'<div id="nearby-pick"[^>]*></div>\s*<script src="/festival/nearby-pick\.js"[^>]*></script>')
 NEARBY_STYLE = (
     "#nearby-pick .np-wrap{max-width:640px;margin:0 auto 16px;padding:0 20px;box-sizing:border-box}"
@@ -247,6 +255,8 @@ def main():
 
     written = 0
     np_done = 0
+    mg_done = 0
+    mg_miss = 0
     np_miss = 0
     skipped = []
     for p in places:
@@ -523,6 +533,19 @@ def main():
         else:
             np_miss += 1
 
+        # [ADD] 2026-11-30: "📰 호호매거진 최신 글" 3개도 정적 링크로 바꾼다(글 목록은 scripts/magazine_latest.py 의 LATEST).
+        #   magazine_latest.py 를 못 불러오거나 칸을 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 채운다).
+        if _mag_apply is not None:
+            try:
+                _mg_new, _mg_ok = _mag_apply(html_out)
+            except Exception:
+                _mg_new, _mg_ok = html_out, False
+            if _mg_ok:
+                html_out = _mg_new
+                mg_done += 1
+            else:
+                mg_miss += 1
+
         # [FIX] 2026-11-26: 지도에서 숨긴 장소(hidden)의 상세 페이지는 색인되지 않게 noindex 를 넣는다.
         #   (페이지를 다시 만들 때마다 noindex 가 사라지지 않도록 생성기에서 직접 넣음)
         if p.get("hidden"):
@@ -537,6 +560,7 @@ def main():
 
     print(f"생성 완료: {written}개")
     print(f"이 근처 나들이픽 정적 삽입: {np_done}개" + (f" (칸을 못 찾아 건너뜀 {np_miss}개)" if np_miss else ""))
+    print(f"호호매거진 최신 글 정적 삽입: {mg_done}개" + (f" (건너뜀 {mg_miss}개)" if mg_miss else ""))
     if skipped:
         print(f"건너뜀(contentid/title 누락): {len(skipped)}개")
 
