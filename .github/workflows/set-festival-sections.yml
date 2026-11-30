@@ -1,0 +1,45 @@
+name: Set Festival Sections
+
+# 축제·행사 상세페이지(festival/detail/숫자.html, 목차가 있는 새 구조)에
+#   호호매거진 최신 글 3개 · 이곳에서 둘러볼 곳 · 자주 묻는 질문 을 정적으로 넣고 번호·목차를 다시 정리합니다.
+# 새 축제 상세페이지가 생겼거나 매거진 최신 글(scripts/magazine_latest.py)을 바꾼 뒤 수동 실행하세요.
+# 여러 번 실행해도 결과는 같습니다. 필요한 파일: scripts/festival_detail_sections.py, scripts/magazine_latest.py,
+# scripts/generate_kids_detail_pages.py, data/kids_places.json
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: set-festival-sections
+  cancel-in-progress: false
+
+jobs:
+  set-sections:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 축제 상세페이지 칸 정적 반영
+        run: python3 scripts/festival_detail_sections.py
+
+      - name: 변경사항 커밋 및 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add festival/detail
+          if git diff --cached --quiet; then
+            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+          else
+            git commit -m "chore: 축제 상세페이지 매거진·둘러볼 곳·FAQ 정적 반영"
+            git pull --rebase
+            git push
+          fi
