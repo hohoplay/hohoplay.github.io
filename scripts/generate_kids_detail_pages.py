@@ -116,6 +116,8 @@ NEARBY_STYLE = (
     "#nearby-pick .np-name{font-size:14px;font-weight:800;color:#111;line-height:1.4;word-break:keep-all}"
     "#nearby-pick .np-dist{flex:0 0 auto;font-size:12px;font-weight:800;color:#4f46e5;white-space:nowrap;padding-top:1px}"
     "#nearby-pick .np-desc{font-size:12.5px;color:#475569;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    "#nearby-pick .np-info{font-size:12px;color:#334155;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    "#nearby-pick .np-k{display:inline-block;font-weight:800;color:#64748b;margin-right:6px}"
     "#nearby-pick .np-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}"
     "#nearby-pick .np-tag{font-size:11px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:999px;padding:2px 8px}"
     "#nearby-pick .np-tag.free{color:#047857;background:#d1fae5}"
@@ -193,6 +195,36 @@ def nearby_picks(places, me):
     return picks, radius
 
 
+NEARBY_INFO_LIMIT = 80   # 요금·운영시간 한 줄의 최대 글자 수(넘으면 자연스러운 끊김 자리에서 줄임)
+_NP_CLOSED_RE = re.compile(r"연중\s*무휴|(?:매주\s*)?[월화수목금토일][월화수목금토일·,~\s]*요일\s*(?:정기\s*)?(?:휴관|휴무)")
+_NP_CUT_SEPS = (" · ", ", ", "; ", " (", ". ", " / ", " | ")
+
+
+def _np_short(text, closed_hint=False, limit=NEARBY_INFO_LIMIT):
+    """요금·운영시간 문장을 카드에 맞게 줄인다. 줄이다가 잘린 '휴관/휴무' 정보는 뒤에 다시 붙인다(closed_hint=True)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return ""
+    if len(t) <= limit:
+        return t
+    cut = -1
+    for sep in _NP_CUT_SEPS:
+        i = t.rfind(sep, 20, limit)
+        cut = max(cut, i)
+    if cut < 0:
+        i = t.rfind(" ", 20, limit)
+        cut = i if i > 0 else limit
+    out = t[:cut].rstrip(" ,;·./|")
+    if out.count("(") > out.count(")"):
+        out = out[:out.rfind("(")].rstrip(" ,;·./|")
+    out += "…"
+    if closed_hint:
+        m = _NP_CLOSED_RE.search(t)
+        if m and m.group(0) not in out:
+            out += " · " + re.sub(r"\s+", " ", m.group(0))
+    return out
+
+
 def nearby_html(places, me, cid):
     """정적 '이 근처 나들이픽' 블록(<div id="nearby-pick">…</div>). 고를 곳이 없으면 빈 칸(보이지 않음)."""
     picks, radius = nearby_picks(places, me)
@@ -219,10 +251,18 @@ def nearby_html(places, me, cid):
         if not c["known"]:
             tags.append('<span class="np-tag warn">운영시간 확인 필요</span>')
         desc = str(q.get("desc") or "").strip()
+        fee_t = _np_short(q.get("fee"))
+        hrs_t = _np_short(q.get("hours"), closed_hint=True)
+        info = ""
+        if fee_t:
+            info += '<div class="np-info"><span class="np-k">요금</span>' + html_escape(fee_t) + '</div>'
+        if hrs_t:
+            info += '<div class="np-info"><span class="np-k">운영</span>' + html_escape(hrs_t) + '</div>'
         items.append(
             '<li><a class="np-item" href="/festival/detail/' + urllib.parse.quote(str(q["contentid"])) + '.html">'
             '<div class="np-top"><div class="np-name">' + html_escape(str(q["title"])) + '</div><div class="np-dist">' + _np_fmt(c["km"]) + '</div></div>'
             + ('<div class="np-desc">' + html_escape(desc) + '</div>' if desc else '')
+            + info
             + '<div class="np-tags">' + "".join(tags) + '</div></a></li>'
         )
     return (
