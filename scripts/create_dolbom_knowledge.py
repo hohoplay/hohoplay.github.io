@@ -170,7 +170,7 @@ def knowledge_style():
 body{font-family:'Noto Sans KR',sans-serif;background:#F7F6F0;color:#333;padding:16px}
 .wrap{max-width:720px;margin:auto}
 .hero{background:linear-gradient(135deg,#3F5D45,#6B8E6E);color:#fff;border-radius:18px;padding:36px 24px;text-align:center;margin-bottom:22px}
-.hero h1{font-size:24px;margin-bottom:8px}
+.hero h2{font-size:24px;margin-bottom:8px}
 .hero p{opacity:.85;font-size:14px}
 .card{background:#fff;border-radius:14px;padding:26px 24px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .card h2{font-size:18px;color:#2F4A34;margin:22px 0 10px}
@@ -887,7 +887,7 @@ def run(count=1):
         content = f"""{knowledge_style()}
 <div class="wrap">
   <div class="hero">
-    <h1>{emoji} {post_title}</h1>
+    <h2>{emoji} {post_title}</h2>
     <p>돌봄 상식</p>
   </div>
   {disclosure_html}
