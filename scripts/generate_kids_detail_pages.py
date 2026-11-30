@@ -795,6 +795,16 @@ def main():
                     f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">' + _vb + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
                 )
         _am_sum = amenity_summary(p, cid) if _am else ""
+        # [ADD] 2026-11-30: 에디터에서 "🌳 길·공원(시설 없음 확인)"을 체크한 곳 — 확인해 보니 편의시설이 원래 없는 곳이라는 뜻. 시설을 하나도 체크하지 않은 곳에만 쓴다.
+        if not _am and p.get("noFacility"):
+            _am_sum = "확인해 보니 수유실·기저귀교환대·유모차 대여 같은 편의시설은 따로 없는 곳이에요. 필요한 물건은 미리 챙겨 가세요."
+            my_notes += (
+                '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px">\n'
+                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:4px">👶 편의시설</div>\n'
+                '      <p style="margin:0;font-size:14px;line-height:1.7;color:#334155;word-break:keep-all">' + html_escape(_am_sum) + '</p>\n'
+                '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 내용이에요 · 방문 전 한 번 더 확인해 주세요</div>\n'
+                '    </div>\n'
+            )
         if _am:
             my_notes += (
                 '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
