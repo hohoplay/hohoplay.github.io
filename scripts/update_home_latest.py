@@ -7,6 +7,10 @@
   호호픽(hoho-pick.html)은 자바스크립트가 Worker API에서 글을 받아 그려서, 스크립트를 실행하지
   않는 봇에게는 "불러오는 중..."만 보인다. 이 블록은 HTML에 글 제목·요약이 직접 들어 있게 한다.
 
+[2026-11-30] 호호 매거진 글은 본문 맨 위 "📌 한줄요약" 박스의 문장을 "📌 요약문장"으로 보여 준다(매거진 목록 페이지와 같은 규칙,
+  generate_community_posts.one_line_summary 를 그대로 가져다 씀). 한줄요약이 없는 글은 예전처럼 본문 앞부분.
+  호호플레이 소식(blog/posts, 업데이트·공지)은 예전 방식 그대로다.
+
 동작
   1. blog/magazine/*.html 과 blog/posts/*.html (generate_community_posts.py 가 만든 정적 글)에서
      제목·날짜·요약(meta description)을 읽는다. index.html 같은 목록 페이지는 제외한다.
@@ -57,14 +61,49 @@ FIRST_P_RE = re.compile(r'<p[^>]*>(.*?)</p>', re.S)
 TAG_RE = re.compile(r'<[^>]+>')
 GREETING_RE = re.compile(r'^안녕하세요[^.!。]*[.!]\s*')
 
+# [ADD] 2026-11-30: 매거진 목록과 같은 "한줄요약" 뽑기. 저장소 맨 위(또는 scripts/)의 generate_community_posts.py 에서 가져오며,
+# 못 가져오면(파일 없음 등) 한줄요약 없이 예전처럼 본문 앞부분을 쓴다(홈이 깨지지 않게 함).
+try:
+    # generate_community_posts.py 는 저장소 맨 위(워크플로가 `python generate_community_posts.py` 로 실행)에 있다. scripts/ 에 있어도 찾는다.
+    _here = os.path.dirname(os.path.abspath(__file__))
+    for _d in (os.path.dirname(_here), _here):
+        if _d not in sys.path:
+            sys.path.insert(0, _d)
+    from generate_community_posts import one_line_summary as _one_line_summary
+except Exception:
+    _one_line_summary = None
 
-def body_excerpt(src):
+MAGAZINE_BADGE = '호호 매거진'
+# 글 본문 바로 뒤에 템플릿이 붙이는 박스(관련 링크·운세 안내) — 본문 범위를 여기서 끊는다.
+CONTENT_END_MARKERS = ('<aside aria-label="함께 보면 좋은 페이지"', '<aside id="fortune-notice"')
+CONTENT_START_RE = re.compile(r'<div class="magazine-content[^>]*>')
+# 날짜만 있는 문단("🗓 최종 수정: 2026년 11월 26일")은 요약이 아니라서 건너뛴다(매거진 목록과 같은 규칙).
+DATE_ONLY_PARA_RE = re.compile(
+    r'^\W*(?:최종\s*)?(?:수정일?|업데이트)\s*[:：]?\s*\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*일?\W*$')
+
+
+def magazine_content_region(src):
+    """매거진 글 html 에서 본문 구간(여는 태그 뒤 ~ 관련 링크 박스 앞)만 돌려준다. 못 찾으면 빈 문자열."""
+    m = CONTENT_START_RE.search(src)
+    if not m:
+        return ''
+    end = len(src)
+    for mk in CONTENT_END_MARKERS:
+        i = src.find(mk, m.end())
+        if i != -1:
+            end = min(end, i)
+    return src[m.end():end]
+
+
+def body_excerpt(src, skip_date_only=False):
     """본문(.magazine-content)에서 인사말을 뺀 첫 번째 '내용 있는' 문단. 없으면 빈 문자열."""
     m = CONTENT_RE.search(src)
     if not m:
         return ''
     for p in FIRST_P_RE.finditer(m.group(1)):
         text = GREETING_RE.sub('', clean(TAG_RE.sub(' ', p.group(1)))).strip()
+        if skip_date_only and DATE_ONLY_PARA_RE.match(text):
+            continue
         # 이모지·기호만 남은 줄은 건너뛴다(글자가 10자 이상인 문단만 사용).
         if len(re.findall(r'[0-9A-Za-z가-힣]', text)) >= 10:
             return text
@@ -81,7 +120,17 @@ def parse_post(path, badge, url_dir):
     title = TITLE_SUFFIX_RE.sub('', clean(m.group(1)))
     if not title:
         return None
-    desc = body_excerpt(src)
+    desc = ''
+    if badge == MAGAZINE_BADGE and _one_line_summary is not None:
+        # [ADD] 2026-11-30: 매거진은 "📌 한줄요약" 박스의 문장을 보여 준다(없으면 아래 본문 앞부분).
+        try:
+            one = _one_line_summary(magazine_content_region(src))
+        except Exception:
+            one = ''
+        if one:
+            desc = '📌 ' + clean(one)
+    if not desc:
+        desc = body_excerpt(src, skip_date_only=(badge == MAGAZINE_BADGE))
     if not desc:
         dm = DESC_RE.search(src)
         if dm:
