@@ -38,6 +38,8 @@ data/kids_places.json의 실내/실내외 장소를 시/도 단위로 모아
       재생성).
     - REGION_SLUGS에 없는 시/도(예: 광주광역시·충청남도 — 이번 데이터에는 없음)는 데이터가
       생겨도 자동으로 매핑되므로 별도 수정 없이 바로 페이지가 생성됩니다.
+    - [CHG] 2026-11-30: 장소가 INDEX_MIN_PLACES 곳 이상인 지역은 검색 허용(index),
+      그보다 적은 지역은 noindex 로 둔다. sitemap 은 scripts/sync_sitemap.py 가 noindex 가 아닌 페이지만 올린다.
     - [FIX] 2026-11-26: 이 목록 페이지는 noindex 이고 내용이 얇아서 광고 코드를 넣지 않는다
       (remove_ads_from_thin_pages.py 로 걷어 낸 것을 재생성이 되살리지 않도록 템플릿에서 뺌).
       (옛 안내: data-ad-slot="REPLACE_WITH_AD_SLOT_ID" 는 실제 AdSense 광고 단위 slot
@@ -56,6 +58,13 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 
 SITE_BASE = "https://hohoplaylab.com"
+
+# [ADD] 2026-11-30: 장소가 이 수 이상인 지역 페이지는 검색 허용(index), 그보다 적어 내용이 얇은 지역은 noindex 로 둔다.
+#   장소가 늘어 기준을 넘으면 다음 생성 때 자동으로 검색 허용으로 바뀐다. 전부 허용하려면 0, 전부 막으려면 큰 수(9999)로 바꾼다.
+#   [CHG] 2026-11-30: 대표님 결정으로 전부 검색 허용(0). 다시 막으려면 9999, 얇은 지역만 막으려면 18 정도로 바꾼다.
+INDEX_MIN_PLACES = 0
+ROBOTS_INDEX = "index,follow,max-image-preview:large"
+ROBOTS_NOINDEX = "noindex,follow"
 
 # 주소 첫 토큰이 다르게 표기된 동일 지역을 하나로 합친다
 REGION_ALIASES = {
@@ -99,7 +108,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
-<meta name="robots" content="noindex,follow">
+<meta name="robots" content="{robots}">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{og_title}">
 <meta property="og:description" content="{description}">
@@ -481,6 +490,7 @@ def build_page(region_name, places, grouped=None):
     # [ADD] 2026-11-30: 지역 통합 섹션(목차·한눈에·추천·꿀팁·날씨별·FAQ·매거진·다른 지역)
     toc, overview, list_h2, extra = build_region_sections(region_name, places_sorted, grouped or {region_name: places_sorted})
     return canonical, PAGE_TEMPLATE.format(
+        robots=ROBOTS_INDEX if len(places_sorted) >= INDEX_MIN_PLACES else ROBOTS_NOINDEX,
         toc=toc,
         overview=overview,
         list_h2=list_h2,
