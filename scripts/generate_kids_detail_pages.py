@@ -83,6 +83,147 @@ def html_escape(s: str) -> str:
     )
 
 
+# [ADD] 2026-11-30: "🧸 이 근처 나들이픽"을 페이지를 열 때 자바스크립트(festival/nearby-pick.js)가 그리던 방식에서,
+# 생성할 때 HTML 글자·링크로 미리 넣는 정적 방식으로 바꿨다(검색엔진이 스크롤 없이도 읽고, 장소끼리 내부 링크가 생김).
+#  - 고르는 규칙은 nearby-pick.js 와 같다: 이 장소·같은 이름 제외 → 반경 10km(5곳이 안 차면 25km) 가까운 순 →
+#    운영시간을 모르는 곳은 거리에 2km를 더해 뒤로 → 같은 좌표 최대 2곳 → 5곳이 전부 실내/실외면 마지막 자리를 반대 유형으로.
+#  - 다른 점: "오늘 쉬는 곳 빼기"는 하지 않는다(만들 때의 요일로는 알 수 없음). 대신 안내 문구로 확인을 권한다.
+#    지도에서 숨긴 장소(hidden)는 추천에서 뺀다.
+#  - nearby-pick.js 파일은 그대로 둔다(지도의 "이 장소로 일정표" 시트, 캠핑장 월드컵 결과, 축제 상세페이지가 계속 쓴다).
+NEARBY_MAX = 5
+NEARBY_NEAR_KM = 10
+NEARBY_FAR_KM = 25
+NEARBY_UNKNOWN_PENALTY_KM = 2
+NEARBY_PER_COORD = 2
+NEARBY_BLOCK_RE = re.compile(r'<div id="nearby-pick"[^>]*></div>\s*<script src="/festival/nearby-pick\.js"[^>]*></script>')
+NEARBY_STYLE = (
+    "#nearby-pick .np-wrap{max-width:640px;margin:0 auto 16px;padding:0 20px;box-sizing:border-box}"
+    "#nearby-pick .np-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}"
+    "#nearby-pick .np-title{font-size:15px;font-weight:900;color:#1e293b;margin:0 0 4px}"
+    "#nearby-pick .np-sub{font-size:12px;color:#94a3b8;line-height:1.5;margin:0 0 14px}"
+    "#nearby-pick .np-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}"
+    "#nearby-pick .np-item{display:block;text-decoration:none;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#f8fafc;color:inherit}"
+    "#nearby-pick .np-item:hover{border-color:#a5b4fc;background:#eef2ff}"
+    "#nearby-pick .np-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}"
+    "#nearby-pick .np-name{font-size:14px;font-weight:800;color:#111;line-height:1.4;word-break:keep-all}"
+    "#nearby-pick .np-dist{flex:0 0 auto;font-size:12px;font-weight:800;color:#4f46e5;white-space:nowrap;padding-top:1px}"
+    "#nearby-pick .np-desc{font-size:12.5px;color:#475569;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    "#nearby-pick .np-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}"
+    "#nearby-pick .np-tag{font-size:11px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:999px;padding:2px 8px}"
+    "#nearby-pick .np-tag.free{color:#047857;background:#d1fae5}"
+    "#nearby-pick .np-tag.warn{color:#b45309;background:#fef3c7}"
+)
+
+
+def _np_coord(p):
+    try:
+        la, lo = float(p.get("lat")), float(p.get("lng"))
+    except (TypeError, ValueError):
+        return None
+    if not (abs(la) < 1e9 and abs(lo) < 1e9) or la == 0 or lo == 0 or la != la or lo != lo:
+        return None
+    return la, lo
+
+
+def _np_km(a, b):
+    import math
+    r, rad = 6371.0, math.pi / 180
+    dla, dlo = (b[0] - a[0]) * rad, (b[1] - a[1]) * rad
+    h = math.sin(dla / 2) ** 2 + math.cos(a[0] * rad) * math.cos(b[0] * rad) * math.sin(dlo / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(h)))
+
+
+def _np_fmt(km):
+    if km < 0.1:
+        return "바로 근처"
+    if km < 1:
+        return f"{int(round(km * 10)) * 100}m"
+    return f"{round(km * 10) / 10:.1f}km"
+
+
+def nearby_picks(places, me):
+    """(picks, radius) — picks 는 [(장소, km, 운영시간 아는지)] 거리순. 못 찾으면 ([], 0)."""
+    mc = _np_coord(me)
+    if not mc:
+        return [], 0
+    cands = []
+    for q in places:
+        if not q or q.get("contentid") == me.get("contentid") or not q.get("title") or q.get("title") == me.get("title"):
+            continue
+        if q.get("hidden"):
+            continue
+        qc = _np_coord(q)
+        if not qc:
+            continue
+        hrs = str(q.get("hours") or "")
+        known = bool(hrs.strip()) and not re.search(r"확인되지\s*않|확인\s*필요", hrs)
+        km = _np_km(mc, qc)
+        cands.append({"p": q, "km": km, "rank": km + (0 if known else NEARBY_UNKNOWN_PENALTY_KM), "known": known, "key": f"{qc[0]:.4f},{qc[1]:.4f}"})
+    cands.sort(key=lambda c: (c["rank"], c["km"]))
+    radius = NEARBY_NEAR_KM
+    pool = [c for c in cands if c["km"] <= NEARBY_NEAR_KM]
+    if len(pool) < NEARBY_MAX:
+        radius = NEARBY_FAR_KM
+        pool = [c for c in cands if c["km"] <= NEARBY_FAR_KM]
+    seen, kept = {}, []
+    for c in pool:
+        seen[c["key"]] = seen.get(c["key"], 0) + 1
+        if seen[c["key"]] <= NEARBY_PER_COORD:
+            kept.append(c)
+    pool = kept
+    picks = pool[:NEARBY_MAX]
+    if len(picks) == NEARBY_MAX:
+        ind = sum(1 for c in picks if c["p"].get("placeType") == "실내")
+        out = sum(1 for c in picks if c["p"].get("placeType") == "실외")
+        want = "실외" if ind == NEARBY_MAX else ("실내" if out == NEARBY_MAX else None)
+        if want:
+            for c in pool[NEARBY_MAX:]:
+                if c["p"].get("placeType") == want:
+                    picks[NEARBY_MAX - 1] = c
+                    break
+    picks.sort(key=lambda c: c["km"])
+    return picks, radius
+
+
+def nearby_html(places, me, cid):
+    """정적 '이 근처 나들이픽' 블록(<div id="nearby-pick">…</div>). 고를 곳이 없으면 빈 칸(보이지 않음)."""
+    picks, radius = nearby_picks(places, me)
+    if not picks:
+        return f'<div id="nearby-pick" data-id="{html_escape(cid)}"></div>'
+    sub = f'{html_escape(str(me.get("title") or ""))} 가까이에서 아이랑 가볼 만한 곳이에요. 운영시간·휴관일은 바뀔 수 있어 가기 전에 확인해 주세요.'
+    if radius > NEARBY_NEAR_KM:
+        sub += f" 가까운 곳이 적어서 {radius}km까지 넓혀 찾았어요."
+    items = []
+    for c in picks:
+        q = c["p"]
+        tags = []
+        if q.get("placeType"):
+            tags.append(f'<span class="np-tag">{html_escape(str(q["placeType"]))}</span>')
+        cost = q.get("costTag")
+        if cost == "완전무료":
+            tags.append('<span class="np-tag free">무료</span>')
+        elif cost == "유료":
+            tags.append('<span class="np-tag">유료</span>')
+        elif cost == "유료(일부 무료 조건 있음)":
+            tags.append('<span class="np-tag">일부 무료</span>')
+        else:
+            tags.append('<span class="np-tag warn">요금 확인 필요</span>')
+        if not c["known"]:
+            tags.append('<span class="np-tag warn">운영시간 확인 필요</span>')
+        desc = str(q.get("desc") or "").strip()
+        items.append(
+            '<li><a class="np-item" href="/festival/detail/' + urllib.parse.quote(str(q["contentid"])) + '.html">'
+            '<div class="np-top"><div class="np-name">' + html_escape(str(q["title"])) + '</div><div class="np-dist">' + _np_fmt(c["km"]) + '</div></div>'
+            + ('<div class="np-desc">' + html_escape(desc) + '</div>' if desc else '')
+            + '<div class="np-tags">' + "".join(tags) + '</div></a></li>'
+        )
+    return (
+        f'<div id="nearby-pick" data-id="{html_escape(cid)}"><style>{NEARBY_STYLE}</style>'
+        '<div class="np-wrap"><div class="np-card"><h2 class="np-title">🧸 이 근처 나들이픽</h2>'
+        f'<p class="np-sub">{sub}</p><ul class="np-list">' + "".join(items) + '</ul></div></div></div>'
+    )
+
+
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
@@ -105,6 +246,8 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     written = 0
+    np_done = 0
+    np_miss = 0
     skipped = []
     for p in places:
         cid = p.get("contentid")
@@ -371,6 +514,15 @@ def main():
             .replace("{{CONTENTID}}", html_escape(cid))
         )
 
+        # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
+        #   템플릿 형태가 달라져 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 그린다).
+        _np_new, _np_n = NEARBY_BLOCK_RE.subn(lambda _m: nearby_html(places, p, cid), html_out, count=1)
+        if _np_n:
+            html_out = _np_new
+            np_done += 1
+        else:
+            np_miss += 1
+
         # [FIX] 2026-11-26: 지도에서 숨긴 장소(hidden)의 상세 페이지는 색인되지 않게 noindex 를 넣는다.
         #   (페이지를 다시 만들 때마다 noindex 가 사라지지 않도록 생성기에서 직접 넣음)
         if p.get("hidden"):
@@ -384,6 +536,7 @@ def main():
         written += 1
 
     print(f"생성 완료: {written}개")
+    print(f"이 근처 나들이픽 정적 삽입: {np_done}개" + (f" (칸을 못 찾아 건너뜀 {np_miss}개)" if np_miss else ""))
     if skipped:
         print(f"건너뜀(contentid/title 누락): {len(skipped)}개")
 
