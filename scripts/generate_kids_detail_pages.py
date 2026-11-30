@@ -222,7 +222,7 @@ SECTION_PLACE_WHO = {
 }
 SECTION_TOC_LABELS = (
     ("pt-s1", "기본 정보"), ("pt-s2", "요금·운영시간"), ("pt-s3", "아이랑 갈 때 알아둘 점"),
-    ("pt-rec", "이런 분께 추천"), ("pt-tips", "이곳 꿀팁"), ("pt-season", "계절별 가기 좋은 때"),
+    ("pt-rec", "이런 분께 추천"), ("pt-avoid", "이런 날은 패스"), ("pt-tips", "이곳 꿀팁"), ("pt-season", "계절별 가기 좋은 때"),
     ("pt-s4", "방문 전 체크리스트"), ("pt-faq", "자주 묻는 질문"), ("pt-s5", "위치"),
     ("nearby-pick", "이곳에서 둘러볼 곳"),
 )
@@ -266,6 +266,30 @@ def section_recommend(p, note):
         body += ('    <ul style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
                  + "".join("<li>%s</li>" % html_escape(w) for w in who) + "</ul>\n")
     return _sec_card("pt-rec", "👍 이런 분께 추천", body)
+
+
+try:
+    import kids_avoid as _ka  # 같은 scripts/ 폴더 — '안 해도 되는 것·이런 날은 패스' 문장. 없으면 그 칸만 빠진다.
+except Exception:  # noqa: BLE001
+    _ka = None
+
+
+def section_avoid(p, title):
+    """[ADD] 2026-12-01: '이런 날은 패스 · 미리 알아둘 것' 칸 — 이 장소 데이터(휴관 요일·예약·입장 마감·실내외·요금·주차·연령)에 적힌 사실만 쓴다.
+    쓸 말이 없으면 칸을 만들지 않는다. 예약 불필요·주차 무료 같은 말은 데이터에 있을 때만 나온다."""
+    if _ka is None:
+        return ""
+    items = [t for _k, t in _ka.avoid_items(p)]
+    if str(p.get("placeType") or "").strip() == "실내":
+        items.append("비가 와도 괜찮아요. 실내라서 우산 걱정은 접어 두세요.")
+    if not items:
+        return ""
+    body = ('    <p class="detail-overview" style="margin:0 0 8px;word-break:keep-all"><b>%s, 우리 가족한테 맞을까요?</b> 가기 전에 헛걸음하기 쉬운 경우부터 짚어 볼게요.</p>\n'
+            % html_escape(title))
+    body += ('    <ul style="margin:6px 0 0;padding-left:20px;list-style:disc;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
+             + "".join("<li>%s</li>" % html_escape(t) for t in items[:6]) + "</ul>\n")
+    body += '    <p class="pt-mynote-sub" style="margin-top:8px">이 장소 정보에 적힌 안내를 기준으로 정리했어요. 휴관일·예약·요금은 바뀔 수 있으니 방문 전 공식 안내를 확인해 주세요.</p>\n'
+    return _sec_card("pt-avoid", "🙅 이런 날은 패스", body)
 
 
 def section_tips(note):
@@ -795,16 +819,6 @@ def main():
                     f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">' + _vb + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
                 )
         _am_sum = amenity_summary(p, cid) if _am else ""
-        # [ADD] 2026-11-30: 에디터에서 "🌳 길·공원(시설 없음 확인)"을 체크한 곳 — 확인해 보니 편의시설이 원래 없는 곳이라는 뜻. 시설을 하나도 체크하지 않은 곳에만 쓴다.
-        if not _am and p.get("noFacility"):
-            _am_sum = "확인해 보니 수유실·기저귀교환대·유모차 대여 같은 편의시설은 따로 없는 곳이에요. 필요한 물건은 미리 챙겨 가세요."
-            my_notes += (
-                '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px">\n'
-                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:4px">👶 편의시설</div>\n'
-                '      <p style="margin:0;font-size:14px;line-height:1.7;color:#334155;word-break:keep-all">' + html_escape(_am_sum) + '</p>\n'
-                '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 내용이에요 · 방문 전 한 번 더 확인해 주세요</div>\n'
-                '    </div>\n'
-            )
         if _am:
             my_notes += (
                 '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
@@ -822,6 +836,7 @@ def main():
 
         # [ADD] 2026-11-30: 새 칸들(데이터가 있는 것만).
         _sec_rec = section_recommend(p, _n)
+        _sec_avoid = section_avoid(p, title)
         _sec_tips = section_tips(_n)
         _sec_season = section_season(p)
         _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
@@ -836,7 +851,7 @@ def main():
             .replace("{{HOMEPAGE_VALUE}}", homepage_value)
             .replace("{{OVERVIEW}}", overview_html)
             .replace("{{MY_NOTES}}", my_notes)
-            .replace("{{VISIT_CHECK}}", _sec_rec + _sec_tips + _sec_season + visit_check + _sec_faq)
+            .replace("{{VISIT_CHECK}}", _sec_rec + _sec_avoid + _sec_tips + _sec_season + visit_check + _sec_faq)
             .replace("{{MAP_LINK}}", map_link)
             .replace("{{DESC}}", html_escape(desc))
             .replace("{{CANONICAL_URL}}", canonical_url)
