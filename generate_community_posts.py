@@ -1093,8 +1093,18 @@ _CATEGORY_BADGE_COLOR = {
 }
 
 
-def update_footer_latest(posts):
-    """footer.html의 FOOTER_LATEST_START~END 마커 사이를 최신글 3개로 갱신한다."""
+FOOTER_SUMMARY_MAX = 140  # footer "최신 소식"의 호호 매거진 요약 줄 최대 글자 수(화면에서는 2줄까지만 보임)
+# [ADD] 2026-11-30: 마우스를 올리면 제목에 밑줄(웹게임 10종 카드와 같은 효과). 이 스타일은 마커 사이에 같이 써서 모든 페이지에 적용된다
+#   (footer.html 의 <style> 이나 Tailwind 에 기대지 않는다).
+FOOTER_HOVER_STYLE = '<style id="hpf-news-hover">.hpf-news a:hover .hpf-nt{text-decoration:underline;text-underline-offset:3px}</style>'
+
+
+def update_footer_latest(posts, post_excerpts=None):
+    """footer.html의 FOOTER_LATEST_START~END 마커 사이를 최신글 3개로 갱신한다.
+
+    [ADD] 2026-11-30: 호호 매거진 글에는 제목 아래에 "📌 한줄요약"(없으면 본문 앞부분 — 매거진 목록과 같은 문구,
+    post_excerpts)을 2줄까지 보여 준다. 공지사항·업데이트는 예전처럼 제목 한 줄만 보여 준다.
+    """
     if not os.path.exists(FOOTER_PATH):
         print("⚠️ footer.html을 찾을 수 없어 최신 소식 갱신을 건너뜁니다.", file=sys.stderr)
         return
@@ -1112,16 +1122,31 @@ def update_footer_latest(posts):
             category = html_lib.escape(p["category"])
             color = _CATEGORY_BADGE_COLOR.get(p["category"], "#94a3b8")
             url = post_output_url(p)
+            title_span = ('<span class="hpf-nt" style="display:block;font-size:13px;overflow:hidden;'
+                          'text-overflow:ellipsis;white-space:nowrap">' + title + '</span>')
+            summary = ""
+            if p.get("category") == MAGAZINE_CATEGORY and post_excerpts:
+                summary = " ".join(str(post_excerpts.get(p["id"]) or "").split())
+                if len(summary) > FOOTER_SUMMARY_MAX:
+                    summary = summary[:FOOTER_SUMMARY_MAX].rstrip(" ,.·") + "…"
+            if summary:
+                body_span = (
+                    '<span style="min-width:0;flex:1">' + title_span
+                    + '<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;'
+                    'font-size:12px;line-height:1.6;color:#94a3b8;margin-top:2px;white-space:normal">'
+                    + html_lib.escape(summary) + '</span></span>'
+                )
+            else:
+                body_span = title_span.replace("display:block;", "", 1)
             items.append(
                 '<li><a href="' + url + '" style="display:flex;align-items:baseline;gap:8px;'
                 'text-decoration:none;overflow:hidden" class="hover:text-white transition">'
                 '<span style="flex:none;font-size:11px;font-weight:800;color:' + color + '">'
                 + category + '</span>'
-                '<span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;'
-                'white-space:nowrap">' + title + '</span>'
+                + body_span +
                 '</a></li>'
             )
-        items_html = "".join(items)
+        items_html = FOOTER_HOVER_STYLE + "".join(items)
 
     start_marker = "<!-- FOOTER_LATEST_START -->"
     end_marker = "<!-- FOOTER_LATEST_END -->"
@@ -1655,7 +1680,7 @@ def main():
 
     new_count, removed_count, updated_count, post_excerpts, post_lanes = generate_post_pages(posts)
     update_blog_index_static_list(posts)
-    update_footer_latest(posts)
+    update_footer_latest(posts, post_excerpts)
     build_magazine_archive_page(posts, post_excerpts, post_lanes)
     active_lanes = build_magazine_lane_pages(posts, post_excerpts, post_lanes)
     build_magazine_archive_redirect()
