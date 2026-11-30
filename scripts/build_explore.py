@@ -311,9 +311,16 @@ def post(s, root, work):
     foot_a = s.index('<div class="wrap" id="pcfoot">')
     foot_b = s.index('<nav class="rm"')
     regcards = open(os.path.join(work, 'regcards.html'), encoding='utf-8').read()
+    # [CHANGE] 2026-11-30: 지역 카드를 누르면 같은 페이지 필터(화면이 위로 올라감) 대신, 지역별 페이지(/blog/indoor-kids/지역.html)로 바로 이동한다.
+    #   data-k 를 data-region 으로 바꿔 두면 페이지 안의 "카드 누르면 지역 필터" 스크립트가 반응하지 않고 링크가 그대로 열린다.
+    regcards, _nrc = re.subn(r'<a class="rc" href="/festival/\?region=([a-z]+)" data-k="\1">', r'<a class="rc" href="/blog/indoor-kids/\1.html" data-region="\1">', regcards)
+    assert _nrc >= 17, _nrc          # 카드 17개(시·도)가 모두 바뀌었는지 확인
+    regcards = regcards.replace('지역을 누르면 그 지역 코스·장소로 이동해요.', '지역을 누르면 그 지역 장소 모음 페이지로 이동해요.')
     css_note = ('<style>#data-notice{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:13px;line-height:1.75;color:var(--sub)}'
                 '#data-notice h2{margin:0 0 6px;font-size:15px;color:var(--ink)}#data-notice p{margin:0 0 6px}#data-notice a{color:var(--pri);font-weight:700}'
-                '.xl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px}.xl a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:800}</style>')
+                '.xl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px}.xl a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:800}'
+                # [ADD] 2026-11-30: 지역 카드·함께 보면 좋은 페이지에 마우스를 올리면 테두리 선과 제목 밑줄이 나오게(웹게임 카드와 같은 효과). 
+                '.rc,.xl a{transition:border-color .15s}.rc:hover,.xl a:hover{border-color:var(--pri,#4f46e5)}.rc:hover b,.xl a:hover{color:var(--pri,#4f46e5)}.rc:hover b{text-decoration:underline;text-underline-offset:3px}</style>')
     notice = f'''<div id="data-notice" role="note"><h2>📌 이 페이지의 데이터 안내</h2>
 <p>축제 정보는 하루 최대 3회 자동으로 확인해 바뀐 내용이 있을 때 업데이트돼요. 데이터 기준일은 <b>{today_txt}</b>(KST)이고, 축제는 한국관광공사 TourAPI·공공데이터포털 정보예요.</p>
 <p>아이랑 갈만한 곳 <b>{n}곳</b>은 호호플레이가 직접 조사해 정리했어요. 그중 실내·실내외 장소가 <b>{indoor}곳</b>, 입장료가 없는 곳이 <b>{free}곳</b>이에요. 코스 추천 {ncourse}개는 같은 구·군에 모여 있는 장소를 묶은 거라, 쉬는 날이나 운영시간은 방문 전에 꼭 확인해 주세요.</p>
