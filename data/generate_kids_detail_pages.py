@@ -1,0 +1,887 @@
+# -*- coding: utf-8 -*-
+"""
+kids_places.json의 각 장소마다 /festival/detail/{contentid}.html 상세페이지를 생성한다.
+
+사용법:
+    python3 scripts/generate_kids_detail_pages.py [kids_places.json 경로] [출력 폴더] [템플릿 경로]
+    (저장소 루트에서 실행하는 것을 기준으로 함 — data/, templates/, scripts/, festival/detail/
+    가 모두 저장소 루트의 형제 폴더인 구조)
+
+기본값(인자 없이 실행 시, 이 스크립트가 <저장소 루트>/scripts/ 안에 있다고 가정):
+    kids_places.json 경로 = <저장소 루트>/data/kids_places.json
+    출력 폴더            = <저장소 루트>/festival/detail
+    템플릿 경로           = <저장소 루트>/templates/kids_detail_template.html
+
+주의:
+    - [FIX 2026-10-09] 예전 버전은 기본 경로가 이 스크립트가 있는 폴더(scripts/) 기준으로
+      계산되어 있어서, data/·templates/·festival/ 이 scripts/의 형제 폴더인 실제 배포
+      구조에서는 파일을 못 찾는 버그가 있었다. 저장소 루트 기준으로 고쳤다.
+    - 축제 상세페이지(fetch_data.py가 생성)와 같은 폴더(festival/detail/)를 공유합니다.
+      contentid가 서로 겹치지 않아야 합니다(축제는 TourAPI 숫자 contentid, 여기는 "kids-0001"
+      형식이라 자연스럽게 안 겹칩니다).
+    - 장소를 새로 추가/수정할 때마다 이 스크립트를 다시 실행하면 전체 상세페이지가 다시
+      생성됩니다(이미 있는 파일도 덮어씀 — 내용이 바뀌었을 수 있으니 항상 전체 재생성).
+    - templates/kids_detail_template.html 을 수정하면 디자인을 바꿀 수 있습니다.
+    - [2026-10-09] 축제 상세페이지(fetch_data.py의 build_detail_page_html)와 같은 레이아웃
+      (장소/이용요금/운영시간/전화번호/홈페이지 표 + 긴 설명)으로 맞췄다. kids_places.json에
+      fee/hours/homepage/overview 필드가 있으면 그대로 쓰고, 없으면 축제 쪽과 동일하게
+      "정보 없음"으로 표시한다 — 데이터가 아직 없는 장소도 페이지 생성 자체는 깨지지 않는다.
+    - 광고 영역의 data-ad-slot="REPLACE_WITH_AD_SLOT_ID" 는 실제 AdSense 광고 단위 slot
+      번호로 꼭 바꿔주세요. 채우지 않으면 광고가 표시되지 않습니다(에러는 안 남).
+    - [2026-10-09] kids_places.json에 image 필드(TourAPI 공식 사진 URL)가 있으면 축제
+      상세페이지와 동일하게 상단에 사진을 넣는다. image를 채우려면 scripts/fetch_kids_images.py
+      를 먼저 실행해야 한다(이 스크립트 혼자서는 사진을 찾아오지 않음) — 없으면 그냥 사진
+      영역 없이 생성된다.
+    - [2026-10-09] "← 나들이 지도로 돌아가기" 링크에 이 장소의 좌표(lat/lng)와 contentid를
+      쿼리 파라미터로 함께 실어 보낸다({{BACK_URL}}). festival/index.html이 이 파라미터를
+      읽어서 돌아왔을 때 전국 지도가 아니라 그 장소 위치로 바로 이동하도록 festival/index.html
+      쪽에도 짝을 이루는 코드를 같이 추가했다 — 둘 다 같이 배포해야 효과가 있다.
+"""
+import json
+import re
+import sys
+import urllib.parse
+import zlib
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+# [FIX] 2026-10-09: 이 스크립트가 scripts/ 폴더 안에 있을 때(zip으로 전달하는 실제 배포 구조:
+# data/, templates/, scripts/, festival/detail/ 가 모두 저장소 루트의 형제 폴더) 과거에는
+# 아래 기본 경로들이 SCRIPT_DIR(=scripts/) 기준으로 계산되어 scripts/kids_places.json,
+# scripts/templates/... 처럼 실제로는 존재하지 않는 경로를 가리키는 버그가 있었다.
+# REPO_ROOT(=scripts/의 부모 폴더, 즉 저장소 루트)를 기준으로 고쳤다 — 인자 없이 실행해도
+# 저장소 루트에서 'python scripts/generate_kids_detail_pages.py'로 실행하면 정상 동작한다.
+REPO_ROOT = SCRIPT_DIR.parent
+
+
+# [ADD] 2026-11-20: 사진이 없는 장소는 유형별 일러스트(/data/placeholders/*.svg, "사진 준비 중")를 대신 넣는다.
+# 유형 규칙은 festival/index.html 의 kidsPlaceholderCategory()와 같아야 한다(바꾸면 둘 다 바꿀 것).
+PLACEHOLDER_RULES = [
+    ("animal", r"동물|먹이주기|목장|농장|알파카|양떼|수달|곤충|파충류"),
+    ("aqua", r"아쿠아|수족관|고래|해양|물고기|바다"),
+    ("museum", r"박물관|미술관|전시|과학관|천문|기념관|문화관|도서관|갤러리|미디어아트|뮤지엄"),
+    ("play", r"키즈카페|놀이터|놀이|랜드|볼풀|트램폴린|어드벤처"),
+    ("exp", r"체험|만들기|공방|직업|교육관|안전"),
+    ("nature", r"수목원|공원|숲|정원|산|해변|호수|계곡|둘레길|생태|습지|꽃|농원"),
+]
+
+
+def placeholder_category(p) -> str:
+    text = (p.get("title") or "") + " " + (p.get("desc") or "")
+    for name, rx in PLACEHOLDER_RULES:
+        if re.search(rx, text):
+            return name
+    return "indoor" if p.get("placeType") == "실내" else ("outdoor" if p.get("placeType") in ("실외", "실내외") else "indoor")
+
+
+def html_escape(s: str) -> str:
+    return (
+        (s or "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+# [ADD] 2026-11-30: "🧸 이 근처 나들이픽"을 페이지를 열 때 자바스크립트(festival/nearby-pick.js)가 그리던 방식에서,
+# 생성할 때 HTML 글자·링크로 미리 넣는 정적 방식으로 바꿨다(검색엔진이 스크롤 없이도 읽고, 장소끼리 내부 링크가 생김).
+#  - 고르는 규칙은 nearby-pick.js 와 같다: 이 장소·같은 이름 제외 → 반경 10km(5곳이 안 차면 25km) 가까운 순 →
+#    운영시간을 모르는 곳은 거리에 2km를 더해 뒤로 → 같은 좌표 최대 2곳 → 5곳이 전부 실내/실외면 마지막 자리를 반대 유형으로.
+#  - 다른 점: "오늘 쉬는 곳 빼기"는 하지 않는다(만들 때의 요일로는 알 수 없음). 대신 안내 문구로 확인을 권한다.
+#    지도에서 숨긴 장소(hidden)는 추천에서 뺀다.
+#  - nearby-pick.js 파일은 그대로 둔다(지도의 "이 장소로 일정표" 시트, 캠핑장 월드컵 결과, 축제 상세페이지가 계속 쓴다).
+NEARBY_MAX = 5
+NEARBY_NEAR_KM = 10
+NEARBY_FAR_KM = 25
+NEARBY_UNKNOWN_PENALTY_KM = 2
+NEARBY_PER_COORD = 2
+# [ADD] 2026-11-30: 편의시설 "한마디로 정리하면" 문단 — 에디터에서 체크한 편의시설이 1개 이상일 때만 편의시설 박스 아래에 붙는다.
+#   데이터에 있는 사실(체크한 시설 + 메모에서 알아볼 수 있는 조건)만 쓴다. 알아볼 수 없는 메모는 문단에서 빼고 박스에만 보인다.
+AMEN_ITEMS = (
+    ("nursingRoom", "수유실", False), ("diaperTable", "기저귀교환대", False), ("highChair", "유아의자", False),
+    ("stroller", "유모차 대여", True), ("wheelchair", "휠체어 대여", True), ("foodCafe", "음식·카페", False),
+)
+
+
+def _has_batchim(word):
+    for ch in reversed(str(word)):
+        if "가" <= ch <= "힣":
+            return (ord(ch) - 0xAC00) % 28 != 0
+    return False
+
+
+def _josa(word, with_b, without_b):
+    return with_b if _has_batchim(word) else without_b
+
+
+def _join_ko(names):
+    names = list(names)
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return names[0] + _josa(names[0], "과 ", "와 ") + names[1]
+    return ", ".join(names[:-1]) + " 그리고 " + names[-1]
+
+
+def _amen_kind(note, rental):
+    n = str(note or "")
+    if "대여는 없" in n:
+        return "norental"
+    if "행사" in n:
+        return "event"
+    if "여성 전용" in n or "여성전용" in n:
+        return "womenonly"
+    if "여자화장실에만" in n:
+        return "womenrestroom"
+    if "남자화장실에도" in n:
+        return "bothrestroom"
+    if "아빠도" in n:
+        return "dadok"
+    if n.strip() == "무료":
+        return "free"
+    return ""
+
+
+def amenity_summary(p, cid=""):
+    """체크한 편의시설이 있으면 운영자 말투 정리글(HTML 문자열), 없으면 빈 문자열."""
+    have = []   # (이름, 대여인가, 종류)
+    for key, name, rental in AMEN_ITEMS:
+        if p.get(key):
+            have.append((name, rental, _amen_kind(p.get(key + "Note"), rental)))
+    shown = [h for h in have if h[2] != "norental"]
+    if not shown:
+        return ""
+    always = [h for h in shown if h[2] != "event"]   # 행사 기간에만 있는 시설은 첫 문장에서 빼고 아래에서 따로 말한다
+    out = []
+    if always:
+        names = [h[0] for h in always]
+        lst = _join_ko(names)
+        last = names[-1]
+        v = zlib.crc32(str(cid).encode("utf-8")) % 3
+        if v == 0:
+            out.append(f"여기는 {lst}{_josa(last, '을', '를')} 확인했어요.")
+        elif v == 1:
+            out.append(f"{lst}{_josa(last, '을', '를')} 확인한 곳이에요.")
+        else:
+            out.append(f"아이랑 쓸 수 있는 시설로는 {lst}{_josa(last, '이', '가')} 확인돼요.")
+
+    def grp(kind):
+        return [h for h in shown if h[2] == kind]
+
+    def J(items):
+        ns = [h[0] for h in items]
+        return _join_ko(ns), ns[-1]
+
+    g = grp("event")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 행사 기간에만 설치돼요. 평소에 가면 없다고 보고 준비해 가세요.")
+    g = grp("womenonly")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 여성 전용일 수 있어요. 아빠와 둘이 간다면 미리 확인해 두세요.")
+    g = grp("womenrestroom")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 여자화장실에만 있어요. 아빠와 함께 간다면 참고하세요.")
+    g = grp("dadok")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 아빠도 들어갈 수 있어요.")
+    g = grp("bothrestroom")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 남자화장실에도 있어요.")
+    g = grp("free")
+    if g:
+        rent = [h for h in g if h[1]]
+        etc = [h for h in g if not h[1]]
+        if rent:
+            j, l = J(rent)
+            out.append(f"{j}{_josa(l, '은', '는')} 무료로 빌릴 수 있어요.")
+        if etc:
+            j, l = J(etc)
+            out.append(f"{j}{_josa(l, '은', '는')} 무료예요.")
+    for name, rental, kind in have:
+        if kind == "norental":
+            out.append(f"{name}{_josa(name, '은', '는')} 없어요.")
+    return " ".join(out)
+
+
+# [ADD] 2026-11-30: 상세페이지 새 칸 — 이런 분께 추천 · 이곳 꿀팁 · 계절별 · 자주 묻는 질문(FAQ) · 이곳에서 둘러볼 곳.
+#   원칙: 이 페이지의 데이터(장소 JSON·kids_notes.json·에디터에서 확인한 편의시설)에 있는 사실만 쓴다.
+#   데이터가 없으면 그 칸은 만들지 않고, 목차도 그 페이지에 있는 칸만 보여 준다(모든 페이지가 같은 모양이 되지 않게).
+#   "이곳이 특별한 이유"·"오해와 진실"은 근거 없이 만들면 틀릴 수 있어 넣지 않는다.
+SECTION_SEASONS = (("spring", "🌸 봄"), ("summer", "☀️ 여름"), ("fall", "🍁 가을"), ("winter", "❄️ 겨울"))
+SECTION_THEMES = {"foliage": "🍁 단풍", "cherry": "🌸 벚꽃", "winter": "❄️ 겨울", "seafood": "🦀 특산물"}
+SECTION_PLACE_WHO = {
+    "실내": "비 오는 날·추운 날·미세먼지가 심한 날에 실내에서 보내고 싶은 가족",
+    "실외": "날씨 좋은 날 야외에서 시간을 보내고 싶은 가족",
+    "실내외": "날씨에 따라 실내와 야외를 나눠 다니고 싶은 가족",
+}
+SECTION_TOC_LABELS = (
+    ("pt-s1", "기본 정보"), ("pt-s2", "요금·운영시간"), ("pt-s3", "아이랑 갈 때 알아둘 점"),
+    ("pt-rec", "이런 분께 추천"), ("pt-tips", "이곳 꿀팁"), ("pt-season", "계절별 가기 좋은 때"),
+    ("pt-s4", "방문 전 체크리스트"), ("pt-faq", "자주 묻는 질문"), ("pt-s5", "위치"),
+    ("nearby-pick", "이곳에서 둘러볼 곳"),
+)
+
+
+def _sec_card(sec_id, heading, body):
+    return ('  <div class="detail-card" id="%s">\n    <h2 class="pt-h2">0. %s</h2>\n%s  </div>\n\n' % (sec_id, heading, body))
+
+
+def _sec_row(label, value_html):
+    return ('      <div class="detail-row"><div class="detail-label">%s</div><div class="detail-value">%s</div></div>\n'
+            % (label, value_html))
+
+
+def _amen_always(p, key):
+    """수유실 등이 '항상' 있다고 말할 수 있는지(행사 기간만·대여 없음은 제외)."""
+    return bool(p.get(key)) and _amen_kind(p.get(key + "Note"), key in ("stroller", "wheelchair")) not in ("event", "norental")
+
+
+def section_recommend(p, note):
+    fit = str((note or {}).get("fitFor") or "").strip()
+    who = []
+    if str(p.get("costTag") or "") == "완전무료":
+        who.append("입장료 부담 없이 다녀오고 싶은 가족 (요금 안내 기준 무료)")
+    baby = [n for k, n in (("nursingRoom", "수유실"), ("diaperTable", "기저귀교환대")) if _amen_always(p, k)]
+    if baby:
+        who.append("아기용 시설이 필요한 가족 (확인된 시설: %s)" % ", ".join(baby))
+    if _amen_always(p, "stroller"):
+        who.append("유모차를 빌려서 편하게 다니고 싶은 가족")
+    if _amen_always(p, "wheelchair"):
+        who.append("휠체어 이용이 필요한 가족과 함께 가는 경우 (휠체어 대여 확인)")
+    if not fit and not who:
+        return ""                      # 쓸 내용이 없으면 칸을 만들지 않는다
+    place_who = SECTION_PLACE_WHO.get(str(p.get("placeType") or "").strip())
+    if place_who:
+        who.append(place_who)
+    body = ""
+    if fit:
+        body += '    <p class="detail-overview" style="margin:0 0 8px;word-break:keep-all">%s</p>\n' % html_escape(fit)
+    if who:
+        body += ('    <ul style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
+                 + "".join("<li>%s</li>" % html_escape(w) for w in who) + "</ul>\n")
+    return _sec_card("pt-rec", "👍 이런 분께 추천", body)
+
+
+def section_tips(note):
+    tip = str((note or {}).get("tip") or "").strip()
+    caution = str((note or {}).get("caution") or "").strip()
+    rows = ""
+    if tip:
+        rows += _sec_row("관람 팁", html_escape(tip))
+    if caution:
+        rows += _sec_row("주의할 점", html_escape(caution))
+    if not rows:
+        return ""
+    return _sec_card("pt-tips", "💡 이곳 꿀팁", '    <div class="pt-mynote">\n' + rows + '    </div>\n')
+
+
+def section_season(p):
+    seasons = [lbl for key, lbl in SECTION_SEASONS if key in (p.get("seasonTag") or [])]
+    themes = [SECTION_THEMES[t] for t in (p.get("themes") or []) if t in SECTION_THEMES]
+    if not seasons and not themes:
+        return ""
+    rows = ""
+    if seasons:
+        rows += _sec_row("가기 좋은 계절", " · ".join(seasons))
+    if themes:
+        rows += _sec_row("계절 테마", " · ".join(themes))
+    sub = "호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어 방문 전 확인해 주세요."
+    return _sec_card("pt-season", "🗓️ 계절별 가기 좋은 때",
+                     '    <div class="pt-mynote">\n' + rows + '      <p class="pt-mynote-sub">' + sub + '</p>\n    </div>\n')
+
+
+def section_faq(p, note, title, am_summary, fee, hours, cid=""):
+    qa = []
+    t = html_escape(title)
+    fee_s = _np_short(fee, limit=140)
+    if fee_s:
+        qa.append((f"{t}의 이용요금은 얼마인가요?", html_escape(fee_s)))
+    hrs_s = _np_short(hours, closed_hint=True, limit=140)
+    if hrs_s:
+        qa.append((f"운영시간과 쉬는 날은 어떻게 되나요?", html_escape(hrs_s)))
+    pk = str(p.get("parking") or "").strip()
+    pkn = str(p.get("parkingNote") or "").strip()
+    access = str((note or {}).get("access") or "").strip()
+    if pk in ("free", "paid"):
+        qa.append(("주차는 할 수 있나요?", ("주차 무료예요." if pk == "free" else "주차는 유료예요.") + (" " + html_escape(_np_short(pkn, limit=120)) if pkn else "")))
+    elif access:
+        qa.append(("가는 방법과 주차는 어떻게 하나요?", html_escape(_np_short(access, limit=140))))
+    if am_summary:
+        qa.append(("수유실·기저귀교환대·유모차 대여가 있나요?", html_escape(am_summary)))
+    aw = str(p.get("ageWarning") or "").strip()
+    if aw:
+        qa.append(("나이 제한이나 이용 조건이 있나요?", html_escape(_np_short(aw, limit=160))))
+    if len(qa) < 2:
+        return ""
+    body = "".join(
+        '    <div style="padding:10px 0;border-bottom:1px solid #f1f5f9">'
+        '<div style="font-size:14px;font-weight:800;color:#111;line-height:1.5">Q. %s</div>'
+        '<div style="font-size:14px;color:#334155;line-height:1.7;margin-top:4px;word-break:keep-all">A. %s</div></div>\n' % (q, a)
+        for q, a in qa)
+    body += '    <p class="pt-mynote-sub" style="margin-top:8px">이 페이지에 정리된 정보를 질문 형태로 다시 묶었어요. 방문 전 공식 안내에서 한 번 더 확인해 주세요.</p>\n'
+    return _sec_card("pt-faq", "❓ 자주 묻는 질문", body)
+
+
+def finalize_sections(html_out):
+    """섹션 번호를 위에서부터 다시 매기고, 목차(<ol>)를 이 페이지에 실제 있는 칸으로 다시 만든다."""
+    cnt = [0]
+
+    def _num(m):
+        cnt[0] += 1
+        return '<h2 class="pt-h2">%d. ' % cnt[0]
+
+    html_out = re.sub(r'<h2 class="pt-h2">\d+\.\s', _num, html_out)
+    present = []
+    for sid, label in SECTION_TOC_LABELS:
+        if sid == "nearby-pick":
+            if 'class="np-list"' not in html_out:
+                continue
+        pos = html_out.find('id="%s"' % sid)
+        if pos >= 0:
+            present.append((pos, sid, label))
+    present.sort()
+    if any(sid == "nearby-pick" for _pos, sid, _l in present):
+        cnt[0] += 1
+        html_out = html_out.replace('<h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>',
+                                    '<h2 class="np-title">%d. 🧸 이곳에서 둘러볼 곳</h2>' % cnt[0], 1)
+    ol = "\n".join('      <li><a href="#%s">%s</a></li>' % (sid, label) for _pos, sid, label in present)
+    html_out, n = re.subn(r'(<details class="detail-card pt-toc"[^>]*>\s*<summary>[^<]*</summary>\s*<ol>)(.*?)(</ol>)',
+                          lambda m: m.group(1) + "\n" + ol + "\n    " + m.group(3), html_out, count=1, flags=re.S)
+    return html_out
+
+
+# [ADD] 2026-11-30: 호호매거진 최신 글 3개를 정적으로 넣는 함수(같은 폴더의 magazine_latest.py). 없으면 None → 예전 자바스크립트 방식 유지.
+try:
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from magazine_latest import apply as _mag_apply
+except Exception:
+    _mag_apply = None
+
+NEARBY_BLOCK_RE = re.compile(r'<div id="nearby-pick"[^>]*></div>\s*<script src="/festival/nearby-pick\.js"[^>]*></script>')
+NEARBY_STYLE = (
+    "#nearby-pick .np-wrap{max-width:640px;margin:0 auto 16px;padding:0 20px;box-sizing:border-box}"
+    "#nearby-pick .np-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}"
+    "#nearby-pick .np-title{font-size:15px;font-weight:900;color:#1e293b;margin:0 0 4px}"
+    "#nearby-pick .np-sub{font-size:12px;color:#94a3b8;line-height:1.5;margin:0 0 14px}"
+    "#nearby-pick .np-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}"
+    "#nearby-pick .np-item{display:block;text-decoration:none;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#f8fafc;color:inherit}"
+    "#nearby-pick .np-item:hover{border-color:#a5b4fc;background:#eef2ff}"
+    "#nearby-pick .np-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}"
+    "#nearby-pick .np-name{font-size:14px;font-weight:800;color:#111;line-height:1.4;word-break:keep-all}"
+    "#nearby-pick .np-dist{flex:0 0 auto;font-size:12px;font-weight:800;color:#4f46e5;white-space:nowrap;padding-top:1px}"
+    "#nearby-pick .np-desc{font-size:12.5px;color:#475569;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    "#nearby-pick .np-info{font-size:12px;color:#334155;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    "#nearby-pick .np-k{display:inline-block;font-weight:800;color:#64748b;margin-right:6px}"
+    "#nearby-pick .np-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}"
+    "#nearby-pick .np-tag{font-size:11px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:999px;padding:2px 8px}"
+    "#nearby-pick .np-tag.free{color:#047857;background:#d1fae5}"
+    "#nearby-pick .np-tag.warn{color:#b45309;background:#fef3c7}"
+)
+
+
+def _np_coord(p):
+    try:
+        la, lo = float(p.get("lat")), float(p.get("lng"))
+    except (TypeError, ValueError):
+        return None
+    if not (abs(la) < 1e9 and abs(lo) < 1e9) or la == 0 or lo == 0 or la != la or lo != lo:
+        return None
+    return la, lo
+
+
+def _np_km(a, b):
+    import math
+    r, rad = 6371.0, math.pi / 180
+    dla, dlo = (b[0] - a[0]) * rad, (b[1] - a[1]) * rad
+    h = math.sin(dla / 2) ** 2 + math.cos(a[0] * rad) * math.cos(b[0] * rad) * math.sin(dlo / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(h)))
+
+
+def _np_fmt(km):
+    if km < 0.1:
+        return "바로 근처"
+    if km < 1:
+        return f"{int(round(km * 10)) * 100}m"
+    return f"{round(km * 10) / 10:.1f}km"
+
+
+def nearby_picks(places, me):
+    """(picks, radius) — picks 는 [(장소, km, 운영시간 아는지)] 거리순. 못 찾으면 ([], 0)."""
+    mc = _np_coord(me)
+    if not mc:
+        return [], 0
+    cands = []
+    for q in places:
+        if not q or q.get("contentid") == me.get("contentid") or not q.get("title") or q.get("title") == me.get("title"):
+            continue
+        if q.get("hidden"):
+            continue
+        qc = _np_coord(q)
+        if not qc:
+            continue
+        hrs = str(q.get("hours") or "")
+        known = bool(hrs.strip()) and not re.search(r"확인되지\s*않|확인\s*필요", hrs)
+        km = _np_km(mc, qc)
+        cands.append({"p": q, "km": km, "rank": km + (0 if known else NEARBY_UNKNOWN_PENALTY_KM), "known": known, "key": f"{qc[0]:.4f},{qc[1]:.4f}"})
+    cands.sort(key=lambda c: (c["rank"], c["km"]))
+    radius = NEARBY_NEAR_KM
+    pool = [c for c in cands if c["km"] <= NEARBY_NEAR_KM]
+    if len(pool) < NEARBY_MAX:
+        radius = NEARBY_FAR_KM
+        pool = [c for c in cands if c["km"] <= NEARBY_FAR_KM]
+    seen, kept = {}, []
+    for c in pool:
+        seen[c["key"]] = seen.get(c["key"], 0) + 1
+        if seen[c["key"]] <= NEARBY_PER_COORD:
+            kept.append(c)
+    pool = kept
+    picks = pool[:NEARBY_MAX]
+    if len(picks) == NEARBY_MAX:
+        ind = sum(1 for c in picks if c["p"].get("placeType") == "실내")
+        out = sum(1 for c in picks if c["p"].get("placeType") == "실외")
+        want = "실외" if ind == NEARBY_MAX else ("실내" if out == NEARBY_MAX else None)
+        if want:
+            for c in pool[NEARBY_MAX:]:
+                if c["p"].get("placeType") == want:
+                    picks[NEARBY_MAX - 1] = c
+                    break
+    picks.sort(key=lambda c: c["km"])
+    return picks, radius
+
+
+NEARBY_INFO_LIMIT = 80   # 요금·운영시간 한 줄의 최대 글자 수(넘으면 자연스러운 끊김 자리에서 줄임)
+_NP_CLOSED_RE = re.compile(r"연중\s*무휴|(?:매주\s*)?[월화수목금토일][월화수목금토일·,~\s]*요일\s*(?:정기\s*)?(?:휴관|휴무)")
+_NP_CUT_SEPS = (" · ", ", ", "; ", " (", ". ", " / ", " | ")
+
+
+def _np_short(text, closed_hint=False, limit=NEARBY_INFO_LIMIT):
+    """요금·운영시간 문장을 카드에 맞게 줄인다. 줄이다가 잘린 '휴관/휴무' 정보는 뒤에 다시 붙인다(closed_hint=True)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return ""
+    if len(t) <= limit:
+        return t
+    cut = -1
+    for sep in _NP_CUT_SEPS:
+        i = t.rfind(sep, 20, limit)
+        cut = max(cut, i)
+    if cut < 0:
+        i = t.rfind(" ", 20, limit)
+        cut = i if i > 0 else limit
+    out = t[:cut].rstrip(" ,;·./|")
+    if out.count("(") > out.count(")"):
+        out = out[:out.rfind("(")].rstrip(" ,;·./|")
+    out += "…"
+    if closed_hint:
+        m = _NP_CLOSED_RE.search(t)
+        if m and m.group(0) not in out:
+            out += " · " + re.sub(r"\s+", " ", m.group(0))
+    return out
+
+
+def nearby_html(places, me, cid):
+    """정적 '이 근처 나들이픽' 블록(<div id="nearby-pick">…</div>). 고를 곳이 없으면 빈 칸(보이지 않음)."""
+    picks, radius = nearby_picks(places, me)
+    if not picks:
+        return f'<div id="nearby-pick" data-id="{html_escape(cid)}"></div>'
+    sub = f'{html_escape(str(me.get("title") or ""))} 가까이에서 아이랑 가볼 만한 곳이에요. 운영시간·휴관일은 바뀔 수 있어 가기 전에 확인해 주세요.'
+    if radius > NEARBY_NEAR_KM:
+        sub += f" 가까운 곳이 적어서 {radius}km까지 넓혀 찾았어요."
+    items = []
+    for c in picks:
+        q = c["p"]
+        tags = []
+        if q.get("placeType"):
+            tags.append(f'<span class="np-tag">{html_escape(str(q["placeType"]))}</span>')
+        cost = q.get("costTag")
+        if cost == "완전무료":
+            tags.append('<span class="np-tag free">무료</span>')
+        elif cost == "유료":
+            tags.append('<span class="np-tag">유료</span>')
+        elif cost == "유료(일부 무료 조건 있음)":
+            tags.append('<span class="np-tag">일부 무료</span>')
+        else:
+            tags.append('<span class="np-tag warn">요금 확인 필요</span>')
+        if not c["known"]:
+            tags.append('<span class="np-tag warn">운영시간 확인 필요</span>')
+        desc = str(q.get("desc") or "").strip()
+        fee_t = _np_short(q.get("fee"))
+        hrs_t = _np_short(q.get("hours"), closed_hint=True)
+        info = ""
+        if fee_t:
+            info += '<div class="np-info"><span class="np-k">요금</span>' + html_escape(fee_t) + '</div>'
+        if hrs_t:
+            info += '<div class="np-info"><span class="np-k">운영</span>' + html_escape(hrs_t) + '</div>'
+        items.append(
+            '<li><a class="np-item" href="/festival/detail/' + urllib.parse.quote(str(q["contentid"])) + '.html">'
+            '<div class="np-top"><div class="np-name">' + html_escape(str(q["title"])) + '</div><div class="np-dist">' + _np_fmt(c["km"]) + '</div></div>'
+            + ('<div class="np-desc">' + html_escape(desc) + '</div>' if desc else '')
+            + info
+            + '<div class="np-tags">' + "".join(tags) + '</div></a></li>'
+        )
+    return (
+        f'<div id="nearby-pick" data-id="{html_escape(cid)}"><style>{NEARBY_STYLE}</style>'
+        '<div class="np-wrap"><div class="np-card"><h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>'
+        f'<p class="np-sub">{sub}</p><ul class="np-list">' + "".join(items) + '</ul></div></div></div>'
+    )
+
+
+def main():
+    data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
+    out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
+    template_path = Path(sys.argv[3]) if len(sys.argv) > 3 else REPO_ROOT / "templates" / "kids_detail_template.html"
+
+    with open(data_path, "r", encoding="utf-8") as f:
+        places = json.load(f)
+
+    with open(template_path, "r", encoding="utf-8") as f:
+        template = f.read()
+
+    # [ADD] 2026-11-26: 운영자가 직접 정리한 "추천 대상 / 주의할 점 / 가족 비용" (data/kids_notes.json, contentid → 필드).
+    # 장소 데이터(요금·운영시간·소개)에서 확인되는 사실만 적는다. 파일이나 해당 장소 항목이 없으면 카드를 넣지 않는다.
+    notes_path = data_path.parent / "kids_notes.json"
+    notes = {}
+    if notes_path.exists():
+        with open(notes_path, "r", encoding="utf-8") as f:
+            notes = json.load(f)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    written = 0
+    np_done = 0
+    mg_done = 0
+    mg_miss = 0
+    np_miss = 0
+    skipped = []
+    for p in places:
+        cid = p.get("contentid")
+        title = p.get("title", "")
+        addr = p.get("addr", "")
+        desc = p.get("desc", "")
+        tel = p.get("tel")
+        fee = p.get("fee")
+        hours = p.get("hours")
+        homepage = p.get("homepage")
+        overview = p.get("overview")
+        image = p.get("image")
+        lat = p.get("lat")
+        lng = p.get("lng")
+
+        if not cid or not title:
+            skipped.append(p)
+            continue
+
+        canonical_url = f"https://hohoplaylab.com/festival/detail/{cid}.html"
+
+        # [ADD] 2026-10-09: "← 나들이 지도로 돌아가기" 링크가 그냥 "/festival/"로만 가면
+        # 지도가 항상 전국 기본 화면으로 리셋되는 문제가 있었다(예: 인천 장소를 보다가
+        # 돌아가도 인천이 아니라 전국 지도가 뜸). 이 장소의 좌표(와 contentid)를 쿼리
+        # 파라미터로 같이 실어 보내서, festival/index.html이 돌아왔을 때 그 위치로 바로
+        # 이동하도록 한다(festival/index.html 쪽에도 이 파라미터를 읽는 코드가 있어야
+        # 동작함 — 2026-10-09에 같이 추가함).
+        back_params = [("id", cid)]
+        if lat is not None and lng is not None:
+            back_params.append(("lat", lat))
+            back_params.append(("lng", lng))
+        back_url = "/festival/?" + urllib.parse.urlencode(back_params)
+
+        map_url = (
+            "https://map.kakao.com/link/map/"
+            + urllib.parse.quote(title)
+            + f",{lat},{lng}"
+            if lat is not None and lng is not None
+            else "https://map.kakao.com/link/search/" + urllib.parse.quote(f"{addr} {title}")
+        )
+        map_link = (
+            f'<a href="{map_url}" target="_blank" rel="noopener" class="detail-link">지도에서 보기 →</a>'
+        )
+
+        tel_value = html_escape(tel) if tel else "정보 없음"
+        if tel:
+            tel_value = f'<a href="tel:{html_escape(tel)}" class="detail-link">{html_escape(tel)}</a>'
+
+        if homepage:
+            # TourAPI 쪽(eventhomepage)은 <a href="...">...</a> HTML 문자열을 그대로 내려주는
+            # 경우가 많아 그 모양을 맞춘다 — 순수 URL 문자열이면 링크로 감싸고, 이미 <a>가
+            # 포함된 문자열(사용자가 그렇게 입력한 경우)이면 그대로 둔다.
+            if "<a " in homepage.lower():
+                homepage_value = homepage
+            else:
+                safe_href = html_escape(homepage)
+                homepage_value = f'<a href="{safe_href}" target="_blank" rel="noopener" class="detail-link">{safe_href}</a>'
+        else:
+            homepage_value = "정보 없음"
+
+        # [ADD] 2026-11-02: 정보 확인일 — 장소 데이터에 checkedAt("YYYY-MM")이 있을 때만 "정보 확인" 줄을 보여준다.
+        # 요금·운영시간은 자주 바뀌므로 "언제 기준인지"를 밝혀 두기 위한 것. 값이 없으면(아직 출처 날짜를
+        # 확인하지 않은 장소) 줄 자체를 넣지 않는다 — 확인하지 않은 날짜를 적지 않는다.
+        checked_row = ""
+        _m = re.match(r"^(\d{4})-(\d{2})$", str(p.get("checkedAt") or "").strip())
+        if _m:
+            checked_row = (
+                '    <div class="detail-row"><div class="detail-label">정보 확인</div><div class="detail-value">'
+                f'{int(_m.group(1))}년 {int(_m.group(2))}월 기준 · 요금·운영시간은 바뀔 수 있어 방문 전 공식 안내를 확인해 주세요'
+                '</div></div>\n'
+            )
+
+        # [ADD] 2026-11-27: "정보 출처" 줄 — 운영자가 직접 조사한 정보와 공공기관(한국관광공사) 자료를 구분해 보여준다.
+        # 요금·운영시간 카드 안에 넣어 눈에 띄게 하고(작은 회색 글씨 푸터와 별개), 확인일 줄 바로 아래에 붙는다.
+        _src_lines = ["요금·운영시간·소개: 호호플레이가 직접 조사·정리"]
+        _nv2 = notes.get(cid) or {}
+        if any("한국관광공사 공공데이터 기준" in str(v) for v in _nv2.values()):
+            _src_lines.append("주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI)")
+        if any(str(v).strip() and "한국관광공사 공공데이터 기준" not in str(v) for v in _nv2.values()):
+            _src_lines.append("우리 가족 체크: 호호플레이가 따로 정리")
+        if image:
+            _src_lines.append("대표 사진: 한국관광공사 TourAPI")
+        checked_row += (
+            '    <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">'
+            + "<br>".join(html_escape(x) for x in _src_lines)
+            + '</div></div>\n'
+        )
+
+        # [ADD] 2026-11-10: "방문 전 체크리스트" 카드. 운영시간·요금은 바뀔 수 있으므로 방문 전에 확인할 항목을
+        # 정리해 보여 준다. 장소별로 다른 부분은 이 장소의 데이터(연락처 유무, 운영시간·요금 문구, 실내/실외)에서만
+        # 만든다 — 데이터에 없는 사실(주차 가능 여부, 수유실 유무 등)은 적지 않고 "확인하세요"로만 안내한다.
+        _hf = f"{hours or ''} {fee or ''}"
+        if tel and homepage:
+            _contact = "위의 전화번호나 홈페이지에서"
+        elif tel:
+            _contact = "위의 전화번호로"
+        elif homepage:
+            _contact = "위의 홈페이지에서"
+        else:
+            _contact = "연락처 정보가 없는 곳이라 지도 앱의 최근 후기나 공식 SNS에서"
+        _items = [f"<li><b>오늘 문 여는지</b> — 운영시간과 휴관일은 바뀔 수 있어요. {_contact} 확인해 주세요.</li>"]
+        if any(k in str(hours or "") for k in ("임시휴관", "리모델링", "공사")):
+            _items.append('<li class="vc-warn">⚠️ 운영시간에 임시휴관·공사 안내가 있어요. 재개 일정을 먼저 확인해 주세요.</li>')
+        if "예약" in _hf:
+            _items.append('<li class="vc-warn">⚠️ 운영시간·요금 안내에 예약 관련 내용이 있어요. 예약이 필요한지 확인하고 가세요.</li>')
+        # [ADD] 2026-11-26: "우리 가족 체크" 카드에 주차·교통/이용 규칙이 직접 정리돼 있는 장소는 같은 뜻의 일반 문구를 반복하지 않는다.
+        _cn = notes.get(cid) or {}
+        _pk_set = str(p.get("parking") or "").strip() in ("free", "paid")   # [ADD] 2026-11-29 에디터에서 주차 무료/유료를 확인한 장소
+        if not str(_cn.get("access") or "").strip() and not _pk_set:
+            _items.append("<li><b>주차·교통</b> — 주차 가능 여부와 요금, 대중교통은 공식 안내나 지도 앱에서 미리 확인하세요.</li>")
+        if not str(_cn.get("rules") or "").strip():
+            _items.append("<li><b>아이 동반 시설</b> — 유모차 이용, 수유실, 반려동물 동반 가능 여부는 장소마다 달라요. 필요하면 미리 문의해 보세요.</li>")
+        _pt = str(p.get("placeType") or "").strip()
+        if _pt == "실외":
+            _items.append("<li><b>야외 장소예요</b> — 당일 날씨·미세먼지를 확인하고, 아이 복장과 비 올 때 갈 실내 대안을 챙겨 두세요.</li>")
+        elif _pt == "실내":
+            _items.append("<li><b>실내 장소예요</b> — 주말 낮에는 입장 대기가 생길 수 있어요. 가능하면 오전이나 평일을 고려해 보세요.</li>")
+        elif _pt == "실내외":
+            _items.append("<li><b>실내와 야외를 오가는 곳이에요</b> — 날씨에 맞는 복장을 준비하세요.</li>")
+        visit_check = (
+            '<div class="detail-card visit-check">\n'
+            '    <h2>✅ 방문 전 체크리스트</h2>\n'
+            '    <ul>\n      ' + "\n      ".join(_items) + '\n    </ul>\n'
+            '    <p class="vc-rain">🌧 비 오는 날이라면 <a href="/festival/" class="detail-link">아이랑 나들이 지도</a>에서 "실내만"을 켜고 대체 장소를 찾아보세요.</p>\n'
+            '  </div>\n'
+        )
+
+        overview_text = overview or desc
+        # [ADD] 2026-11-26: 소개 문단 안에서 "네이버 검색에는 …운영", "요금은 일반권…" 처럼 2번 섹션(요금·운영시간)을
+        # 그대로 되풀이하는 문장만 뺀다. 요금이 한마디 섞인 일반 문장(예: "입장료가 저렴해…")은 건드리지 않는다.
+        # 문단 나눔(줄바꿈)은 그대로 두고, 걸러 낸 뒤 남는 문장이 없으면 원문을 그대로 쓴다.
+        if overview_text:
+            _parts = re.split(r"(?<=[.!?])(\s+)", overview_text.strip())
+            _dup = re.compile(r"네이버 검색에는|문화비소득공제|가족권|단체권")
+            _out = []
+            for _i in range(0, len(_parts), 2):
+                _sent = _parts[_i]
+                _sep = _parts[_i + 1] if _i + 1 < len(_parts) else ""
+                if _sent.strip() and _dup.search(_sent):
+                    continue
+                _out.append(_sent + _sep)
+            _joined = "".join(_out).strip()
+            if _joined and _joined != overview_text.strip():
+                overview_text = _joined
+        overview_html = html_escape(overview_text) if overview_text else "설명 정보가 없습니다."
+
+        # [ADD] TourAPI 키워드 검색(scripts/fetch_kids_images.py)으로 받아온 공식 사진이
+        # 있으면 축제 상세페이지와 똑같은 모양(.detail-image)으로 넣고, 없으면 그 자리를
+        # 통째로 비워 레이아웃이 깨지지 않게 한다 — fetch_data.py의 image_html 처리와 동일한 방식.
+        if image:
+            image_html = f'<img src="{html_escape(image)}" alt="{html_escape(title)}" class="detail-image">'
+        else:
+            # 사진이 없으면 유형별 일러스트(이미지 안에 "사진 준비 중" 문구 포함)로 대신한다. 실제 장소 사진이 아니다.
+            image_html = (
+                f'<img src="/data/placeholders/{placeholder_category(p)}.svg" '
+                f'alt="{html_escape(title)} 사진 준비 중" class="detail-image" '
+                f'style="max-width:420px;margin:0 auto 20px;">'
+            )
+
+        # [ADD] 2026-11-12: 출처 표기. 장소 정보(이름·주소·설명·요금·운영시간)는 운영자가 직접 조사해 정리한 것이고,
+        # 대표 사진은 TourAPI 키워드 검색으로 받아온 경우에만 한국관광공사 제공으로 표시한다(image가 있을 때만).
+        # [FIX] 2026-11-27: 한국관광공사 공공데이터(TourAPI)로 채운 안내(주차·이용 규칙·팁)가 159곳 들어오면서 "네이버 플레이스·방문 후기"
+        # 문구가 사실과 어긋났다. 출처를 (1) 운영자 직접 조사 (2) 한국관광공사 공공데이터 (3) 호호플레이가 따로 정리한 가족 체크 로 나눠 적는다.
+        _nv = notes.get(cid) or {}
+        _tour_marker = "한국관광공사 공공데이터 기준"
+        _tour_note = any(_tour_marker in str(v) for v in _nv.values())
+        _own_note = any(str(v).strip() and _tour_marker not in str(v) for v in _nv.values())
+        source_note = "장소 정보: 호호플레이가 직접 조사·정리"
+        if _own_note:
+            source_note = "장소 정보: 네이버 플레이스·방문 후기를 참고해 호호플레이가 정리"
+        if _tour_note:
+            source_note += "<br>주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI) 기준"
+        if image:
+            source_note += "<br>대표 사진: 한국관광공사 TourAPI(공공데이터포털)"
+        else:
+            source_note += "<br>대표 이미지: 사진 준비 중이라 일러스트로 대신 표시합니다(실제 장소 사진이 아닙니다)"
+
+        # [ADD] 2026-11-21: 새 상세페이지 구성(인사 → 사진 → 목차 → 섹션 → 최신 글 → 나들이픽).
+        # 인사 문장은 이 장소의 데이터(지역·실내외·한 줄 설명)에서만 만든다 — 데이터에 없는 사실은 쓰지 않는다.
+        # 제목 옆 빨간 문구(titleNote)는 마감일이 있는 시즌 행사처럼 JSON에 titleNote 가 직접 적힌 장소에만 붙는다.
+        _theme_labels = {"foliage": "단풍", "cherry": "벚꽃", "winter": "겨울", "seafood": "특산물"}
+        _themes = [_theme_labels[t] for t in (p.get("themes") or []) if t in _theme_labels]
+        badge = "🧒 아이랑 갈만한 곳" + ("".join(f" · {t}" for t in _themes[:2]))
+        _addr_tokens = str(addr or "").split()
+        _region = " ".join(_addr_tokens[:2]) if len(_addr_tokens) >= 2 else (_addr_tokens[0] if _addr_tokens else "")
+        _kind = {"실내": "실내", "실외": "야외", "실내외": "실내·야외"}.get(str(p.get("placeType") or "").strip(), "")
+        if _region and _kind:
+            greeting = f"{html_escape(_region)}에서 아이랑 가기 좋은 {_kind} 나들이 장소, <b>{html_escape(title)}</b> 정보를 정리했어요."
+        elif _region:
+            greeting = f"{html_escape(_region)}에 있는 나들이 장소, <b>{html_escape(title)}</b> 정보를 정리했어요."
+        else:
+            greeting = f"아이랑 가볼 만한 곳, <b>{html_escape(title)}</b> 정보를 정리했어요."
+        if desc:
+            greeting += f"<br>📌 {html_escape(desc)}"
+        _tn = str(p.get("titleNote") or "").strip()
+        title_note = f' <span class="pt-note">{html_escape(_tn)}</span>' if _tn else ""
+        visit_check = visit_check.replace('<div class="detail-card visit-check">', '<div class="detail-card visit-check" id="pt-s4">', 1).replace("<h2>✅ 방문 전 체크리스트</h2>", '<h2 class="pt-h2">4. ✅ 방문 전 체크리스트</h2>', 1)
+
+        # [ADD] 2026-11-26: "우리 가족에게 맞을까?" 블록 — 3번 섹션(아이랑 갈 때 알아둘 점) 안에 들어간다.
+        my_notes = ""
+        _n = notes.get(cid) or {}
+        # [CHANGE] 2026-11-30: "추천 대상"·"관람 팁"·"주의할 점"은 새 칸(이런 분께 추천 · 이곳 꿀팁)으로 옮겼다 — 같은 글이 두 번 나오지 않게 이 카드에서는 뺀다.
+        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("가족 비용", "familyCost"))]
+        _rows = [(lbl, txt) for lbl, txt in _rows if txt]
+        # [ADD] 2026-11-29: 장소 에디터에서 확인한 주차(무료/유료 + 메모)가 있으면 '주차·교통' 행을 이것으로 바꾼다 → 주차 안내가 한 번만 나온다.
+        _pk = str(p.get("parking") or "").strip()
+        _pkn = str(p.get("parkingNote") or "").strip()
+        if _pk in ("free", "paid"):
+            _pk_html = ('<b style="color:#15803d">🆓 주차 무료</b>' if _pk == "free" else '<b style="color:#b45309">💳 주차 유료</b>') + (" · " + html_escape(_pkn) if _pkn else "")
+            _idx = next((i for i, (l, _t) in enumerate(_rows) if l == "주차·교통"), None)
+            if _idx is not None:
+                _rows[_idx] = ("주차·교통", _pk_html)
+            else:
+                _pos = next((i + 1 for i, (l, _t) in enumerate(_rows) if l == "추천 대상"), 0)
+                _rows.insert(_pos, ("주차·교통", _pk_html))
+        if _rows:
+            my_notes = (
+                '    <div class="pt-mynote">\n'
+                '      <div class="pt-mynote-h">🧭 호호플레이가 정리한 우리 가족 체크</div>\n'
+                + "".join(
+                    f'      <div class="detail-row"><div class="detail-label">{lbl}</div><div class="detail-value">{txt}</div></div>\n'
+                    for lbl, txt in _rows
+                )
+                + ('      <p class="pt-mynote-sub">가족 비용은 성인 2명+아이 1명 기준으로 위의 요금 안내를 더한 값이에요. 요금은 바뀔 수 있어요.</p>\n' if any(l == "가족 비용" for l, _t in _rows) else "")
+                + '    </div>\n'
+            )
+        # [ADD] 2026-11-29: 장소 에디터에서 확인(체크)한 육아 편의시설(수유실·기저귀교환대·유아의자)만 보여 준다. 체크한 것이 없으면 카드 전체를 생략한다.
+        _am = []
+        for _k, _ic, _nm, _vb in (("nursingRoom", "🍼", "수유실", "있어요"), ("diaperTable", "🚼", "기저귀교환대", "있어요"), ("highChair", "🪑", "유아의자", "있어요"), ("stroller", "🛒", "유모차 대여", "가능해요"), ("wheelchair", "♿", "휠체어 대여", "가능해요"), ("foodCafe", "🍽️", "음식·카페", "있어요")):
+            if p.get(_k):
+                _t = str(p.get(_k + "Note") or "").strip()
+                _am.append(
+                    '      <div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed #bbf7d0;font-size:14px;line-height:1.5">'
+                    f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">' + _vb + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
+                )
+        _am_sum = amenity_summary(p, cid) if _am else ""
+        if _am:
+            my_notes += (
+                '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
+                '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 편의시설</div>\n'
+                + "".join(_am)
+                + (
+                    '      <div style="margin-top:8px;padding-top:10px;border-top:1px dashed #bbf7d0">'
+                    '<div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:3px">💬 한마디로 정리하면</div>'
+                    '<p style="margin:0;font-size:14px;line-height:1.7;color:#14532d;word-break:keep-all">' + html_escape(_am_sum) + '</p></div>\n'
+                    if _am_sum else ""
+                )
+                + '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 시설만 보여드려요 · 방문 전 한 번 더 확인해 주세요</div>\n'
+                '    </div>\n'
+            )
+
+        # [ADD] 2026-11-30: 새 칸들(데이터가 있는 것만).
+        _sec_rec = section_recommend(p, _n)
+        _sec_tips = section_tips(_n)
+        _sec_season = section_season(p)
+        _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
+
+        html_out = (
+            template.replace("{{TITLE}}", html_escape(title))
+            .replace("{{ADDR}}", html_escape(addr))
+            .replace("{{FEE}}", html_escape(fee) if fee else "정보 없음")
+            .replace("{{HOURS}}", html_escape(hours) if hours else "정보 없음")
+            .replace("{{CHECKED_ROW}}", checked_row)
+            .replace("{{TEL_VALUE}}", tel_value)
+            .replace("{{HOMEPAGE_VALUE}}", homepage_value)
+            .replace("{{OVERVIEW}}", overview_html)
+            .replace("{{MY_NOTES}}", my_notes)
+            .replace("{{VISIT_CHECK}}", _sec_rec + _sec_tips + _sec_season + visit_check + _sec_faq)
+            .replace("{{MAP_LINK}}", map_link)
+            .replace("{{DESC}}", html_escape(desc))
+            .replace("{{CANONICAL_URL}}", canonical_url)
+            .replace("{{IMAGE_HTML}}", image_html)
+            .replace("{{SOURCE_NOTE}}", source_note)
+            .replace("{{BACK_URL}}", html_escape(back_url))
+            .replace("{{BADGE}}", badge)
+            .replace("{{TITLE_NOTE}}", title_note)
+            .replace("{{GREETING}}", greeting)
+            .replace("{{CONTENTID}}", html_escape(cid))
+        )
+
+        # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
+        #   템플릿 형태가 달라져 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 그린다).
+        _np_new, _np_n = NEARBY_BLOCK_RE.subn(lambda _m: nearby_html(places, p, cid), html_out, count=1)
+        if _np_n:
+            html_out = _np_new
+            np_done += 1
+        else:
+            np_miss += 1
+
+        # [ADD] 2026-11-30: "📰 호호매거진 최신 글" 3개도 정적 링크로 바꾼다(글 목록은 scripts/magazine_latest.py 의 LATEST).
+        #   magazine_latest.py 를 못 불러오거나 칸을 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 채운다).
+        if _mag_apply is not None:
+            try:
+                _mg_new, _mg_ok = _mag_apply(html_out)
+            except Exception:
+                _mg_new, _mg_ok = html_out, False
+            if _mg_ok:
+                html_out = _mg_new
+                mg_done += 1
+            else:
+                mg_miss += 1
+
+        # [ADD] 2026-11-30: 섹션 번호와 목차를 이 페이지에 실제 있는 칸 기준으로 다시 만든다(나들이픽까지 들어간 뒤에 해야 함).
+        html_out = finalize_sections(html_out)
+
+        # [FIX] 2026-11-26: 지도에서 숨긴 장소(hidden)의 상세 페이지는 색인되지 않게 noindex 를 넣는다.
+        #   (페이지를 다시 만들 때마다 noindex 가 사라지지 않도록 생성기에서 직접 넣음)
+        if p.get("hidden"):
+            canon_tag = f'<link rel="canonical" href="{canonical_url}">'
+            if canon_tag in html_out and 'name="robots"' not in html_out:
+                html_out = html_out.replace(canon_tag, canon_tag + '\n<meta name="robots" content="noindex,follow">', 1)
+
+        out_path = out_dir / f"{cid}.html"
+        with open(out_path, "w", encoding="utf-8", newline="") as f:
+            f.write(html_out)
+        written += 1
+
+    print(f"생성 완료: {written}개")
+    print(f"이 근처 나들이픽 정적 삽입: {np_done}개" + (f" (칸을 못 찾아 건너뜀 {np_miss}개)" if np_miss else ""))
+    print(f"호호매거진 최신 글 정적 삽입: {mg_done}개" + (f" (건너뜀 {mg_miss}개)" if mg_miss else ""))
+    if skipped:
+        print(f"건너뜀(contentid/title 누락): {len(skipped)}개")
+
+
+if __name__ == "__main__":
+    main()
