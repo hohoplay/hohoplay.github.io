@@ -8,6 +8,8 @@
   - "호호매거진 최신 글" 3개 / "함께 보면 좋은 페이지"(같은 시·도 다른 코스, 시·도 실내 장소 모음)
 빼는 것
   - 맨 아래 "💬 댓글" 칸과 댓글을 불러오는 스크립트(공유 버튼·조회수는 그대로)
+고치는 것
+  - 장소 링크를 누르면 지도 페이지처럼 아래에서 위로 올라오는 팝업(festival/detail-sheet.js)이 뜨게 스크립트 한 줄을 넣는다
 
 이미 있는 칸(코스 한눈에 보기·장소별 카드·추천 동선·하루 일정·FAQ)과 제목·설명·H1·구조는 건드리지 않는다.
 이 파일이 넣는 칸은 <!--kt:v1--> <!--kx:v1--> <!--ky:v1--> 표시 안에만 있어서, 여러 번 돌려도 결과는 같다.
@@ -200,10 +202,20 @@ def remove_comments(page):
     return out
 
 
+SHEET_TAG = '<script src="/festival/detail-sheet.js?v=20261130a" defer></script>\n'
+
+
+def ensure_sheet_script(page):
+    """장소 링크(/festival/detail/…)를 누르면 지도 페이지처럼 아래에서 위로 올라오는 팝업(바텀시트)이 뜨게 한다."""
+    if "/festival/detail-sheet.js" in page or page.count("</body>") != 1:
+        return page
+    return page.replace("</body>", SHEET_TAG + "</body>", 1)
+
+
 def apply(page, fname, by_id):
     if CONTENT_OPEN not in page:
         return page
-    out = remove_comments(page)
+    out = ensure_sheet_script(remove_comments(page))
     area = area_of(out)
     places = course_places(out, by_id)
     slug_prefix = fname.split("-")[0]
