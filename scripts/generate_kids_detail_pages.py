@@ -209,6 +209,153 @@ def amenity_summary(p, cid=""):
     return " ".join(out)
 
 
+# [ADD] 2026-11-30: 상세페이지 새 칸 — 이런 분께 추천 · 이곳 꿀팁 · 계절별 · 자주 묻는 질문(FAQ) · 이곳에서 둘러볼 곳.
+#   원칙: 이 페이지의 데이터(장소 JSON·kids_notes.json·에디터에서 확인한 편의시설)에 있는 사실만 쓴다.
+#   데이터가 없으면 그 칸은 만들지 않고, 목차도 그 페이지에 있는 칸만 보여 준다(모든 페이지가 같은 모양이 되지 않게).
+#   "이곳이 특별한 이유"·"오해와 진실"은 근거 없이 만들면 틀릴 수 있어 넣지 않는다.
+SECTION_SEASONS = (("spring", "🌸 봄"), ("summer", "☀️ 여름"), ("fall", "🍁 가을"), ("winter", "❄️ 겨울"))
+SECTION_THEMES = {"foliage": "🍁 단풍", "cherry": "🌸 벚꽃", "winter": "❄️ 겨울", "seafood": "🦀 특산물"}
+SECTION_PLACE_WHO = {
+    "실내": "비 오는 날·추운 날·미세먼지가 심한 날에 실내에서 보내고 싶은 가족",
+    "실외": "날씨 좋은 날 야외에서 시간을 보내고 싶은 가족",
+    "실내외": "날씨에 따라 실내와 야외를 나눠 다니고 싶은 가족",
+}
+SECTION_TOC_LABELS = (
+    ("pt-s1", "기본 정보"), ("pt-s2", "요금·운영시간"), ("pt-s3", "아이랑 갈 때 알아둘 점"),
+    ("pt-rec", "이런 분께 추천"), ("pt-tips", "이곳 꿀팁"), ("pt-season", "계절별 가기 좋은 때"),
+    ("pt-s4", "방문 전 체크리스트"), ("pt-faq", "자주 묻는 질문"), ("pt-s5", "위치"),
+    ("nearby-pick", "이곳에서 둘러볼 곳"),
+)
+
+
+def _sec_card(sec_id, heading, body):
+    return ('  <div class="detail-card" id="%s">\n    <h2 class="pt-h2">0. %s</h2>\n%s  </div>\n\n' % (sec_id, heading, body))
+
+
+def _sec_row(label, value_html):
+    return ('      <div class="detail-row"><div class="detail-label">%s</div><div class="detail-value">%s</div></div>\n'
+            % (label, value_html))
+
+
+def _amen_always(p, key):
+    """수유실 등이 '항상' 있다고 말할 수 있는지(행사 기간만·대여 없음은 제외)."""
+    return bool(p.get(key)) and _amen_kind(p.get(key + "Note"), key in ("stroller", "wheelchair")) not in ("event", "norental")
+
+
+def section_recommend(p, note):
+    fit = str((note or {}).get("fitFor") or "").strip()
+    who = []
+    if str(p.get("costTag") or "") == "완전무료":
+        who.append("입장료 부담 없이 다녀오고 싶은 가족 (요금 안내 기준 무료)")
+    baby = [n for k, n in (("nursingRoom", "수유실"), ("diaperTable", "기저귀교환대")) if _amen_always(p, k)]
+    if baby:
+        who.append("아기용 시설이 필요한 가족 (확인된 시설: %s)" % ", ".join(baby))
+    if _amen_always(p, "stroller"):
+        who.append("유모차를 빌려서 편하게 다니고 싶은 가족")
+    if _amen_always(p, "wheelchair"):
+        who.append("휠체어 이용이 필요한 가족과 함께 가는 경우 (휠체어 대여 확인)")
+    if not fit and not who:
+        return ""                      # 쓸 내용이 없으면 칸을 만들지 않는다
+    place_who = SECTION_PLACE_WHO.get(str(p.get("placeType") or "").strip())
+    if place_who:
+        who.append(place_who)
+    body = ""
+    if fit:
+        body += '    <p class="detail-overview" style="margin:0 0 8px;word-break:keep-all">%s</p>\n' % html_escape(fit)
+    if who:
+        body += ('    <ul style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
+                 + "".join("<li>%s</li>" % html_escape(w) for w in who) + "</ul>\n")
+    return _sec_card("pt-rec", "👍 이런 분께 추천", body)
+
+
+def section_tips(note):
+    tip = str((note or {}).get("tip") or "").strip()
+    caution = str((note or {}).get("caution") or "").strip()
+    rows = ""
+    if tip:
+        rows += _sec_row("관람 팁", html_escape(tip))
+    if caution:
+        rows += _sec_row("주의할 점", html_escape(caution))
+    if not rows:
+        return ""
+    return _sec_card("pt-tips", "💡 이곳 꿀팁", '    <div class="pt-mynote">\n' + rows + '    </div>\n')
+
+
+def section_season(p):
+    seasons = [lbl for key, lbl in SECTION_SEASONS if key in (p.get("seasonTag") or [])]
+    themes = [SECTION_THEMES[t] for t in (p.get("themes") or []) if t in SECTION_THEMES]
+    if not seasons and not themes:
+        return ""
+    rows = ""
+    if seasons:
+        rows += _sec_row("가기 좋은 계절", " · ".join(seasons))
+    if themes:
+        rows += _sec_row("계절 테마", " · ".join(themes))
+    sub = "호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어 방문 전 확인해 주세요."
+    return _sec_card("pt-season", "🗓️ 계절별 가기 좋은 때",
+                     '    <div class="pt-mynote">\n' + rows + '      <p class="pt-mynote-sub">' + sub + '</p>\n    </div>\n')
+
+
+def section_faq(p, note, title, am_summary, fee, hours, cid=""):
+    qa = []
+    t = html_escape(title)
+    fee_s = _np_short(fee, limit=140)
+    if fee_s:
+        qa.append((f"{t}의 이용요금은 얼마인가요?", html_escape(fee_s)))
+    hrs_s = _np_short(hours, closed_hint=True, limit=140)
+    if hrs_s:
+        qa.append((f"운영시간과 쉬는 날은 어떻게 되나요?", html_escape(hrs_s)))
+    pk = str(p.get("parking") or "").strip()
+    pkn = str(p.get("parkingNote") or "").strip()
+    access = str((note or {}).get("access") or "").strip()
+    if pk in ("free", "paid"):
+        qa.append(("주차는 할 수 있나요?", ("주차 무료예요." if pk == "free" else "주차는 유료예요.") + (" " + html_escape(_np_short(pkn, limit=120)) if pkn else "")))
+    elif access:
+        qa.append(("가는 방법과 주차는 어떻게 하나요?", html_escape(_np_short(access, limit=140))))
+    if am_summary:
+        qa.append(("수유실·기저귀교환대·유모차 대여가 있나요?", html_escape(am_summary)))
+    aw = str(p.get("ageWarning") or "").strip()
+    if aw:
+        qa.append(("나이 제한이나 이용 조건이 있나요?", html_escape(_np_short(aw, limit=160))))
+    if len(qa) < 2:
+        return ""
+    body = "".join(
+        '    <div style="padding:10px 0;border-bottom:1px solid #f1f5f9">'
+        '<div style="font-size:14px;font-weight:800;color:#111;line-height:1.5">Q. %s</div>'
+        '<div style="font-size:14px;color:#334155;line-height:1.7;margin-top:4px;word-break:keep-all">A. %s</div></div>\n' % (q, a)
+        for q, a in qa)
+    body += '    <p class="pt-mynote-sub" style="margin-top:8px">이 페이지에 정리된 정보를 질문 형태로 다시 묶었어요. 방문 전 공식 안내에서 한 번 더 확인해 주세요.</p>\n'
+    return _sec_card("pt-faq", "❓ 자주 묻는 질문", body)
+
+
+def finalize_sections(html_out):
+    """섹션 번호를 위에서부터 다시 매기고, 목차(<ol>)를 이 페이지에 실제 있는 칸으로 다시 만든다."""
+    cnt = [0]
+
+    def _num(m):
+        cnt[0] += 1
+        return '<h2 class="pt-h2">%d. ' % cnt[0]
+
+    html_out = re.sub(r'<h2 class="pt-h2">\d+\.\s', _num, html_out)
+    present = []
+    for sid, label in SECTION_TOC_LABELS:
+        if sid == "nearby-pick":
+            if 'class="np-list"' not in html_out:
+                continue
+        pos = html_out.find('id="%s"' % sid)
+        if pos >= 0:
+            present.append((pos, sid, label))
+    present.sort()
+    if any(sid == "nearby-pick" for _pos, sid, _l in present):
+        cnt[0] += 1
+        html_out = html_out.replace('<h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>',
+                                    '<h2 class="np-title">%d. 🧸 이곳에서 둘러볼 곳</h2>' % cnt[0], 1)
+    ol = "\n".join('      <li><a href="#%s">%s</a></li>' % (sid, label) for _pos, sid, label in present)
+    html_out, n = re.subn(r'(<details class="detail-card pt-toc"[^>]*>\s*<summary>[^<]*</summary>\s*<ol>)(.*?)(</ol>)',
+                          lambda m: m.group(1) + "\n" + ol + "\n    " + m.group(3), html_out, count=1, flags=re.S)
+    return html_out
+
+
 # [ADD] 2026-11-30: 호호매거진 최신 글 3개를 정적으로 넣는 함수(같은 폴더의 magazine_latest.py). 없으면 None → 예전 자바스크립트 방식 유지.
 try:
     import sys as _sys
@@ -381,7 +528,7 @@ def nearby_html(places, me, cid):
         )
     return (
         f'<div id="nearby-pick" data-id="{html_escape(cid)}"><style>{NEARBY_STYLE}</style>'
-        '<div class="np-wrap"><div class="np-card"><h2 class="np-title">🧸 이 근처 나들이픽</h2>'
+        '<div class="np-wrap"><div class="np-card"><h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>'
         f'<p class="np-sub">{sub}</p><ul class="np-list">' + "".join(items) + '</ul></div></div></div>'
     )
 
@@ -613,7 +760,8 @@ def main():
         # [ADD] 2026-11-26: "우리 가족에게 맞을까?" 블록 — 3번 섹션(아이랑 갈 때 알아둘 점) 안에 들어간다.
         my_notes = ""
         _n = notes.get(cid) or {}
-        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("추천 대상", "fitFor"), ("주차·교통", "access"), ("이용 규칙", "rules"), ("관람 팁", "tip"), ("주의할 점", "caution"), ("가족 비용", "familyCost"))]
+        # [CHANGE] 2026-11-30: "추천 대상"·"관람 팁"·"주의할 점"은 새 칸(이런 분께 추천 · 이곳 꿀팁)으로 옮겼다 — 같은 글이 두 번 나오지 않게 이 카드에서는 뺀다.
+        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("가족 비용", "familyCost"))]
         _rows = [(lbl, txt) for lbl, txt in _rows if txt]
         # [ADD] 2026-11-29: 장소 에디터에서 확인한 주차(무료/유료 + 메모)가 있으면 '주차·교통' 행을 이것으로 바꾼다 → 주차 안내가 한 번만 나온다.
         _pk = str(p.get("parking") or "").strip()
@@ -662,6 +810,12 @@ def main():
                 '    </div>\n'
             )
 
+        # [ADD] 2026-11-30: 새 칸들(데이터가 있는 것만).
+        _sec_rec = section_recommend(p, _n)
+        _sec_tips = section_tips(_n)
+        _sec_season = section_season(p)
+        _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
+
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
@@ -672,7 +826,7 @@ def main():
             .replace("{{HOMEPAGE_VALUE}}", homepage_value)
             .replace("{{OVERVIEW}}", overview_html)
             .replace("{{MY_NOTES}}", my_notes)
-            .replace("{{VISIT_CHECK}}", visit_check)
+            .replace("{{VISIT_CHECK}}", _sec_rec + _sec_tips + _sec_season + visit_check + _sec_faq)
             .replace("{{MAP_LINK}}", map_link)
             .replace("{{DESC}}", html_escape(desc))
             .replace("{{CANONICAL_URL}}", canonical_url)
@@ -706,6 +860,9 @@ def main():
                 mg_done += 1
             else:
                 mg_miss += 1
+
+        # [ADD] 2026-11-30: 섹션 번호와 목차를 이 페이지에 실제 있는 칸 기준으로 다시 만든다(나들이픽까지 들어간 뒤에 해야 함).
+        html_out = finalize_sections(html_out)
 
         # [FIX] 2026-11-26: 지도에서 숨긴 장소(hidden)의 상세 페이지는 색인되지 않게 noindex 를 넣는다.
         #   (페이지를 다시 만들 때마다 noindex 가 사라지지 않도록 생성기에서 직접 넣음)
