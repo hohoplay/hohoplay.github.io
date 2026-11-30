@@ -41,6 +41,7 @@ import json
 import re
 import sys
 import urllib.parse
+import zlib
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -95,6 +96,119 @@ NEARBY_NEAR_KM = 10
 NEARBY_FAR_KM = 25
 NEARBY_UNKNOWN_PENALTY_KM = 2
 NEARBY_PER_COORD = 2
+# [ADD] 2026-11-30: 편의시설 "한마디로 정리하면" 문단 — 에디터에서 체크한 편의시설이 1개 이상일 때만 편의시설 박스 아래에 붙는다.
+#   데이터에 있는 사실(체크한 시설 + 메모에서 알아볼 수 있는 조건)만 쓴다. 알아볼 수 없는 메모는 문단에서 빼고 박스에만 보인다.
+AMEN_ITEMS = (
+    ("nursingRoom", "수유실", False), ("diaperTable", "기저귀교환대", False), ("highChair", "유아의자", False),
+    ("stroller", "유모차 대여", True), ("wheelchair", "휠체어 대여", True), ("foodCafe", "음식·카페", False),
+)
+
+
+def _has_batchim(word):
+    for ch in reversed(str(word)):
+        if "가" <= ch <= "힣":
+            return (ord(ch) - 0xAC00) % 28 != 0
+    return False
+
+
+def _josa(word, with_b, without_b):
+    return with_b if _has_batchim(word) else without_b
+
+
+def _join_ko(names):
+    names = list(names)
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return names[0] + _josa(names[0], "과 ", "와 ") + names[1]
+    return ", ".join(names[:-1]) + " 그리고 " + names[-1]
+
+
+def _amen_kind(note, rental):
+    n = str(note or "")
+    if "대여는 없" in n:
+        return "norental"
+    if "행사" in n:
+        return "event"
+    if "여성 전용" in n or "여성전용" in n:
+        return "womenonly"
+    if "여자화장실에만" in n:
+        return "womenrestroom"
+    if "남자화장실에도" in n:
+        return "bothrestroom"
+    if "아빠도" in n:
+        return "dadok"
+    if n.strip() == "무료":
+        return "free"
+    return ""
+
+
+def amenity_summary(p, cid=""):
+    """체크한 편의시설이 있으면 운영자 말투 정리글(HTML 문자열), 없으면 빈 문자열."""
+    have = []   # (이름, 대여인가, 종류)
+    for key, name, rental in AMEN_ITEMS:
+        if p.get(key):
+            have.append((name, rental, _amen_kind(p.get(key + "Note"), rental)))
+    shown = [h for h in have if h[2] != "norental"]
+    if not shown:
+        return ""
+    always = [h for h in shown if h[2] != "event"]   # 행사 기간에만 있는 시설은 첫 문장에서 빼고 아래에서 따로 말한다
+    out = []
+    if always:
+        names = [h[0] for h in always]
+        lst = _join_ko(names)
+        last = names[-1]
+        v = zlib.crc32(str(cid).encode("utf-8")) % 3
+        if v == 0:
+            out.append(f"여기는 {lst}{_josa(last, '을', '를')} 확인했어요.")
+        elif v == 1:
+            out.append(f"{lst}{_josa(last, '을', '를')} 확인한 곳이에요.")
+        else:
+            out.append(f"아이랑 쓸 수 있는 시설로는 {lst}{_josa(last, '이', '가')} 확인돼요.")
+
+    def grp(kind):
+        return [h for h in shown if h[2] == kind]
+
+    def J(items):
+        ns = [h[0] for h in items]
+        return _join_ko(ns), ns[-1]
+
+    g = grp("event")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 행사 기간에만 설치돼요. 평소에 가면 없다고 보고 준비해 가세요.")
+    g = grp("womenonly")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 여성 전용일 수 있어요. 아빠와 둘이 간다면 미리 확인해 두세요.")
+    g = grp("womenrestroom")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 여자화장실에만 있어요. 아빠와 함께 간다면 참고하세요.")
+    g = grp("dadok")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 아빠도 들어갈 수 있어요.")
+    g = grp("bothrestroom")
+    if g:
+        j, l = J(g)
+        out.append(f"{j}{_josa(l, '은', '는')} 남자화장실에도 있어요.")
+    g = grp("free")
+    if g:
+        rent = [h for h in g if h[1]]
+        etc = [h for h in g if not h[1]]
+        if rent:
+            j, l = J(rent)
+            out.append(f"{j}{_josa(l, '은', '는')} 무료로 빌릴 수 있어요.")
+        if etc:
+            j, l = J(etc)
+            out.append(f"{j}{_josa(l, '은', '는')} 무료예요.")
+    for name, rental, kind in have:
+        if kind == "norental":
+            out.append(f"{name}{_josa(name, '은', '는')} 없어요.")
+    return " ".join(out)
+
+
 # [ADD] 2026-11-30: 호호매거진 최신 글 3개를 정적으로 넣는 함수(같은 폴더의 magazine_latest.py). 없으면 None → 예전 자바스크립트 방식 유지.
 try:
     import sys as _sys
@@ -532,11 +646,18 @@ def main():
                     '      <div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed #bbf7d0;font-size:14px;line-height:1.5">'
                     f'<b style="min-width:104px;color:#166534">{_ic} {_nm}</b><span style="color:#1e293b;word-break:keep-all">' + _vb + (" · " + html_escape(_t) if _t else "") + '</span></div>\n'
                 )
+        _am_sum = amenity_summary(p, cid) if _am else ""
         if _am:
             my_notes += (
                 '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
                 '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 편의시설</div>\n'
                 + "".join(_am)
+                + (
+                    '      <div style="margin-top:8px;padding-top:10px;border-top:1px dashed #bbf7d0">'
+                    '<div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:3px">💬 한마디로 정리하면</div>'
+                    '<p style="margin:0;font-size:14px;line-height:1.7;color:#14532d;word-break:keep-all">' + html_escape(_am_sum) + '</p></div>\n'
+                    if _am_sum else ""
+                )
                 + '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 시설만 보여드려요 · 방문 전 한 번 더 확인해 주세요</div>\n'
                 '    </div>\n'
             )
