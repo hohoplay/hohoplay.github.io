@@ -151,7 +151,7 @@ def when_style():
 body{font-family:'Noto Sans KR',sans-serif;background:#F7F6F0;color:#333;padding:16px}
 .wrap{max-width:720px;margin:auto}
 .hero{background:linear-gradient(135deg,#3F5D45,#6B8E6E);color:#fff;border-radius:18px;padding:36px 24px;text-align:center;margin-bottom:22px}
-.hero h1{font-size:24px;margin-bottom:8px;line-height:1.4}
+.hero h2{font-size:24px;margin-bottom:8px;line-height:1.4}
 .hero p{opacity:.85;font-size:14px}
 .card{background:#fff;border-radius:14px;padding:26px 24px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .card h2{font-size:18px;color:#2F4A34;margin:26px 0 10px;padding-left:10px;border-left:4px solid #6B8E6E}
@@ -869,7 +869,7 @@ def assemble_html(card, fact_map, title, sections, optional, state_history):
     return f"""{when_style()}
 <div class="wrap">
   <div class="hero">
-    <h1>🧭 {_e(title)}</h1>
+    <h2>🧭 {_e(title)}</h2>
     <p>이럴 땐 이렇게 · {_e(card['situation'])}</p>
   </div>
   {notice}
