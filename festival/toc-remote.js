@@ -80,11 +80,36 @@
       if (!t || h.offsetParent === null) continue;
       heads.push({ el: h, text: t });
     }
-    if (heads.length < 3) return;
+    // [ADD] 2026-12-01: 상세페이지 맨 위 "← 나들이 지도로 돌아가기 / 🏠 홈" 줄은 목차 리모컨 버튼 옆의 "🗺️ 지도 · 🏠 홈" 버튼으로 옮긴다.
+    //   - 지도 버튼 주소는 그 줄의 원래 링크(장소 위치가 들어 있는 주소)를 그대로 쓴다. 이 스크립트가 안 돌면 원래 줄이 그대로 보인다.
+    //   - 팝업(iframe) 안에서는 팝업 자체 버튼(✕·크게 보기)이 있어서 만들지 않는다.
+    var navs = [];
+    try {
+      if (!embedded) {
+        var navRow = document.querySelector('.detail-wrap > div:first-child');
+        var navBack = navRow && navRow.querySelector('a.detail-back');
+        if (navBack) {
+          var navMap = document.createElement('a');
+          navMap.className = 'tr-nav';
+          navMap.href = navBack.getAttribute('href') || '/festival/';
+          navMap.textContent = '🗺️ 지도';
+          var navHome = document.createElement('a');
+          navHome.className = 'tr-nav';
+          navHome.href = '/';
+          navHome.textContent = '🏠 홈';
+          navs = [navMap, navHome];
+          navRow.style.display = 'none';
+        }
+      }
+    } catch (e) { navs = []; }
+    var hasToc = heads.length >= 3;
+    if (!hasToc && !navs.length) return;
 
     var css = document.createElement('style');
     css.textContent =
-      '#toc-remote{position:fixed;left:12px;bottom:16px;z-index:9000;font-family:inherit}' +
+      '#toc-remote{position:fixed;left:12px;bottom:16px;z-index:9000;font-family:inherit;display:flex;align-items:center;gap:8px}' +
+      '#toc-remote .tr-nav{display:flex;align-items:center;border-radius:9999px;padding:10px 14px;background:#fff;color:#4f46e5;border:1px solid #c7d2fe;font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}' +
+      '#toc-remote .tr-nav:hover{background:#eef2ff}' +
       '#toc-remote.emb{left:16px;bottom:80px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}' +
       '#toc-remote .tr-btn{display:flex;align-items:center;gap:6px;border:0;border-radius:9999px;padding:10px 16px;background:#4f46e5;color:#fff;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}' +
       '#toc-remote .tr-panel{display:none;position:absolute;left:0;bottom:52px;width:min(86vw,320px);max-height:60vh;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px}' +
@@ -114,7 +139,7 @@
     panel.appendChild(title);
 
     var links = [];
-    heads.forEach(function (it, idx) {
+    (hasToc ? heads : []).forEach(function (it, idx) {
       if (!it.el.id) it.el.id = 'toc-r-' + (idx + 1);
       it.el.style.scrollMarginTop = '72px';
       var a = document.createElement('a');
@@ -140,8 +165,11 @@
     document.addEventListener('click', function (ev) { if (!box.contains(ev.target)) setOpen(false); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') setOpen(false); });
 
-    box.appendChild(panel);
-    box.appendChild(btn);
+    navs.forEach(function (n) { box.appendChild(n); });
+    if (hasToc) {
+      box.appendChild(panel);
+      box.appendChild(btn);
+    }
     document.body.appendChild(box);
 
     // 지금 읽는 소제목 강조
