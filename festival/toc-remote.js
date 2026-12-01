@@ -80,25 +80,38 @@
       if (!t || h.offsetParent === null) continue;
       heads.push({ el: h, text: t });
     }
-    // [ADD] 2026-12-01: 상세페이지 맨 위 "← 나들이 지도로 돌아가기 / 🏠 홈" 줄은 목차 리모컨 버튼 옆의 "🗺️ 지도 · 🏠 홈" 버튼으로 옮긴다.
+    // [ADD] 2026-12-01: 상세페이지 맨 위 "← 나들이 지도로 돌아가기 / 🏠 홈" 줄은 화면 오른쪽 아래 동그란 리모컨(🗺️ 지도 · ⬆️ 맨 위 · 🏠 홈)으로 옮긴다.
+    //   - 모양은 축제 포스터 페이지(festival/poster.html)의 오른쪽 리모컨과 같다. 📚 목차 버튼은 왼쪽 아래에 그대로 있다.
     //   - 지도 버튼 주소는 그 줄의 원래 링크(장소 위치가 들어 있는 주소)를 그대로 쓴다. 이 스크립트가 안 돌면 원래 줄이 그대로 보인다.
     //   - 팝업(iframe) 안에서는 팝업 자체 버튼(✕·크게 보기)이 있어서 만들지 않는다.
     var navs = [];
     try {
-      if (!embedded) {
+      if (!embedded && !document.getElementById('tr-side')) {
         var navRow = document.querySelector('.detail-wrap > div:first-child');
         var navBack = navRow && navRow.querySelector('a.detail-back');
         if (navBack) {
-          var navMap = document.createElement('a');
-          navMap.className = 'tr-nav';
-          navMap.href = navBack.getAttribute('href') || '/festival/';
-          navMap.textContent = '🗺️ 지도';
-          var navHome = document.createElement('a');
-          navHome.className = 'tr-nav';
-          navHome.href = '/';
-          navHome.textContent = '🏠 홈';
-          navs = [navMap, navHome];
+          var sc = document.createElement('style');
+          sc.textContent =
+            '#tr-side{position:fixed;right:16px;bottom:16px;z-index:9000;display:flex;flex-direction:column;gap:10px;font-family:inherit}' +
+            '#tr-side .tr-rb{width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#333;font-size:20px;line-height:1;border:none;padding:0;cursor:pointer;font-family:inherit}' +
+            '#tr-side .tr-rb .lb{font-size:9px;font-weight:700;margin-top:2px;color:#555}' +
+            '#tr-side .tr-rb:hover{background:#eef2ff}' +
+            '@media (max-width:640px){#tr-side{right:12px;bottom:12px;gap:7px}#tr-side .tr-rb{width:46px;height:46px;font-size:16px}}' +
+            '@media (prefers-color-scheme:dark){#tr-side .tr-rb{background:#1e293b;color:#e2e8f0}#tr-side .tr-rb .lb{color:#cbd5e1}#tr-side .tr-rb:hover{background:#334155}}';
+          document.head.appendChild(sc);
+          var side = document.createElement('div');
+          side.id = 'tr-side';
+          side.innerHTML =
+            '<a class="tr-rb" id="tr-map" aria-label="아이랑 나들이 지도로 가기"><span>🗺️</span><span class="lb">지도</span></a>' +
+            '<button type="button" class="tr-rb" id="tr-top" aria-label="맨 위로 올라가기"><span>⬆️</span><span class="lb">맨 위</span></button>' +
+            '<a class="tr-rb" href="/" aria-label="홈으로 가기"><span>🏠</span><span class="lb">홈</span></a>';
+          side.querySelector('#tr-map').setAttribute('href', navBack.getAttribute('href') || '/festival/');
+          side.querySelector('#tr-top').addEventListener('click', function () {
+            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+          });
+          document.body.appendChild(side);
           navRow.style.display = 'none';
+          navs = [side];
         }
       }
     } catch (e) { navs = []; }
@@ -107,9 +120,7 @@
 
     var css = document.createElement('style');
     css.textContent =
-      '#toc-remote{position:fixed;left:12px;bottom:16px;z-index:9000;font-family:inherit;display:flex;align-items:center;gap:8px}' +
-      '#toc-remote .tr-nav{display:flex;align-items:center;border-radius:9999px;padding:10px 14px;background:#fff;color:#4f46e5;border:1px solid #c7d2fe;font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}' +
-      '#toc-remote .tr-nav:hover{background:#eef2ff}' +
+      '#toc-remote{position:fixed;left:12px;bottom:16px;z-index:9000;font-family:inherit}' +
       '#toc-remote.emb{left:16px;bottom:80px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}' +
       '#toc-remote .tr-btn{display:flex;align-items:center;gap:6px;border:0;border-radius:9999px;padding:10px 16px;background:#4f46e5;color:#fff;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}' +
       '#toc-remote .tr-panel{display:none;position:absolute;left:0;bottom:52px;width:min(86vw,320px);max-height:60vh;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px}' +
@@ -165,7 +176,6 @@
     document.addEventListener('click', function (ev) { if (!box.contains(ev.target)) setOpen(false); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') setOpen(false); });
 
-    navs.forEach(function (n) { box.appendChild(n); });
     if (hasToc) {
       box.appendChild(panel);
       box.appendChild(btn);
