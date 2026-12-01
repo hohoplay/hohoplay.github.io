@@ -524,11 +524,20 @@ def build_page(region_name, places, grouped=None):
         f"{len(places_sorted)}곳을 모았습니다. 주소, 이용요금, 운영시간을 한눈에 확인하세요."
     )
     h1 = f"{short_name} 아이랑 갈만한 실내 나들이 장소"
-    intro = (
-        f"비 오는 날이나 미세먼지가 심한 날에도 걱정 없이 아이와 함께 갈 수 있는 {short_name}의 "
-        f"실내(또는 실내+야외) 나들이 장소를 모았어요. 장소를 누르면 요금·운영시간 등 자세한 정보를 "
-        f"볼 수 있습니다."
-    )
+    # [CHANGE] 2026-12-01: 소개문을 "~모았어요" 설명체 한 줄에서 질문으로 시작하는 줄글(데이터에서만)로 바꿨다.
+    _n = len(places_sorted)
+    _free = [x for x in places_sorted if _is_free(x)]
+    _mon = [x for x in places_sorted if _is_closed_mon(x)]
+    _reps = pick_representatives(places_sorted)
+    _s = [f"이번 주말에 비가 온다면 {html_escape(short_name)}에서 아이랑 어디로 갈까요? 실내·실내+야외 나들이 장소를 {_n}곳 모았어요."]
+    if _free:
+        _s.append(f"요금 안내 기준으로 입장료가 없는 곳이 {len(_free)}곳이에요.")
+    if _mon:
+        _s.append(f"월요일에 쉬는 것으로 안내된 곳이 {len(_mon)}곳이라 월요일에는 미리 확인하세요.")
+    if _reps:
+        _s.append(f"처음이라면 {_names(_reps, 3)}부터 눈여겨보세요.")
+    _s.append("장소를 누르면 요금·운영시간 등 자세한 정보를 볼 수 있어요.")
+    intro = " ".join(_s)
     canonical = f"{SITE_BASE}/blog/indoor-kids/{slug}.html"
     # [ADD] 2026-11-30: 지역 통합 섹션(목차·한눈에·추천·꿀팁·날씨별·FAQ·매거진·다른 지역)
     toc, overview, list_h2, extra = build_region_sections(region_name, places_sorted, grouped or {region_name: places_sorted})
@@ -543,7 +552,7 @@ def build_page(region_name, places, grouped=None):
         canonical=canonical,
         og_title=html_escape(title),
         h1=html_escape(h1),
-        intro=html_escape(intro),
+        intro=intro,
         count=len(places_sorted),
         place_cards=cards_html,
     )
