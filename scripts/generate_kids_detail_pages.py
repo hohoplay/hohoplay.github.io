@@ -352,6 +352,199 @@ def section_faq(p, note, title, am_summary, fee, hours, cid=""):
     return _sec_card("pt-faq", "❓ 자주 묻는 질문", body)
 
 
+# [ADD] 2026-12-01: 세로 모바일(팝업창 포함) 첫 화면 — 핵심 요약표 · "이번 주말에 여기 어떠세요?" 줄글 · 부모 팁 카드.
+#   원칙: 이 장소의 데이터(placeType·costTag·fee·hours·tel·parking·편의시설)에 적힌 사실만 쓴다.
+#   데이터가 없는 줄·카드는 만들지 않는다(주차 편하다·접근성 좋다·버스 번호 같은 말은 쓰지 않는다).
+#   한 줄 세로 배치(가로 2단 없음) → detail-sheet.js 하단 팝업(iframe)에서도 가로 스크롤이 생기지 않는다.
+QUICK_STYLE = (
+    "<style>"
+    ".pq{margin:0 0 16px}"
+    ".pq *{box-sizing:border-box;overflow-wrap:anywhere}"
+    ".pq-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}"
+    ".pq-btn{flex:1 1 120px;text-align:center;text-decoration:none;font-size:14px;font-weight:800;color:#1a73e8;background:#eef2ff;border-radius:12px;padding:11px 8px}"
+    ".pq-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin:0 0 12px}"
+    ".pq-h{font-size:15px;font-weight:800;color:#111;margin:0 0 8px}"
+    ".pq-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px;line-height:1.55}"
+    ".pq-row:last-child{border-bottom:none}"
+    ".pq-k{flex:0 0 64px;font-weight:800;color:#1a73e8}"
+    ".pq-v{flex:1 1 auto;min-width:0;color:#334155}"
+    ".pq-v a{color:#1a73e8;font-weight:700;text-decoration:none}"
+    ".detail-overview,.detail-value,.pt-hello{overflow-wrap:anywhere}"
+    ".pq-lead{font-size:14px;line-height:1.75;color:#475569;margin:0 0 6px;word-break:keep-all}"
+    ".pq-prose{font-size:14.5px;line-height:1.8;color:#334155;margin:0;word-break:keep-all}"
+    ".pq-tip{border-radius:14px;padding:14px 16px;margin:0 0 10px;font-size:14px;line-height:1.65;word-break:keep-all}"
+    ".pq-tip b{display:block;font-size:14px;margin-bottom:3px}"
+    ".pq-tip.t1{background:#eff6ff;color:#1e3a8a}.pq-tip.t2{background:#fdf2f8;color:#831843}.pq-tip.t3{background:#f0fdf4;color:#14532d}"
+    "</style>"
+)
+
+
+def _am_only(p, keys, cid):
+    """편의시설 중 keys 만 골라 amenity_summary 문장을 만든다(없으면 빈 문자열)."""
+    q = {}
+    for k in keys:
+        if p.get(k):
+            q[k] = p.get(k)
+            q[k + "Note"] = p.get(k + "Note")
+    return amenity_summary(q, cid) if q else ""
+
+
+def _am_where(p, keys):
+    """'어디에 있는지' 짧은 안내(데이터 글에 적힌 것만). 정해진 말투 표시 글이거나 길면 쓰지 않는다."""
+    out = []
+    for k in keys:
+        n = str(p.get(k + "Note") or "").strip()
+        if p.get(k) and n and not _amen_kind(n, False) and len(n) <= 30 and "," not in n and "행사" not in n:
+            out.append(n)
+    return " ".join("위치 안내: " + x + "." for x in out)
+
+
+def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
+    esc = html_escape
+    # ---- 핵심 요약표 ----
+    rows = []
+    h = re.sub(r"\s+", " ", str(hours or "")).strip()
+    if h:
+        short = h if len(h) <= 70 else (_ka._cut(h, 70) if _ka else h[:70] + "…")
+        more = ' <a href="#pt-s2">전체 보기</a>' if short != h else ""
+        rows.append(("⏰ 운영", esc(short) + more))
+    ct = str(p.get("costTag") or "").strip()
+    fe = re.sub(r"\s+", " ", str(fee or "")).strip()
+    if ct == "완전무료":
+        rows.append(("💰 요금", "무료 (요금 안내 기준)"))
+    elif fe:
+        short = fe if len(fe) <= 60 else (_ka._cut(fe, 60) if _ka else fe[:60] + "…")
+        more = ' <a href="#pt-s2">전체 보기</a>' if short != fe else ""
+        rows.append(("💰 요금", esc(short) + more))
+    pk = str(p.get("parking") or "").strip()
+    if pk in ("free", "paid"):
+        pkn = str(p.get("parkingNote") or "").strip()
+        triv = (not pkn) or (_ka is not None and _ka._TRIVIAL_PK.match(pkn))
+        txt = ("무료" if pk == "free" else "유료") + ("" if triv else " · " + (_ka._cut(pkn, 50) if _ka else pkn[:50]))
+        rows.append(("🅿️ 주차", esc(txt)))
+    if addr:
+        rows.append(("📍 위치", esc(addr)))
+    if tel:
+        rows.append(("📞 문의", f'<a href="tel:{esc(tel)}">{esc(tel)}</a>'))
+    table = ""
+    if rows:
+        table = ('  <div class="pq-card"><h2 class="pq-h">⚡ 핵심 정보 한눈에</h2>\n'
+                 + "".join(f'    <div class="pq-row"><div class="pq-k">{k}</div><div class="pq-v">{v}</div></div>\n' for k, v in rows)
+                 + '  </div>\n')
+    btns = ""
+    b = []
+    if tel:
+        b.append(f'<a class="pq-btn" href="tel:{esc(tel)}">📞 전화하기</a>')
+    b.append(f'<a class="pq-btn" href="{esc(map_url)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>')
+    btns = '  <div class="pq-btns">' + "".join(b) + '</div>\n'
+
+    # ---- 부모 팁 카드(데이터가 있는 것만) ----
+    tips = []
+    _rent = []
+    for _k, _nm in (("stroller", "유모차"), ("wheelchair", "휠체어")):
+        if not p.get(_k):
+            continue
+        _kind = _amen_kind(p.get(_k + "Note"), True)
+        if _kind == "norental":
+            _rent.append(f"{_nm} 대여는 없어요.")
+        elif _kind == "event":
+            _rent.append(f"{_nm} 대여는 행사 기간에만 있어요.")
+        elif _kind == "free":
+            _rent.append(f"{_nm}{_josa(_nm, '은', '는')} 무료로 빌릴 수 있어요.")
+        else:
+            _rent.append(f"{_nm} 대여가 확인됐어요.")
+    if _rent and p.get("stroller"):
+        _w = _am_where(p, ("stroller",))
+        tips.append(("t1", "🛒 유모차·휠체어 대여" if p.get("wheelchair") else "🛒 유모차 대여", " ".join(_rent) + (" " + _w if _w else "")))
+    n_txt = _am_only(p, ("nursingRoom", "diaperTable", "highChair"), cid)
+    if n_txt:
+        w = _am_where(p, ("nursingRoom", "diaperTable"))
+        tips.append(("t2", "🍼 아이 동반 시설", n_txt + (" " + w if w else "")))
+    pk_txt = ""
+    if _ka is not None:
+        pk_txt = next((t for k, t in _ka.avoid_items(p) if k == "parking"), "")
+    elif pk in ("free", "paid"):
+        pk_txt = "주차는 무료예요." if pk == "free" else "주차는 유료예요."
+    if pk_txt:
+        tips.append(("t3", "🅿️ 주차장 이용", pk_txt))
+    tip_html = ""
+    if tips:
+        tip_html = ('  <h2 class="pq-h" style="margin:4px 0 8px">👶 부모님 시선 팁</h2>\n'
+                    + "".join(f'  <div class="pq-tip {c}"><b>{t}</b>{esc(x)}</div>\n' for c, t, x in tips))
+
+    # ---- "이번 주말에 여기 어떠세요?" 줄글(3~5문장, 데이터에서만) ----
+    pt = str(p.get("placeType") or "").strip()
+    _pick = _ka._pick if _ka else (lambda v, c, s: v[0])
+    ko = {"실내": "실내에서 보낼 곳을", "실외": "야외에서 보낼 곳을", "실내외": "나들이 갈 곳을"}.get(pt, "나들이 갈 곳을")
+    topic = esc(title) + _josa(title, "은", "는")
+    sents = [_pick((f"아이랑 {ko} 찾고 있다면 {topic} 어떨까요?",
+                    f"이번 주말 아이랑 {ko} 고민 중이라면 {topic} 어떠세요?",
+                    f"주말에 아이랑 {ko} 찾는다면 {topic} 후보에 올려 보세요."), cid, "q1")]
+    if ct == "완전무료":
+        sents.append("요금 안내 기준으로 입장료가 무료라 부담 없이 다녀올 수 있어요.")
+    elif ct.startswith("유료"):
+        sents.append("입장료가 드는 곳이라 요금은 아래 표에서 먼저 확인해 두세요.")
+    cd = _ka.closed_days(str(hours or "")) if _ka else []
+    if cd:
+        sents.append(f"{_ka.day_label(cd)}은 쉬는 날로 안내돼 있으니 그날은 피해서 가세요.")
+    elif pt == "실내":
+        sents.append("실내라서 비나 미세먼지가 있는 날에도 계획을 바꾸지 않아도 돼요.")
+    elif pt == "실내외":
+        sents.append("실내와 야외를 오가는 곳이라 날씨에 맞는 옷차림을 챙겨 가면 좋아요.")
+    elif pt == "실외":
+        sents.append("야외라서 날씨가 좋은 날에 맞춰 가는 편이 좋아요.")
+    if tips:
+        sents.append("아이 동반에 필요한 시설과 주차 안내는 아래 '부모님 시선 팁'에 정리했어요.")
+    sents.append("운영시간과 휴관일은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요.")
+    prose = ('  <div class="pq-card"><h2 class="pq-h">🌤️ 이번 주말에 여기 어떠세요?</h2>\n'
+             f'    <p class="pq-prose">{" ".join(sents[:5])}</p>\n  </div>\n')
+
+    return QUICK_STYLE + '\n<div class="pq">\n' + btns + prose + table + tip_html + '</div>\n'
+
+
+def add_leads(html_out, p, title, addr, tel, homepage, hours):
+    """[ADD] 2026-12-01: 목차 아래 기본 칸(기본 정보·요금·운영시간·알아둘 점·위치) 머리에 줄글 한두 문장을 붙인다. 데이터에 있는 사실만 쓴다."""
+    esc = html_escape
+    topic = esc(title) + _josa(title, "은", "는")
+    ct = str(p.get("costTag") or "").strip()
+    pt = str(p.get("placeType") or "").strip()
+    cd = _ka.closed_days(str(hours or "")) if _ka else []
+
+    l1 = []
+    if addr:
+        l1.append(f"{topic} {esc(addr)}에 있어요.")
+    if tel and homepage:
+        l1.append("문의는 전화나 홈페이지로 할 수 있어요.")
+    elif tel:
+        l1.append("문의는 전화로 할 수 있어요.")
+    elif homepage:
+        l1.append("자세한 안내는 홈페이지에서 볼 수 있어요.")
+    l2 = []
+    if ct == "완전무료":
+        l2.append("요금 안내 기준으로 입장료는 무료예요.")
+    elif ct.startswith("유료"):
+        l2.append("입장료가 드는 곳이라 요금을 먼저 확인하고 가면 편해요.")
+    if cd:
+        l2.append(f"{_ka.day_label(cd)}은 쉬는 날로 안내돼 있어요.")
+    if hours:
+        l2.append("운영시간은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요.")
+    l3 = ["아이랑 가기 전에 알아두면 좋은 내용을 소개와 호호플레이가 정리한 순서로 모았어요."]
+    if pt == "실내":
+        l3.insert(0, "비 오는 날에도 갈 수 있을까요? 이곳은 실내 장소예요.")
+    elif pt == "실외":
+        l3.insert(0, "날씨가 걱정되나요? 이곳은 야외 장소라 당일 날씨를 보고 가는 게 좋아요.")
+    elif pt == "실내외":
+        l3.insert(0, "날씨가 걱정되나요? 이곳은 실내와 야외를 오가는 곳이에요.")
+    l5 = ["찾아가는 길은 아래 버튼으로 지도 앱에서 바로 열어 보세요."]
+    for key, lines in (("1. 기본 정보", l1), ("2. 요금·운영시간", l2), ("3. 아이랑 갈 때 알아둘 점", l3), ("5. 위치", l5)):
+        if not lines:
+            continue
+        h = '<h2 class="pt-h2">%s</h2>' % key
+        if h in html_out:
+            html_out = html_out.replace(h, h + '\n    <p class="pq-lead">' + " ".join(lines) + '</p>', 1)
+    return html_out
+
+
 def finalize_sections(html_out):
     """섹션 번호를 위에서부터 다시 매기고, 목차(<ol>)를 이 페이지에 실제 있는 칸으로 다시 만든다."""
     cnt = [0]
@@ -855,7 +1048,7 @@ def main():
             .replace("{{MAP_LINK}}", map_link)
             .replace("{{DESC}}", html_escape(desc))
             .replace("{{CANONICAL_URL}}", canonical_url)
-            .replace("{{IMAGE_HTML}}", image_html)
+            .replace("{{IMAGE_HTML}}", image_html + build_quick(p, title, addr, tel, hours, fee, map_url, cid))
             .replace("{{SOURCE_NOTE}}", source_note)
             .replace("{{BACK_URL}}", html_escape(back_url))
             .replace("{{BADGE}}", badge)
@@ -863,6 +1056,8 @@ def main():
             .replace("{{GREETING}}", greeting)
             .replace("{{CONTENTID}}", html_escape(cid))
         )
+
+        html_out = add_leads(html_out, p, title, addr, tel, homepage, hours)
 
         # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
         #   템플릿 형태가 달라져 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 그린다).
