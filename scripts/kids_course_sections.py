@@ -26,6 +26,7 @@ import html as htmllib
 import json
 import os
 import re
+import zlib
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -193,6 +194,50 @@ def build_mid(area, places):
     return f"<!--kx:v1-->{out}<!--/kx:v1-->", toc
 
 
+def build_lead(area, places, has_avoid):
+    """'이번 주말에 이 코스 어떠세요?' 줄글 + 눈여겨볼 3곳. 장소 데이터(유형·요금·휴관 요일)에 있는 사실만 쓴다."""
+    n = len(places)
+    free = [p for p in places if g._is_free(p)]
+    outdoor = [p for p in places if p.get("placeType") in ("실외", "실내외")]
+    by_day = {}
+    for p in places:
+        for d in av.closed_days(p.get("hours")) if av else []:
+            by_day.setdefault(d, []).append(p)
+    v = zlib.crc32(area.encode("utf-8")) % 3
+    s1 = (f"이번 주말, {area}에서 아이랑 어디부터 갈지 고민이세요?",
+          f"주말에 {area}에서 아이랑 나들이를 계획 중이세요?",
+          f"{area}에서 아이랑 하루를 보낼 곳을 찾고 계신가요?")[v]
+    sents = [f"{s1} 이 코스는 {n}곳을 묶었어요."]
+    if free:
+        sents.append(f"요금 안내 기준으로 입장료가 없는 곳이 {len(free)}곳이라 비용 부담을 줄일 수 있어요.")
+    if outdoor:
+        sents.append(f"야외·실내+야외 장소가 {len(outdoor)}곳 섞여 있어서 날씨를 보고 순서를 정하는 게 좋아요.")
+    else:
+        sents.append("모두 실내 장소라 비 오는 날에도 계획을 바꾸지 않아도 돼요.")
+    if by_day:
+        d, lst = sorted(by_day.items(), key=lambda kv: (-len(kv[1]), "월화수목금토일".index(kv[0])))[0]
+        sents.append(f"{d}요일에 쉬는 곳이 {len(lst)}곳이니 그날은 피해서 가세요.")
+    if has_avoid:
+        sents.append(f'헛걸음하기 쉬운 경우는 아래 <a href="#kc-avoid" style="{A}">이 코스, 이런 때는 맞지 않아요</a>에서 먼저 짚어 드려요.')
+    html = (f'<h2 style="{H2}">🌤️ 이번 주말에 {esc(area)} 코스 어떠세요?</h2>'
+            f'<p style="margin:0 0 10px;font-size:14px;color:#334155;line-height:1.8;word-break:keep-all">{" ".join(sents[:5])}</p>')
+    # 눈여겨볼 3곳 — 한 줄씩(유형·요금·쉬는 요일만)
+    rows = []
+    for p in places[:3]:
+        bits = [x for x in (p.get("placeType") or "").split()]
+        if g._is_free(p):
+            bits.append("입장료 없음")
+        cd = av.closed_days(p.get("hours")) if av else []
+        if cd:
+            bits.append(av.day_label(cd) + " 휴관 안내")
+        tail = (" — " + " · ".join(esc(b) for b in bits)) if bits else ""
+        rows.append(f'<li style="{LI}">{names([p], 1)}{tail}</li>')
+    if rows:
+        html += (f'<p style="margin:0 0 4px;font-size:13px;font-weight:800;color:#1e293b">먼저 눈여겨볼 곳</p>'
+                 f'<ul style="{UL}">' + "".join(rows) + "</ul>")
+    return one_line(html)
+
+
 def other_courses(slug_prefix, self_name):
     res = []
     for f in sorted(glob.glob(os.path.join(COURSE_DIR, slug_prefix + "-*.html"))):
@@ -319,10 +364,8 @@ def apply(page, fname, by_id):
         toc = (f'<!--kt:v1--><style>html{{scroll-behavior:smooth}}[id^="kc-"]{{scroll-margin-top:72px}}</style>'
                f'<details open style="{BOX}"><summary style="cursor:pointer;font-weight:900;color:#1e293b;font-size:15px">📑 목차</summary>'
                f'<ol style="margin:10px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.8">{li}</ol></details>')
-        if 'id="kc-avoid"' in out and places:   # 질문형 도입 — 코스 소개 바로 아래
-            toc += (f'<p style="margin:0 0 14px;font-size:14px;color:#334155;line-height:1.8"><b>{esc(area)}에서 아이랑 어디부터 가야 할지 고민이세요?</b> '
-                    f'이 코스는 {len(places)}곳을 묶었어요. 비 오는 날·쉬는 요일·예약처럼 헛걸음하기 쉬운 경우는 '
-                    f'아래 <a href="#kc-avoid" style="{A}">이 코스, 이런 때는 맞지 않아요</a>에서 먼저 짚어 드려요.</p>')
+        if places:   # 질문형 도입 + 줄글 — 코스 소개 바로 아래 (장소 데이터에서만 만든다)
+            toc += build_lead(area, places, 'id="kc-avoid"' in out)
         toc += '<!--/kt:v1-->'
         c = out.find(CONTENT_OPEN) + len(CONTENT_OPEN)
         p_end = out.find("</p>", c)
