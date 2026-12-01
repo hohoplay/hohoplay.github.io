@@ -28,7 +28,7 @@
   var prevOverflow = '';
   var closeTimer = null;
   var curPath = '';
-  var root, panel, body, frame, loading, closeBtn, grab, backdrop, planBtn;
+  var root, panel, body, frame, loading, closeBtn, grab, backdrop, planBtn, fullLink;
   var KIDS_RE = /^\/festival\/detail\/(kids-\d+)\.html$/;
 
   var CSS = '' +
@@ -46,16 +46,21 @@
     '#hpSheetRoot .hp-body{position:relative;flex:1 1 auto;min-height:0;background:#f8fafc;}' +
     '#hpSheetRoot .hp-frame{display:block;width:100%;height:100%;border:0;background:#f8fafc;}' +
     '#hpSheetRoot .hp-loading{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:14px;font-weight:700;color:#64748b;pointer-events:none;}' +
-    '#hpSheetRoot .hp-close{position:absolute;right:16px;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;width:52px;height:52px;border-radius:50%;' +
+    '#hpSheetRoot .hp-close{position:absolute;right:16px;bottom:16px;z-index:5;width:52px;height:52px;border-radius:50%;' +
       'border:0;background:#111827;color:#fff;font-size:24px;font-weight:700;line-height:52px;text-align:center;padding:0;cursor:pointer;' +
       'box-shadow:0 6px 18px rgba(15,23,42,.45);-webkit-tap-highlight-color:transparent;}' +
     '#hpSheetRoot .hp-close:hover{background:#1f2937;}' +
     '#hpSheetRoot .hp-close:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}' +
-    '#hpSheetRoot .hp-plan{position:absolute;left:16px;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;height:52px;padding:0 18px;border-radius:99px;display:none;align-items:center;' +
+    '#hpSheetRoot .hp-plan{position:absolute;left:16px;bottom:16px;z-index:5;height:52px;padding:0 18px;border-radius:99px;display:none;align-items:center;' +
       'border:0;background:#4f46e5;color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.45);-webkit-tap-highlight-color:transparent;}' +
     '#hpSheetRoot .hp-plan.hp-show{display:inline-flex;}' +
     '#hpSheetRoot .hp-plan:hover{background:#4338ca;}' +
     '#hpSheetRoot .hp-plan:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}' +
+    // [ADD] 2026-12-01: 팝업 맨 아래 고정 줄 — "상세 페이지로 크게 보기"(일반 <a href> 링크라 새 탭·우클릭도 된다).
+    '#hpSheetRoot .hp-foot{flex:0 0 auto;background:#fff;border-top:1px solid #e2e8f0;padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));}' +
+    '#hpSheetRoot .hp-full{display:block;box-sizing:border-box;width:100%;text-align:center;padding:12px 10px;border-radius:12px;background:#eef2ff;color:#1a73e8;font-size:14px;font-weight:800;line-height:1.3;text-decoration:none;-webkit-tap-highlight-color:transparent;}' +
+    '#hpSheetRoot .hp-full:hover{background:#e0e7ff;}' +
+    '#hpSheetRoot .hp-full:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}' +
     '@media (prefers-reduced-motion:reduce){#hpSheetRoot .hp-panel,#hpSheetRoot .hp-bd{transition:none;}}';
 
   // iframe 안에 넣는 보정: 맨 위 줄(← 지도로 돌아가기 / 홈)과 푸터를 숨기고, 아래쪽에 ✕ 버튼이 안 가리도록 여백을 둔다.
@@ -103,9 +108,10 @@
         '<div class="hp-grab"></div>' +
         '<div class="hp-body">' +
           '<div class="hp-loading">불러오는 중…</div>' +
+          '<button type="button" class="hp-plan" aria-label="이 장소로 일정표 만들기">🗓️ 이 장소로 일정표</button>' +
+          '<button type="button" class="hp-close" aria-label="닫기">✕</button>' +
         '</div>' +
-        '<button type="button" class="hp-plan" aria-label="이 장소로 일정표 만들기">🗓️ 이 장소로 일정표</button>' +
-        '<button type="button" class="hp-close" aria-label="닫기">✕</button>' +
+        '<div class="hp-foot"><a class="hp-full" data-nosheet href="#">📄 상세 페이지로 크게 보기</a></div>' +
       '</div>';
     document.body.appendChild(root);
 
@@ -116,6 +122,7 @@
     loading = root.querySelector('.hp-loading');
     closeBtn = root.querySelector('.hp-close');
     planBtn = root.querySelector('.hp-plan');
+    fullLink = root.querySelector('.hp-full');
 
     closeBtn.addEventListener('click', function () { close(); });
     // [ADD] 2026-11-22: 아이랑 장소 상세 팝업에서 바로 일정표 열기(festival/plan-modal.js 를 처음 누를 때만 불러온다).
@@ -234,6 +241,7 @@
       closeBtn.focus({ preventScroll: true });
     }
     curPath = path;
+    if (fullLink) fullLink.setAttribute('href', path);
     if (planBtn) planBtn.classList.toggle('hp-show', KIDS_RE.test(path));
     setFrame(null);
     load(path);
