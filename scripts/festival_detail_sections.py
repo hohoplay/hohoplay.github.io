@@ -8,6 +8,7 @@
   2) 🧸 이곳에서 둘러볼 곳       → 근처 아이랑 나들이 장소를 정적 HTML 로 고정(요금·운영시간 줄 포함)
                                     (festival/nearby-pick.js 가 열 때 채우던 칸을 대신한다. 같은 계산식을 쓴다)
   3) ❓ 자주 묻는 질문            → 이 페이지에 이미 있는 값(기간·요금·프로그램·주최·문의·아이랑 포인트)만 질문 형태로 묶는다
+  3-1) 🌤️ 이번 주말에 여기 어떠세요? 줄글 + ⚡ 핵심 정보 한눈에 + 전화·지도 버튼 → 사진 아래, 목차 위(진행 중·예정 행사만. 끝난 행사는 넣지 않고, 이미 있으면 걷어낸다)
   4) 번호·목차 다시 정리          → 그 페이지에 실제 있는 칸만 목차에 나오고 번호가 순서대로 다시 매겨진다
 
 원칙: 이 페이지에 이미 적힌 사실만 쓴다. 값이 없으면 그 질문(칸)은 만들지 않는다. 지어낸 문장 없음.
@@ -176,6 +177,141 @@ def finalize(page):
     return page
 
 
+# ----------------------------------------------------------------------------- 첫 화면 줄글 + 요약표 (진행 중·예정 행사)
+FL_RE = re.compile(r"[ \t]*<!--fl:v1-->.*?<!--/fl:v1-->\n?", re.S)
+PERIOD_RE = re.compile(r"📅\s*(\d{4})\.(\d{2})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})\.(\d{2})")
+TOC_OPEN_RE = re.compile(r'[ \t]*<details class="detail-card pt-toc"')
+MAP_HREF_RE = re.compile(r'<a href="(https://map\.kakao\.com/link/map/[^"]+)"')
+FL_STYLE = (
+    "<style>"
+    ".fl{margin:0 0 16px}.fl *{box-sizing:border-box;overflow-wrap:anywhere}"
+    ".fl-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}"
+    ".fl-btn{flex:1 1 120px;text-align:center;text-decoration:none;font-size:14px;font-weight:800;color:#1a73e8;background:#eef2ff;border-radius:12px;padding:11px 8px}"
+    ".fl-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin:0 0 12px}"
+    ".fl-h{font-size:15px;font-weight:800;color:#111;margin:0 0 8px}"
+    ".fl-p{font-size:14.5px;line-height:1.8;color:#334155;margin:0;word-break:keep-all}"
+    ".fl-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px;line-height:1.55}"
+    ".fl-row:last-child{border-bottom:none}.fl-k{flex:0 0 64px;font-weight:800;color:#1a73e8}"
+    ".fl-v{flex:1 1 auto;min-width:0;color:#334155}.fl-v a{color:#1a73e8;font-weight:700;text-decoration:none}"
+    "</style>"
+)
+
+
+def _today_kst():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d")
+
+
+def _md(y, m, d):
+    return "%d월 %d일" % (int(m), int(d))
+
+
+def lead_html(page, title, today):
+    """진행 중·예정 행사 첫 화면 블록. 이 페이지에 적힌 값(기간·운영시간·요금·장소·문의·프로그램 이름)만 쓴다."""
+    mp = PERIOD_RE.search(page)
+    if not mp:
+        return ""
+    y1, m1, d1, y2, m2, d2 = mp.groups()
+    start, end = y1 + m1 + d1, y2 + m2 + d2
+    if end < today:                       # 끝난 행사는 넣지 않는다
+        return ""
+    g = _load_gen()
+    rows = _rows(page)
+    josa = g._josa
+    from datetime import date
+    span = (date(int(y2), int(m2), int(d2)) - date(int(y1), int(m1), int(d1))).days
+
+    place = rows.get("장소", "")
+    addr_head = " ".join(re.split(r"\s+", place.split("·")[0].strip())[:2]) if not _no_info(place) else ""
+    hours = rows.get("운영시간", "")
+    fee = rows.get("이용요금", "")
+    tel = rows.get("대표번호", "")
+
+    # ---- 줄글 ----
+    if start == end:
+        when = f"{_md(y1, m1, d1)} 하루 열려요."
+    elif span >= 150:
+        when = f"{_md(y1, m1, d1)}부터 {_md(y2, m2, d2)}까지 길게 이어지는 행사예요."
+    else:
+        when = f"{_md(y1, m1, d1)}부터 {_md(y2, m2, d2)}까지 열려요."
+    topic = _esc(title) + josa(title, "은", "는")
+    v = sum(ord(c) for c in title) % 3
+    where = _esc(addr_head)
+    if where:
+        s1 = (f"이번 주말, 아이랑 {where}에서 즐길 행사를 찾고 계신가요?",
+              f"{where} 쪽으로 아이랑 나들이를 계획 중이세요?",
+              f"주말에 아이랑 {where} 근처 행사를 찾고 있다면 어떠세요?")[v]
+    else:
+        s1 = ("이번 주말, 아이랑 갈 행사를 찾고 계신가요?", "주말에 아이랑 볼 만한 행사를 찾고 계세요?", "아이랑 나들이 갈 행사를 고민 중이세요?")[v]
+    sents = [f"{s1} {topic} {when}"]
+    f_txt = fee.strip()
+    if not _no_info(f_txt):
+        if "무료" in f_txt and len(f_txt) <= 20:
+            sents.append("이용요금은 무료로 안내돼 있어요.")
+        elif "상이" in f_txt and len(f_txt) <= 20:
+            sents.append("요금은 프로그램마다 달라서 보고 싶은 프로그램의 요금을 따로 확인해야 해요.")
+    h_txt = hours.strip()
+    if not _no_info(h_txt) and len(h_txt) <= 40 and "상이" not in h_txt:
+        sents.append(f"운영시간 안내: {_esc(h_txt)}" + ("" if h_txt[-1] in ".!?" else "."))
+    mprog = re.search(r'<div class="detail-card" id="pt-s\d+"><h2 class="pt-h2">\d+\.\s*프로그램</h2><div class="detail-overview">(.*?)</div></div>', page, re.S)
+    heads = []
+    if mprog:
+        for line in _html.unescape(mprog.group(1)).splitlines():
+            mm = re.match(r"^\s*\d+\.\s*(.{2,40}?)\s*$", line)
+            if mm and mm.group(1) not in heads:
+                heads.append(mm.group(1))
+    if len(heads) >= 2:
+        sents.append("소개된 프로그램은 " + ", ".join(_esc(x) for x in heads[:3]) + (" 등이에요." if len(heads) > 3 else josa(heads[:3][-1], "이에요.", "예요.")))
+    sents.append("일정과 요금은 바뀔 수 있으니 출발 전에 공식 안내를 한 번 더 확인해 주세요.")
+    prose = ('  <div class="fl-card"><h2 class="fl-h">🌤️ 이번 주말에 여기 어떠세요?</h2>\n'
+             '    <p class="fl-p">' + " ".join(sents[:5]) + '</p>\n  </div>\n')
+
+    # ---- 요약표(값이 있는 줄만) ----
+    tr = [("📅 기간", _esc(mp.group(0).replace("📅", "").strip()))]
+    if not _no_info(h_txt):
+        short = h_txt if len(h_txt) <= 70 else h_txt[:70].rstrip() + "…"
+        tr.append(("⏰ 운영", _esc(short)))
+    if not _no_info(f_txt):
+        short = f_txt if len(f_txt) <= 60 else f_txt[:60].rstrip() + "…"
+        tr.append(("💰 요금", _esc(short)))
+    if not _no_info(place):
+        tr.append(("📍 장소", _esc(place if len(place) <= 80 else place[:80].rstrip() + "…")))
+    if not _no_info(tel):
+        tr.append(("📞 문의", '<a href="tel:%s">%s</a>' % (_esc(re.sub(r"[^0-9+\-]", "", tel)), _esc(tel))))
+    table = ('  <div class="fl-card"><h2 class="fl-h">⚡ 핵심 정보 한눈에</h2>\n'
+             + "".join('    <div class="fl-row"><div class="fl-k">%s</div><div class="fl-v">%s</div></div>\n' % (k, v) for k, v in tr)
+             + '  </div>\n') if len(tr) >= 2 else ""
+
+    # ---- 버튼 ----
+    b = []
+    if not _no_info(tel):
+        b.append('<a class="fl-btn" href="tel:%s">📞 전화하기</a>' % _esc(re.sub(r"[^0-9+\-]", "", tel)))
+    mm = MAP_HREF_RE.search(page)
+    if mm:
+        b.append('<a class="fl-btn" href="%s" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>' % mm.group(1))
+    btns = ('  <div class="fl-btns">' + "".join(b) + '</div>\n') if b else ""
+
+    # 끝난 뒤에는 스크립트가 이 블록을 숨긴다(페이지를 다시 만들지 않아도 된다)
+    js = ('<script>(function(){try{var e=document.getElementById("flLead");if(!e)return;var n=new Date(Date.now()+9*3600*1000);'
+          'var t=n.getUTCFullYear()*10000+(n.getUTCMonth()+1)*100+n.getUTCDate();if(t>parseInt(e.getAttribute("data-end"),10))e.style.display="none";}catch(x){}})();</script>')
+    return ('  <!--fl:v1-->' + FL_STYLE + '\n  <div class="fl" id="flLead" data-end="%s">\n' % end + btns + prose + table + '  </div>\n  ' + js + '<!--/fl:v1-->\n')
+
+
+def apply_lead(page, today=None):
+    """(새 HTML, 바뀌었는지). 진행 중·예정 행사에만 블록을 넣고(이미 있으면 새로 만든 것으로 교체), 끝난 행사는 걷어낸다."""
+    today = today or _today_kst()
+    m_title = H1_RE.search(page)
+    title = _text(m_title.group(1)) if m_title else ""
+    block = lead_html(page, title, today) if title else ""
+    base = FL_RE.sub("", page, count=1)
+    if block:
+        mt = TOC_OPEN_RE.search(base)
+        if not mt:
+            return page, False
+        base = base[:mt.start()] + block + base[mt.start():]
+    return base, base != page
+
+
 # ----------------------------------------------------------------------------- 한 페이지 처리
 def is_target(page):
     return "🎪 축제·행사" in page and 'class="detail-card pt-toc"' in page
@@ -227,13 +363,18 @@ def apply(page):
     # 4) 번호·목차 — 위에서 뭔가 바뀐 경우에만 다시 만든다(변경 없는 페이지는 그대로 둔다)
     if changed:
         new = finalize(new)
+
+    # 5) 첫 화면 줄글 + 요약표 (진행 중·예정 행사만 — 끝난 행사는 걷어낸다)
+    new, lead_changed = apply_lead(new)
+    if lead_changed:
+        changed.append("lead")
     return new, changed
 
 
 def main():
     dry = "--dry-run" in sys.argv
     files = sorted(DETAIL_DIR.glob("[0-9]*.html"))
-    stat = {"target": 0, "changed": 0, "magazine": 0, "nearby": 0, "faq": 0}
+    stat = {"target": 0, "changed": 0, "magazine": 0, "nearby": 0, "faq": 0, "lead": 0}
     for f in files:
         page = f.read_text(encoding="utf-8")
         if not is_target(page):
@@ -246,7 +387,7 @@ def main():
                 stat[c] += 1
             if not dry:
                 f.write_text(new, encoding="utf-8")
-    print("축제 상세페이지 대상 %(target)d개 / 바뀐 페이지 %(changed)d개 (매거진 %(magazine)d · 둘러볼 곳 %(nearby)d · FAQ %(faq)d)" % stat
+    print("축제 상세페이지 대상 %(target)d개 / 바뀐 페이지 %(changed)d개 (매거진 %(magazine)d · 둘러볼 곳 %(nearby)d · FAQ %(faq)d · 첫 화면 %(lead)d)" % stat
           + (" [dry-run]" if dry else ""))
 
 
