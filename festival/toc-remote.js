@@ -30,8 +30,15 @@
   //   이동은 "검색(구글·네이버·다음·빙)을 눌러 들어온 + 터치 화면(폰·태블릿) + 자동 조작 도구(webdriver)가 아닌" 방문자에게만 한다.
   //   → 로봇(출처 없음)·PC·자동 점검 도구는 장소 이름·소개·운영시간·요금·주소가 있는 상세페이지를 그대로 본다.
   var SHEET_FROM_SEARCH = true;
+  // [CHANGE] 2026-12-01: PC(마우스 화면)에서 검색을 눌러 들어온 방문자도 지도 + 팝업으로 보낸다. 되돌리려면 아래 SHEET_ON_PC 를 false 로 바꾼다.
+  //   (false 로 두면 11/29 기준 — 터치 화면(폰·태블릿, 폭 820px 이하)만 이동하고 PC는 상세페이지가 그대로 열린다.)
+  //   자동 조작 도구(webdriver)와 검색 로봇(출처 없음)은 어느 쪽이든 이동하지 않는다.
+  var SHEET_ON_PC = true;
   var realTouch = false;
-  try { realTouch = !navigator.webdriver && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 820px)').matches; } catch (e) { realTouch = false; }
+  try {
+    if (SHEET_ON_PC) realTouch = !navigator.webdriver;
+    else realTouch = !navigator.webdriver && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 820px)').matches;
+  } catch (e) { realTouch = false; }
   try {
     if (SHEET_FROM_SEARCH && realTouch && !embedded && /^\/festival\/detail\/[^\/?#]+\.html$/.test(location.pathname) &&
         location.search.indexOf('nosheet') < 0 && document.referrer) {
