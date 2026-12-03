@@ -5141,6 +5141,14 @@ ${info.usage}`;
             const tabEl = document.getElementById('tab-'+type);
             if(tabEl) tabEl.classList.add('active-ftab');
             const c=document.getElementById('fortune-content');
+            // 화면 아래쪽 링크(타로 카드 리딩 보기 등)로 탭을 바꿀 때: 새 내용이 짧아져 푸터가 보이는 문제 → 탭 줄이 보이는 위쪽으로 이동
+            try{
+                var _fb=document.querySelector('.ftab');
+                if(_fb){
+                    var _top=_fb.getBoundingClientRect().top+window.pageYOffset-120;
+                    if(window.pageYOffset>_top+4) window.scrollTo(0,Math.max(0,_top));
+                }
+            }catch(_e){}
             c.innerHTML='<div style="text-align:center;padding:60px;color:#aaa">⏳ 불러오는 중...</div>';
 
             if(type==='today'){
