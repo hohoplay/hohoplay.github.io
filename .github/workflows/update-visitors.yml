@@ -1,0 +1,58 @@
+name: Update Visitors
+
+# 구글 애널리틱스(GA4)의 방문 수를 30분마다 읽어 'stats' 브랜치의 visitors.json 에 저장합니다.
+# 푸터(footer.html)가 이 파일을 읽어 "누적 방문"을 보여줍니다. (오늘 방문 값도 같이 저장되지만 지금은 화면에 표시하지 않습니다.)
+# - main 브랜치를 건드리지 않으므로 사이트 배포(deploy.yml)가 매번 돌지 않습니다.
+# - 필요한 시크릿: GA_PROPERTY_ID (GA4 속성 ID 숫자), GA_SERVICE_ACCOUNT_JSON (서비스 계정 키 JSON 전체)
+# - 처음 한 번은 Actions 탭에서 "Run workflow" 로 수동 실행해 보세요.
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-visitors
+  cancel-in-progress: false
+
+jobs:
+  visitors:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 라이브러리 설치
+        run: pip install google-auth requests
+
+      - name: 이전 값 가져오기 (없으면 건너뜀)
+        run: |
+          mkdir -p /tmp/vis
+          git fetch --depth=1 origin stats 2>/dev/null || true
+          git show origin/stats:visitors.json > /tmp/vis/prev.json 2>/dev/null || rm -f /tmp/vis/prev.json
+
+      - name: 방문 수 조회
+        env:
+          GA_PROPERTY_ID: ${{ secrets.GA_PROPERTY_ID }}
+          GA_SERVICE_ACCOUNT_JSON: ${{ secrets.GA_SERVICE_ACCOUNT_JSON }}
+        run: python3 scripts/fetch_visitors.py /tmp/vis/visitors.json /tmp/vis/prev.json
+
+      - name: stats 브랜치에 저장 (기록을 쌓지 않고 한 커밋으로 덮어씀)
+        run: |
+          mkdir -p /tmp/vis/pub
+          cp /tmp/vis/visitors.json /tmp/vis/pub/visitors.json
+          cd /tmp/vis/pub
+          git init -q -b stats
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add visitors.json
+          git commit -q -m "chore: 방문 수 갱신"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats
