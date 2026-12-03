@@ -1,0 +1,57 @@
+name: Noindex Tour Detail Pages
+
+# 관광공사 API로 자동 생성한 숫자 이름 상세 페이지(festival/detail/숫자.html) 중
+# 검색 제외(noindex) 표시가 빠진 옛 페이지에 표시를 넣는 1회성 작업입니다.
+# 여러 번 실행해도 결과는 같습니다. 수동 실행(workflow_dispatch)만 가능합니다.
+# '미리보기만 하기'를 켜면 파일을 고치지 않고 몇 개가 바뀔지 숫자만 보여줍니다.
+#
+# [실행 전 필수] 아래 파일을 먼저 저장소에 올려 주세요.
+#   scripts/noindex_tour_details.py
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '미리보기만 하기 (파일을 고치지 않음)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  noindex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 미리보기
+        if: ${{ inputs.dry_run }}
+        run: python3 scripts/noindex_tour_details.py --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: noindex 넣기
+        if: ${{ !inputs.dry_run }}
+        run: python3 scripts/noindex_tour_details.py
+
+      - name: 변경사항 커밋 및 푸시
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add festival/detail
+          if git diff --cached --quiet; then
+            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+          else
+            git commit -m "chore: 자동 생성 숫자 상세 페이지에 검색 제외(noindex) 표시 추가"
+            for i in 1 2 3; do
+              git pull --rebase && git push && break
+              sleep 5
+            done
+          fi
