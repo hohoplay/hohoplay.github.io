@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
-<title>댓글 관리</title>
+<title>관리자 — 댓글 관리 · 사이트 지도</title>
 <style>
   body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; background: #f8fafc; }
   h1 { font-size: 18px; }
@@ -31,9 +31,36 @@
   .stats-row-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
   .stats-bar-track { background: #f1f5f9; border-radius: 4px; height: 10px; overflow: hidden; }
   .stats-bar-fill { background: #4f46e5; height: 100%; }
+  /* [ADD] 2026-12-03: 관리 / 사이트 지도 탭 */
+  body.wide { max-width: 960px; }
+  .admin-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+  .admin-tab { background: none; border: none; border-bottom: 3px solid transparent; padding: 10px 14px; font-size: 14px; font-weight: 700; color: #64748b; cursor: pointer; margin-bottom: -1px; }
+  .admin-tab.on { color: #4f46e5; border-bottom-color: #4f46e5; }
+  .sm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .sm-chip { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #64748b; }
+  .sm-chip b { display: block; font-size: 18px; color: #1e293b; }
+  details.sm-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  details.sm-box > summary { cursor: pointer; font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  details.sm-box > summary::-webkit-details-marker { display: none; }
+  .sm-sub { font-weight: 400; font-size: 12px; color: #64748b; }
+  .sm-note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #92400e; margin: 8px 0; line-height: 1.6; }
+  .sm-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .sm-tag { background: #eef2ff; color: #4338ca; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-family: monospace; }
+  .sm-page { border-top: 1px solid #f1f5f9; padding: 8px 0; font-size: 13px; }
+  .sm-page a { color: #4f46e5; text-decoration: none; word-break: break-all; }
+  .sm-meta { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+  .sm-badge { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+  .sm-ok { background: #dcfce7; color: #166534; } .sm-no { background: #fee2e2; color: #991b1b; } .sm-gray { background: #f1f5f9; color: #475569; }
+  .sm-pnote { font-size: 12px; color: #92400e; margin-top: 3px; }
 </style>
 </head>
 <body>
+<div class="admin-tabs" role="tablist">
+  <button class="admin-tab on" id="tabBtn-manage" role="tab" onclick="showAdminTab('manage')">💬 댓글 관리</button>
+  <button class="admin-tab" id="tabBtn-sitemap" role="tab" onclick="showAdminTab('sitemap')">🗺️ 사이트 지도</button>
+</div>
+
+<div id="pane-manage">
 <h1>💬 댓글 관리</h1>
 <p style="font-size:13px;color:#64748b;margin-top:-8px">퀴즈·투표·게임·공략 등 사이트 전체 댓글을 한 곳에서 관리합니다. game_id를 비워두면 전체가 보입니다.</p>
 <input id="key" type="password" placeholder="관리자 키 입력">
@@ -72,6 +99,19 @@
     </div>
     <div id="choiceBody"></div>
   </div>
+</div>
+
+</div><!-- /pane-manage -->
+
+<div id="pane-sitemap" style="display:none">
+  <h1>🗺️ 사이트 지도</h1>
+  <p style="font-size:13px;color:#64748b;margin-top:-8px;line-height:1.6">저장소 파일을 자동으로 훑어 만든 지도입니다(Actions <b>Site Map</b>이 파일을 올릴 때·매일 새벽에 갱신). 설명 메모는 <code>data/site_notes.json</code>에서 고칩니다.</p>
+  <div id="smStatus" style="font-size:12px;color:#94a3b8;margin-bottom:6px"></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <input id="smSearch" type="text" placeholder="페이지 검색 (주소·제목 일부)" oninput="renderSiteMap()" style="margin-bottom:0">
+    <button class="toggle-btn" onclick="loadSiteMap(true)" style="white-space:nowrap">새로고침</button>
+  </div>
+  <div id="smBody">불러오는 중...</div>
 </div>
 
 <script>
@@ -562,6 +602,123 @@ async function loadChoiceStats() {
     el.innerHTML = '네트워크 오류: ' + escapeHtml(e.message);
   }
 }
+</script>
+<script>
+// [ADD] 2026-12-03: 관리 / 사이트 지도 탭. 지도는 data/site_map.json(자동 생성)과 data/site_notes.json(손으로 적는 메모)을 읽어 그린다.
+function showAdminTab(name) {
+  ['manage', 'sitemap'].forEach(function (n) {
+    document.getElementById('pane-' + n).style.display = (n === name) ? 'block' : 'none';
+    document.getElementById('tabBtn-' + n).classList.toggle('on', n === name);
+  });
+  document.body.classList.toggle('wide', name === 'sitemap');
+  try { history.replaceState(null, '', name === 'sitemap' ? '#sitemap' : location.pathname + location.search); } catch (e) {}
+  if (name === 'sitemap' && !smData && !smLoading) loadSiteMap(false);
+}
+
+let smData = null, smNotes = {}, smLoading = false;
+
+async function loadSiteMap(force) {
+  smLoading = true;
+  const body = document.getElementById('smBody');
+  body.textContent = '불러오는 중...';
+  const getJson = u => fetch(u + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [d, n] = await Promise.all([getJson('/data/site_map.json'), getJson('/data/site_notes.json')]);
+  smLoading = false;
+  smNotes = n || {};
+  if (!d) {
+    smData = null;
+    body.innerHTML = '<p class="sm-note">아직 사이트 지도 파일(data/site_map.json)이 없습니다. GitHub → Actions → <b>Site Map</b> → Run workflow 를 한 번 눌러 주세요.</p>';
+    return;
+  }
+  smData = d;
+  renderSiteMap();
+}
+
+function smFmtDate(s) { return s || '-'; }
+
+function renderSiteMap() {
+  const body = document.getElementById('smBody');
+  if (!smData) return;
+  const d = smData;
+  document.getElementById('smStatus').textContent = '마지막 갱신: ' + (d.generated || '-');
+  const q = (document.getElementById('smSearch').value || '').trim().toLowerCase();
+  const t = d.totals || {};
+  let h = '<div class="sm-chips">'
+    + [['페이지', t.pages], ['사이트맵 주소', t.sitemap_urls], ['검색 제외', t.noindex], ['자동화(Actions)', t.workflows], ['스크립트', t.scripts]]
+      .map(c => '<div class="sm-chip"><b>' + escapeHtml(c[1] == null ? '-' : c[1]) + '</b>' + c[0] + '</div>').join('')
+    + '</div>';
+
+  if (Array.isArray(smNotes.general) && smNotes.general.length && !q) {
+    h += '<div class="sm-note"><b>기억할 규칙</b><br>' + smNotes.general.map(x => '· ' + escapeHtml(x)).join('<br>') + '</div>';
+  }
+
+  // 점검할 곳
+  if (!q && d.issues && d.issues.length) {
+    h += '<details class="sm-box"><summary><span>🔎 점검해 볼 곳</span><span class="sm-sub">' + d.issues.reduce((a, k) => a + k.count, 0) + '건 · 종류 ' + d.issues.length + '개</span></summary>';
+    d.issues.forEach(function (k) {
+      h += '<div style="margin-top:10px"><div style="font-weight:700;font-size:13px">' + escapeHtml(k.kind) + ' <span class="sm-sub">' + k.count + '건</span></div>';
+      if (k.items && k.items.length) {
+        h += k.items.map(i => '<div class="sm-page"><a href="' + escapeAttr(i.url) + '" target="_blank" rel="noopener">' + escapeHtml(i.url) + '</a>'
+          + (i.detail ? '<div class="sm-meta">' + escapeHtml(i.detail) + '</div>' : '') + '</div>').join('');
+        if (k.count > k.items.length) h += '<div class="sm-meta">…외 ' + (k.count - k.items.length) + '건</div>';
+      } else {
+        h += '<div class="sm-meta">페이지가 많아 건수만 표시합니다.</div>';
+      }
+      h += '</div>';
+    });
+    h += '</details>';
+  }
+
+  // 그룹
+  (d.groups || []).forEach(function (g) {
+    const gn = (smNotes.groups || {})[g.id] || {};
+    let pages = g.pages || [];
+    if (q) {
+      pages = pages.filter(p => (p.url + ' ' + p.title).toLowerCase().indexOf(q) >= 0);
+      if (!pages.length) return;
+    }
+    h += '<details class="sm-box"' + (q ? ' open' : '') + '><summary><span>' + escapeHtml(g.label) + ' <span class="sm-sub">' + g.count + '개</span></span>'
+      + '<span class="sm-sub">사이트맵 ' + g.in_sitemap + '/' + g.count + ' · 검색 제외 ' + g.noindex + (g.orphans ? ' · 링크 없음 ' + g.orphans : '') + '</span></summary>';
+    if (gn.note) h += '<div class="sm-note">' + escapeHtml(gn.note) + '</div>';
+    if (gn.together && gn.together.length) {
+      h += '<div class="sm-sub">같이 볼 파일</div><div class="sm-tags">' + gn.together.map(x => '<span class="sm-tag">' + escapeHtml(x) + '</span>').join('') + '</div>';
+    }
+    if (g.scripts && g.scripts.length) {
+      h += '<div class="sm-sub">이 경로를 언급하는 스크립트(참고)</div><div class="sm-tags">' + g.scripts.map(x => '<span class="sm-tag">' + escapeHtml(x) + '</span>').join('') + '</div>';
+    }
+    if (g.bulk) h += '<div class="sm-meta">페이지가 ' + g.count + '개로 많아 앞의 ' + (g.pages || []).length + '개만 보여줍니다.</div>';
+    pages.forEach(function (p) {
+      const pn = (smNotes.pages || {})[p.url];
+      h += '<div class="sm-page"><a href="' + escapeAttr(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(p.url) + '</a>'
+        + '<div>' + escapeHtml(p.title || '(제목 없음)') + '</div>'
+        + '<div class="sm-meta">'
+        + (p.sm ? '<span class="sm-badge sm-ok">사이트맵 ✓</span>' : '<span class="sm-badge sm-gray">사이트맵 ✗</span>')
+        + (p.noindex ? '<span class="sm-badge sm-no">검색 제외</span>' : '')
+        + '<span class="sm-badge sm-gray">들어오는 링크 ' + p.in + '</span>'
+        + '수정 ' + escapeHtml(smFmtDate(p.mod)) + ' · ' + Math.round(p.size / 1024) + 'KB · ' + escapeHtml(p.path) + '</div>'
+        + (pn ? '<div class="sm-pnote">📝 ' + escapeHtml(pn) + '</div>' : '') + '</div>';
+    });
+    h += '</details>';
+  });
+
+  // 자동화
+  if (!q && d.workflows && d.workflows.length) {
+    h += '<details class="sm-box"><summary><span>⚙️ 자동화(Actions)</span><span class="sm-sub">' + d.workflows.length + '개</span></summary>';
+    d.workflows.forEach(function (w) {
+      h += '<div class="sm-page"><b>' + escapeHtml(w.name) + '</b> <span class="sm-sub">' + escapeHtml(w.file) + '</span>'
+        + '<div class="sm-meta">' + (w.triggers.length ? w.triggers.map(escapeHtml).join(' · ') : '실행 조건 없음')
+        + (w.writes ? ' · 파일을 고침' : ' · 읽기 전용') + '</div>'
+        + (w.note ? '<div class="sm-meta">' + escapeHtml(w.note) + '</div>' : '')
+        + (w.scripts.length ? '<div class="sm-tags">' + w.scripts.map(x => '<span class="sm-tag">' + escapeHtml(x) + '</span>').join('') + '</div>' : '')
+        + '</div>';
+    });
+    h += '</details>';
+  }
+  if (q && h.indexOf('sm-box') < 0) h += '<p style="font-size:13px;color:#94a3b8">검색 결과가 없습니다.</p>';
+  body.innerHTML = h;
+}
+
+if (location.hash === '#sitemap') showAdminTab('sitemap');
 </script>
 </body>
 </html>
