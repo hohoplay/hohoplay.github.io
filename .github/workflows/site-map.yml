@@ -1,0 +1,58 @@
+name: Site Map
+
+# 사이트 지도(data/site_map.json)를 자동으로 새로 만듭니다. 관리자 화면(admin/admin.html)의 '사이트 지도' 탭이 이 파일을 읽습니다.
+# - 저장소 안의 파일을 읽기만 하고, 결과로 data/site_map.json 하나만 커밋합니다. 다른 파일은 건드리지 않습니다.
+# - 사람이 파일을 올릴 때 / 매일 새벽(자동 글·데이터 갱신 반영) / 수동 실행 중 언제든 돌아갑니다.
+# - 내용이 그대로면 커밋하지 않습니다.
+#
+# [실행 전 필수] 아래 파일을 먼저 저장소에 올려 주세요.
+#   scripts/build_site_map.py
+
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'data/site_map.json'
+  schedule:
+    - cron: '23 19 * * *'   # 매일 04:23 (한국 시간)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-map
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 300   # 페이지별 '마지막 수정일'용
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 사이트 지도 만들기
+        run: python3 scripts/build_site_map.py .
+
+      - name: 바뀐 경우에만 커밋 및 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/site_map.json
+          if git diff --cached --quiet; then
+            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+          else
+            git commit -m "chore: 사이트 지도 자동 갱신"
+            for i in 1 2 3; do
+              git pull --rebase && git push && break
+              sleep 5
+            done
+          fi
