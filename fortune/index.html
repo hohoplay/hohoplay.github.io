@@ -198,6 +198,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
+<script>window.__fortuneQueryTab=(function(){try{return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();</script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -1347,6 +1348,11 @@
                 // sign(별자리/띠)이 있으면 weekly/monthly에서 그 기호까지 선택, 없으면 탭만 이동(오늘운세/사주/타로 등)
                 var _jumpTab = sessionStorage.getItem('fortuneJumpTab');
                 var _jumpSign = sessionStorage.getItem('fortuneJumpSign');
+                // /fortune/tarot-cards/ 등 독립 페이지의 탭 줄에서 /fortune/?tab=tarot 로 들어온 경우
+                if (!_jumpTab && window.__fortuneQueryTab && ['today','tarot','mbti-tarot','mbti-dream'].indexOf(window.__fortuneQueryTab) >= 0) {
+                    _jumpTab = window.__fortuneQueryTab;
+                }
+                window.__fortuneQueryTab = null;
                 if (_jumpTab) {
                     sessionStorage.removeItem('fortuneJumpTab');
                     sessionStorage.removeItem('fortuneJumpSign');
