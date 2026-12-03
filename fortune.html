@@ -7198,7 +7198,12 @@ ${info.usage}`;
       const _drawBtn = document.getElementById('tarot-draw-btn');
       if(_drawBtn) _drawBtn.disabled = false;
       await tDrawCards();
-      await new Promise(r => setTimeout(r, 3000));
+      // 예전: 연출 대기(2초+0.7초)에 맞춰 무조건 3초 기다림 → 샘플이 늦게 나왔음. 이제는 결과가 만들어지는 즉시(최대 4초) 넘어간다
+      for(var _w = 0; _w < 80; _w++){
+        var _ra = document.getElementById('tarot-result-area');
+        if(tDrawnCards.length === 3 && _ra && _ra.innerHTML.trim().length > 50) break;
+        await new Promise(r => setTimeout(r, 50));
+      }
       _tSkipScroll = false;
       const _cardsRow = document.getElementById('tarot-cards-row');
       const _resultArea = document.getElementById('tarot-result-area');
@@ -7286,8 +7291,8 @@ ${info.usage}`;
         document.getElementById('tarot-cards-area').style.display = 'block';
         if(_tarotResultArea){ _tarotResultArea.style.display='none'; _tarotResultArea.innerHTML=''; }
         renderTarotCards();
-        setTimeout(tRevealAll, 700);
-      }, 2000);
+        setTimeout(tRevealAll, _tSampleActive ? 0 : 700);
+      }, _tSampleActive ? 0 : 2000); // 샘플 자동 생성 때는 '카드를 섞는 중' 연출 대기 없이 바로 뽑는다
     }
 
     const T_POS = [
