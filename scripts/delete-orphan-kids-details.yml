@@ -1,0 +1,70 @@
+name: Delete Orphan Kids Details
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = 지울 파일 목록만 보여 주고 삭제하지 않음 / false = 실제로 삭제하고 커밋"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: delete-orphan-kids-details
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: data/kids_places.json 에 없는 장소 상세 페이지 찾기
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          python - <<'PY'
+          import json, os, re, sys, glob
+          places = json.load(open("data/kids_places.json", encoding="utf-8"))
+          ids = {p["contentid"] for p in places}
+          if len(ids) < 300:
+              print("❌ kids_places.json 장소 수가 이상합니다(%d). 안전을 위해 중단합니다." % len(ids))
+              sys.exit(1)
+          targets = []
+          for f in sorted(glob.glob("festival/detail/kids-*.html")):
+              m = re.fullmatch(r"festival/detail/(kids-\d+)\.html", f)
+              if m and m.group(1) not in ids:
+                  targets.append(f)
+          print("지울 대상 %d개" % len(targets))
+          for f in targets:
+              print(" -", f)
+          if len(targets) > 80:
+              print("❌ 대상이 80개를 넘어 중단합니다. 목록을 확인해 주세요.")
+              sys.exit(1)
+          if os.environ.get("DRY_RUN", "true") == "true":
+              print("(dry_run=true 라 삭제하지 않았습니다)")
+              sys.exit(0)
+          for f in targets:
+              os.remove(f)
+          print("삭제 완료")
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A festival/detail
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "chore: 데이터에 없는 옛 장소 상세 페이지 삭제"
+            for i in 1 2 3; do
+              git pull --rebase origin ${{ github.ref_name }} && git push && break || sleep 5
+            done
+          fi
