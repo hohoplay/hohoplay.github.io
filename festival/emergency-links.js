@@ -1,6 +1,8 @@
 /*
  * 지도 위 "🚑 응급실 · 🏥 달빛어린이병원 · 🎟️ 혜택(폰)" 링크 칩 (festival/emergency-links.js)
  *
+ * [ADD] 2026-12-04: "🅿️ 주차장" 칩 추가 — 고른 시/도(없으면 내 주변)로 카카오맵 "○○ 주차장" 검색을 연다(응급실 칩과 같은 방식).
+ *
  * [ADD] 2026-11-30
  *  - /festival/ 지도(#pcmap)의 맨 위 막대(.mtop) 안, 지역 선택 칸 아래에 작은 칩(응급실, 폰에서는 혜택도)을 붙인다. 달빛어린이병원 칩은 뺐다(2026-11-30). 병원 데이터는 저장하지 않고 카카오맵 검색 링크만 연다.
  *  - 지역: 지도 위 지역 선택(#pcsel)에서 고른 시/도("서울")를 키워드 앞에 붙인다 → "서울 응급실". "전국 전체보기"면 지역 없이 검색.
@@ -60,6 +62,7 @@
         }
         var d = document.createElement('div'); d.id = 'hhEm';
         d.innerHTML = '<button type="button" data-k="응급실" aria-label="근처 응급실 카카오맵 검색">🚑 응급실</button>' +
+            '<button type="button" data-k="주차장" aria-label="근처 주차장 카카오맵 검색">🅿️ 주차장</button>' +
             (isPhone() ? '<button type="button" data-k="혜택 모아보기" aria-label="카카오맵 혜택(앱)">🎟️ 혜택</button>' : '');
         d.addEventListener('click', function (e) {
             var b = e.target.closest ? e.target.closest('button[data-k]') : null;

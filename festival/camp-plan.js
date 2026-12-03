@@ -503,6 +503,7 @@
             P.rows.forEach(function (r) { if (r.day === d) h += rowHtml(r); });
             h += '<button type="button" class="cp-btn small" data-act="addrow" data-day="' + d + '">＋ 일정 추가</button> ' +
                 '<button type="button" class="cp-btn small" data-act="mealopen" data-day="' + d + '">🍴 식당·카페 넣기</button>' +
+                ' <button type="button" class="cp-btn small" data-act="parkopen" data-day="' + d + '">🅿️ 주차장 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="stayopen" data-day="' + d + '">🏨 숙박 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="route" data-day="' + d + '">🚗 카카오맵 길찾기</button>' +
                 '<div id="cpRouteNote' + d + '" class="cp-sub" style="display:none;margin:8px 0 0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px" role="status"></div>';
@@ -658,7 +659,7 @@
         }
         return (best || any || {}).id || '';
     }
-    function mealOpen(d, stay) {
+    function mealOpen(d, stay, park) {   // park=true: 🅿️ 주차장 찾기(카카오 분류 PK6, 기준 장소 반경 500m 기본) — [ADD] 2026-12-04
         var geo = dayGeoRows(d);
         mealUI = { day: d, ref: defaultRef(d), cat: 'FD6', q: '', rad: 1000, rep: true, results: null, status: '', busy: false };
         if (stay) {
@@ -666,6 +667,7 @@
             var lg = geo.length ? geo[geo.length - 1] : null;
             mealUI.mode = 'stay'; mealUI.cat = 'AD5'; mealUI.kw = ''; mealUI.rad = 5000; mealUI.rep = false; mealUI.ref = lg ? lg.id : mealUI.ref;
         }
+        if (park) { mealUI.mode = 'park'; mealUI.cat = 'PK6'; mealUI.kw = ''; mealUI.rad = 500; mealUI.rep = false; }
         if (!mealUI.ref && !geo.length && !(cur && isFinite(+cur.lat) && isFinite(+cur.lng))) mealUI.status = '기준이 될 장소 위치가 없어요. 아래 검색창에 "지역 + 음식 종류"(예: 차이나타운 짜장면)를 넣어 찾아 보세요.';
     }
     function refPoint() {
@@ -680,24 +682,24 @@
     // 모텔촌 거르기: 분류·이름에 이 말이 들어 있으면 뺀다
     var STAY_BAD = /모텔|여관|여인숙|휴게텔|무인텔|대실|파티룸|스파룸|룸카페|찜질|사우나|호스텔|게스트하우스|MOTEL/i;
     function mealInner() {
-        var u = mealUI, stay = u.mode === 'stay', h = '<h4>' + (stay ? '🏨 숙박 찾아서 넣기' : '🍴 식당·카페 찾아서 넣기') + '</h4>';
+        var u = mealUI, stay = u.mode === 'stay', park = u.mode === 'park', h = '<h4>' + (stay ? '🏨 숙박 찾아서 넣기' : park ? '🅿️ 주차장 찾아서 넣기' : '🍴 식당·카페 찾아서 넣기') + '</h4>';
         var geo = dayGeoRows(u.day);
         if (geo.length) {
             h += '<div class="cp-mrow"><label for="cpMealRef">기준 장소</label><select id="cpMealRef">';
             geo.forEach(function (r) { h += '<option value="' + esc(r.id) + '"' + (r.id === u.ref ? ' selected' : '') + '>' + esc(clip(plainTitle(r.title), 20)) + (r.time ? ' (' + esc(timeVal(r.time)) + ')' : '') + '</option>'; });
             h += '</select><label for="cpMealRad">반경</label><select id="cpMealRad">';
-            (stay ? [[3000, '3km'], [5000, '5km'], [10000, '10km'], [20000, '20km']] : [[500, '500m'], [1000, '1km'], [2000, '2km'], [3000, '3km']]).forEach(function (x) { h += '<option value="' + x[0] + '"' + (x[0] === u.rad ? ' selected' : '') + '>' + x[1] + '</option>'; });
+            (stay ? [[3000, '3km'], [5000, '5km'], [10000, '10km'], [20000, '20km']] : park ? [[300, '300m'], [500, '500m'], [1000, '1km'], [2000, '2km']] : [[500, '500m'], [1000, '1km'], [2000, '2km'], [3000, '3km']]).forEach(function (x) { h += '<option value="' + x[0] + '"' + (x[0] === u.rad ? ' selected' : '') + '>' + x[1] + '</option>'; });
             h += '</select></div>';
         }
         if (stay) {
             h += '<div class="cp-mrow">';
             STAY_CHIPS.forEach(function (c) { h += '<button type="button" class="cp-chip" data-act="staycat" data-kw="' + esc(c[0]) + '"' + (!u.q && (u.kw || '') === c[0] ? ' style="background:#eef2ff;border-style:solid"' : '') + '>' + esc(c[1]) + '</button>'; });
             h += '</div>';
-        } else h += '<div class="cp-mrow"><button type="button" class="cp-chip" data-act="mealcat" data-cat="FD6"' + (u.cat === 'FD6' && !u.q ? ' style="background:#eef2ff;border-style:solid"' : '') + '>🍚 음식점</button>' +
+        } else if (!park) h += '<div class="cp-mrow"><button type="button" class="cp-chip" data-act="mealcat" data-cat="FD6"' + (u.cat === 'FD6' && !u.q ? ' style="background:#eef2ff;border-style:solid"' : '') + '>🍚 음식점</button>' +
             '<button type="button" class="cp-chip" data-act="mealcat" data-cat="CE7"' + (u.cat === 'CE7' && !u.q ? ' style="background:#eef2ff;border-style:solid"' : '') + '>☕ 카페</button>' +
             '<button type="button" class="cp-chip" data-act="mealkid"' + (u.kid ? ' style="background:#eef2ff;border-style:solid"' : '') + '>🎠 키즈카페</button></div>';
-        h += '<div class="cp-mrow"><input type="text" id="cpMealQ" maxlength="30" placeholder="' + (stay ? '직접 검색 (예: 키즈 풀빌라, 가족 펜션, 키즈 호텔)' : '직접 검색 (예: 칼국수, 돈까스, 키즈카페)') + '" value="' + esc(u.q) + '" style="flex:1 1 160px"><button type="button" class="cp-btn small" data-act="mealsearch">검색</button></div>';
-        if (!stay && !u.kid && lunchPlaceholder(u.day)) h += '<label class="cp-chk" style="border:0;padding:2px 0"><input type="checkbox" id="cpMealRep"' + (u.rep ? ' checked' : '') + '><span>일정의 “점심” 줄을 고른 곳으로 바꾸기</span></label>';
+        h += '<div class="cp-mrow"><input type="text" id="cpMealQ" maxlength="30" placeholder="' + (stay ? '직접 검색 (예: 키즈 풀빌라, 가족 펜션, 키즈 호텔)' : park ? '직접 검색 (예: 공영주차장, 노상주차장)' : '직접 검색 (예: 칼국수, 돈까스, 키즈카페)') + '" value="' + esc(u.q) + '" style="flex:1 1 160px"><button type="button" class="cp-btn small" data-act="mealsearch">검색</button></div>';
+        if (!stay && !park && !u.kid && lunchPlaceholder(u.day)) h += '<label class="cp-chk" style="border:0;padding:2px 0"><input type="checkbox" id="cpMealRep"' + (u.rep ? ' checked' : '') + '><span>일정의 “점심” 줄을 고른 곳으로 바꾸기</span></label>';
         if (u.busy) h += '<div class="cp-mnote">찾는 중이에요…</div>';
         else if (u.status) h += '<div class="cp-mnote" style="color:#b45309">' + esc(u.status) + '</div>';
         if (u.results) {
@@ -709,7 +711,7 @@
                     '<button type="button" class="cp-btn small pri" data-act="mealadd" data-i="' + i + '">＋ 넣기</button></div></div>';
             });
         }
-        h += '<div class="cp-mnote">' + (stay ? '검색 결과는 카카오맵 기준이에요(모텔·여관 등은 뺐어요). 키즈 전용 여부·요금·예약 가능 여부·체크인 시간은 카카오맵이나 전화로 꼭 확인하세요.' : '검색 결과는 카카오맵 기준이에요. 영업시간·휴무·메뉴·예약은 카카오맵이나 전화로 꼭 확인하세요.') + '</div>' +
+        h += '<div class="cp-mnote">' + (park ? '검색 결과는 카카오맵 기준이에요. 주차 요금·운영시간·만차 여부는 카카오맵이나 전화로 꼭 확인하세요.' : stay ? '검색 결과는 카카오맵 기준이에요(모텔·여관 등은 뺐어요). 키즈 전용 여부·요금·예약 가능 여부·체크인 시간은 카카오맵이나 전화로 꼭 확인하세요.' : '검색 결과는 카카오맵 기준이에요. 영업시간·휴무·메뉴·예약은 카카오맵이나 전화로 꼭 확인하세요.') + '</div>' +
             '<div class="cp-mrow" style="margin-top:8px"><input type="text" id="cpMealMan" maxlength="30" placeholder="찾는 곳이 없으면 이름 직접 입력" style="flex:1 1 160px"><button type="button" class="cp-btn small" data-act="mealman">직접 넣기</button><button type="button" class="cp-btn small" data-act="mealclose">닫기</button></div>';
         return h;
     }
@@ -727,7 +729,7 @@
                 if (u.mode === 'stay') {
                     data = data.filter(function (p) { return p.category_group_code === 'AD5' && !STAY_BAD.test(String(p.category_name || '') + ' ' + String(p.place_name || '')); });
                 }
-                if (u.kid) {
+                if (u.kid && u.mode !== 'park') {
                     var kd = data.filter(function (p) { return /키즈|놀이터|놀이방|실내놀이/.test(String(p.category_name || '') + ' ' + String(p.place_name || '')); });
                     if (kd.length) data = kd;
                 }
@@ -747,7 +749,7 @@
             if (u.mode === 'stay') {
                 var kw = q || u.kw;
                 if (kw) { o.category_group_code = 'AD5'; ps.keywordSearch(kw, done, o); } else ps.categorySearch('AD5', done, o);
-            } else if (q) ps.keywordSearch(q, done, o); else ps.categorySearch(u.cat, done, o);
+            } else if (q) { if (u.mode === 'park') o.category_group_code = 'PK6'; ps.keywordSearch(q, done, o); } else ps.categorySearch(u.cat, done, o);
         }, function () { u.busy = false; u.status = '검색 서비스를 불러오지 못했어요. 아래에서 직접 넣어 주세요.'; mealRefresh(); });
     }
     // 고른 곳을 일정에 넣는다: "점심" 칸이 있고 체크돼 있으면 그 칸을 바꾸고, 아니면 기준 장소 바로 뒤에 새 줄
@@ -819,8 +821,8 @@
         infoCss(); infoBuild();
         infoIdx = idx;
         var u = mealUI || {}, pt = (mealUI && !rowKind) ? refPoint() : null;
-        if (rowKind) u = { mode: rowKind === 'stay' ? 'stay' : '', kid: rowKind === 'kid' };   // 일정 줄에서 연 팝업: 안내문만 종류에 맞추고, '일정에 넣기'는 뺀다
-        var note = u.mode === 'stay' ? '요금·예약 가능 여부·체크인 시간·키즈 시설 여부는 카카오맵이나 전화로 꼭 확인하세요.'
+        if (rowKind) u = { mode: rowKind === 'stay' ? 'stay' : (rowKind === 'park' ? 'park' : ''), kid: rowKind === 'kid' };   // 일정 줄에서 연 팝업: 안내문만 종류에 맞추고, '일정에 넣기'는 뺀다
+        var note = u.mode === 'park' ? '주차 요금·운영시간·만차 여부는 카카오맵이나 전화로 꼭 확인하세요.' : u.mode === 'stay' ? '요금·예약 가능 여부·체크인 시간·키즈 시설 여부는 카카오맵이나 전화로 꼭 확인하세요.'
             : (u.kid ? '이용 요금·예약·연령 제한·양말 지참 여부는 카카오맵이나 전화로 꼭 확인하세요.' : '영업시간·휴무일·메뉴·예약은 카카오맵이나 전화로 꼭 확인하세요.');
         var h = '<h3>' + esc(x.name) + '</h3><div class="ci-tags">' + (x.cat ? '<i>' + esc(x.cat) + '</i>' : '') +
             (x.km != null ? '<i>' + esc((pt && pt.name ? clip(pt.name, 14) + '에서 ' : '기준 장소에서 ') + '약 ' + fmtKm(x.km)) + '</i>' : '') + '</div>' +
@@ -881,7 +883,25 @@
         P.rows.splice(at, 0, row);
         mealUI = null;
     }
+    // [ADD] 2026-12-04: 주차장 넣기 — 고른 주차장을 기준 장소 바로 앞 줄에 넣는다(도착해서 먼저 세우는 순서). 시간은 그 장소 시간을 따르고 없으면 비운다.
+    function parkPut(x) {
+        var u = mealUI, d = u.day, memo = [];
+        if (x.cat) memo.push(x.cat);
+        if (x.phone) memo.push('☎ ' + x.phone);
+        memo.push('요금·운영시간 확인');
+        var row = newRow(d, '', '🅿️ ' + x.name, 'm'); row.memo = clip(memo.join(' · '), 100); row.tg = [['park', '🅿️ 주차장']];
+        var inf = mkInfo(x, 'park'); if (inf) row.info = inf;
+        var ri = u.ref ? rowIndex(u.ref) : -1;
+        var at = ri >= 0 ? ri : lastIndexOfDay(d) + 1;
+        if (at <= 0) at = P.rows.length;
+        var ref = ri >= 0 ? P.rows[ri] : null;
+        row.time = (ref && /^\d{2}:\d{2}$/.test(String(ref.time || ''))) ? ref.time : '';
+        if (x.lat != null && isFinite(x.lat) && isFinite(x.lng)) { row.lat = x.lat; row.lng = x.lng; }
+        P.rows.splice(at, 0, row);
+        mealUI = null;
+    }
     function mealPut(x) {
+        if (mealUI && mealUI.mode === 'park') { parkPut(x); return; }
         if (mealUI && mealUI.mode === 'stay') { stayPut(x); return; }
         var u = mealUI, d = u.day;
         var memo = [];
@@ -1024,7 +1044,7 @@
                 if (tg.length) r.tg = tg;
             }
             if (q.i && typeof q.i === 'object') {
-                var inf = mkInfo({ name: q.i.n, cat: q.i.c, addr: q.i.a, phone: q.i.p, url: q.i.u, lat: q.i.la, lng: q.i.lo }, (q.i.m === 'stay' || q.i.m === 'kid') ? q.i.m : 'meal');
+                var inf = mkInfo({ name: q.i.n, cat: q.i.c, addr: q.i.a, phone: q.i.p, url: q.i.u, lat: q.i.la, lng: q.i.lo }, (q.i.m === 'stay' || q.i.m === 'kid' || q.i.m === 'park') ? q.i.m : 'meal');
                 if (inf) r.info = inf;
             }
             rows.push(r);
@@ -1410,6 +1430,9 @@
             mealOpen(+t.getAttribute('data-day'));
         } else if (act === 'stayopen') {
             mealOpen(+t.getAttribute('data-day'), true);
+        } else if (act === 'parkopen') {
+            mealOpen(+t.getAttribute('data-day'), false, true);
+            setTimeout(function () { if (mealUI && mealUI.mode === 'park') mealSearch(); }, 0);   // 열자마자 기준 장소 근처 주차장을 바로 찾는다
         } else if (act === 'staycat') {
             if (!mealUI) return;
             mealUI.kw = t.getAttribute('data-kw') || ''; mealUI.q = '';
