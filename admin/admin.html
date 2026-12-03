@@ -52,6 +52,30 @@
   .sm-badge { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
   .sm-ok { background: #dcfce7; color: #166534; } .sm-no { background: #fee2e2; color: #991b1b; } .sm-gray { background: #f1f5f9; color: #475569; }
   .sm-pnote { font-size: 12px; color: #92400e; margin-top: 3px; }
+  /* 그림(대진표) 보기 */
+  .sm-views { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sm-views button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #475569; }
+  .sm-views button.on { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 700; }
+  .tr-scroll { overflow-x: auto; padding: 12px 4px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+  .tn { display: flex; align-items: center; }
+  .tn-kids { display: flex; flex-direction: column; margin-left: 22px; position: relative; }
+  .tn-kids::before { content: ''; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 2px solid #cbd5e1; }
+  .tc { position: relative; padding: 3px 0 3px 22px; }
+  .tc::before { content: ''; position: absolute; left: 0; top: 50%; width: 22px; border-top: 2px solid #cbd5e1; }
+  .tc::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid #cbd5e1; }
+  .tc:first-child::after { top: 50%; } .tc:last-child::after { bottom: 50%; } .tc:only-child::after { display: none; }
+  .tbox { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; cursor: pointer; white-space: nowrap; text-align: left; font-family: inherit; color: #1e293b; }
+  .tbox:hover { border-color: #4f46e5; }
+  .tbox.sel { outline: 3px solid #c7d2fe; border-color: #4f46e5; }
+  .tbox small { display: block; font-size: 10.5px; color: #64748b; margin-top: 1px; }
+  .tbox.root { background: #1e293b; color: #fff; border-color: #1e293b; font-weight: 700; }
+  .tbox.root small { color: #cbd5e1; }
+  .tbox.grp { background: #eef2ff; border-color: #a5b4fc; }
+  .tbox.inl { border-style: dashed; background: #f8fafc; color: #475569; }
+  .tbox.miss { border-style: dashed; border-color: #f87171; background: #fef2f2; color: #991b1b; }
+  .tbox.noidx { background: #f1f5f9; color: #64748b; }
+  .tr-legend { font-size: 11.5px; color: #64748b; margin: 8px 0; display: flex; gap: 12px; flex-wrap: wrap; }
+  .tr-detail { background: #fff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -107,7 +131,8 @@
   <h1>🗺️ 사이트 지도</h1>
   <p style="font-size:13px;color:#64748b;margin-top:-8px;line-height:1.6">저장소 파일을 자동으로 훑어 만든 지도입니다(Actions <b>Site Map</b>이 파일을 올릴 때·매일 새벽에 갱신). 설명 메모는 <code>data/site_notes.json</code>에서 고칩니다.</p>
   <div id="smStatus" style="font-size:12px;color:#94a3b8;margin-bottom:6px"></div>
-  <div style="display:flex;gap:8px;margin-bottom:10px">
+  <div class="sm-views"><button id="smV-tree" class="on" onclick="setSmView('tree')">🌳 그림</button><button id="smV-list" onclick="setSmView('list')">📋 목록</button></div>
+  <div id="smSearchRow" style="display:none;gap:8px;margin-bottom:10px">
     <input id="smSearch" type="text" placeholder="페이지 검색 (주소·제목 일부)" oninput="renderSiteMap()" style="margin-bottom:0">
     <button class="toggle-btn" onclick="loadSiteMap(true)" style="white-space:nowrap">새로고침</button>
   </div>
@@ -636,10 +661,145 @@ async function loadSiteMap(force) {
 
 function smFmtDate(s) { return s || '-'; }
 
+let smView = 'tree', smSel = null;
+
+function setSmView(v) {
+  smView = v;
+  document.getElementById('smV-tree').classList.toggle('on', v === 'tree');
+  document.getElementById('smV-list').classList.toggle('on', v === 'list');
+  document.getElementById('smSearchRow').style.display = (v === 'list') ? 'flex' : 'none';
+  renderSiteMap();
+}
+
+// ── 그림(대진표) 보기 ─────────────────────────────────────────────
+// 뼈대는 data/site_notes.json 의 "tree", 숫자·상태(사이트맵/검색 제외/링크 수)는 data/site_map.json 에서 자동으로 채운다.
+let smTreeNodes = [];
+
+function smIndex() {
+  const byUrl = {}, byGroup = {};
+  (smData.groups || []).forEach(function (g) {
+    byGroup[g.id] = g;
+    (g.pages || []).forEach(function (p) { byUrl[p.url] = { p: p, g: g }; });
+  });
+  return { byUrl: byUrl, byGroup: byGroup };
+}
+
+function treeNodeHtml(node, ix, used) {
+  const id = smTreeNodes.length;
+  smTreeNodes.push(node);
+  let cls = 'tbox', sub = '';
+  if (node.group) {
+    const g = ix.byGroup[node.group];
+    used.groups[node.group] = 1;
+    cls += ' grp';
+    sub = g ? g.count + '개 · 사이트맵 ' + g.in_sitemap + (g.noindex ? ' · 검색 제외 ' + g.noindex : '') : '해당 페이지 없음';
+    if (!g) cls += ' miss';
+  } else if (node.inline) {
+    cls += ' inl';
+    sub = node.hint || '';
+  } else if (node.url) {
+    const f = ix.byUrl[node.url];
+    used.urls[node.url] = 1;
+    if (!f) { cls += ' miss'; sub = '⚠ 파일을 찾을 수 없음'; }
+    else {
+      if (f.p.noindex) { cls += ' noidx'; sub = '검색 제외'; }
+      else sub = f.p.sm ? '사이트맵 ✓' : '사이트맵 ✗';
+      sub += ' · 링크 ' + f.p.in;
+    }
+  }
+  let h = '<div class="tn"><button class="' + cls + (node === smData._rootNode ? ' root' : '') + (smSel === node ? ' sel' : '') + '" onclick="selectTreeNode(' + id + ')">'
+    + escapeHtml(node.label) + (sub ? '<small>' + escapeHtml(sub) + '</small>' : '') + '</button>';
+  if (node.children && node.children.length) {
+    h += '<div class="tn-kids">' + node.children.map(c => '<div class="tc">' + treeNodeHtml(c, ix, used) + '</div>').join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
+function selectTreeNode(id) {
+  smSel = smTreeNodes[id];
+  renderSiteMap();
+  const el = document.getElementById('trDetail');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function treeDetailHtml(node, ix) {
+  let h = '<div class="tr-detail" id="trDetail"><b>' + escapeHtml(node.label) + '</b>';
+  const gnotes = smNotes.groups || {};
+  let gid = '';
+  if (node.group) {
+    gid = node.group;
+    const g = ix.byGroup[gid];
+    if (g) {
+      h += ' <span class="sm-sub">' + g.count + '개 · 사이트맵 ' + g.in_sitemap + '/' + g.count + ' · 검색 제외 ' + g.noindex + '</span>';
+      if (g.bulk) h += '<div class="sm-meta">페이지가 많아 요약만 보여줍니다. 아래 5개는 표본입니다.</div>';
+      (g.pages || []).slice(0, 5).forEach(p => { h += '<div class="sm-page"><a href="' + escapeAttr(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(p.url) + '</a><div class="sm-meta">' + escapeHtml(p.title || '(제목 없음)') + '</div></div>'; });
+    }
+  } else if (node.url) {
+    const f = ix.byUrl[node.url];
+    h += ' <a href="' + escapeAttr(node.url) + '" target="_blank" rel="noopener" style="color:#4f46e5;font-size:12px">' + escapeHtml(node.url) + ' ↗</a>';
+    if (f) {
+      gid = f.g.id;
+      h += '<div>' + escapeHtml(f.p.title || '(제목 없음)') + '</div><div class="sm-meta">'
+        + (f.p.sm ? '<span class="sm-badge sm-ok">사이트맵 ✓</span>' : '<span class="sm-badge sm-gray">사이트맵 ✗</span>')
+        + (f.p.noindex ? '<span class="sm-badge sm-no">검색 제외</span>' : '')
+        + '<span class="sm-badge sm-gray">들어오는 링크 ' + f.p.in + '</span>수정 ' + escapeHtml(smFmtDate(f.p.mod)) + ' · ' + Math.round(f.p.size / 1024) + 'KB · ' + escapeHtml(f.p.path) + '</div>';
+    } else {
+      h += '<div class="sm-note">이 주소의 파일이 저장소에 없습니다. 지웠거나 주소가 바뀌었다면 site_notes.json 의 tree 를 고쳐 주세요.</div>';
+    }
+    const pn = (smNotes.pages || {})[node.url];
+    if (pn) h += '<div class="sm-pnote">📝 ' + escapeHtml(pn) + '</div>';
+  } else if (node.inline) {
+    h += '<div class="sm-meta">' + escapeHtml(node.hint || '') + '</div>';
+  }
+  if (node.note) h += '<div class="sm-note">' + escapeHtml(node.note) + '</div>';
+  const gn = gnotes[gid] || {};
+  if (gn.note) h += '<div class="sm-note">' + escapeHtml(gn.note) + '</div>';
+  const tg = (node.together && node.together.length) ? node.together : (gn.together || []);
+  if (tg.length) h += '<div class="sm-sub">같이 볼 파일</div><div class="sm-tags">' + tg.map(x => '<span class="sm-tag">' + escapeHtml(x) + '</span>').join('') + '</div>';
+  return h + '</div>';
+}
+
+function renderTree() {
+  const body = document.getElementById('smBody');
+  const t = smNotes.tree;
+  if (!t) {
+    body.innerHTML = '<p class="sm-note">그림의 뼈대(data/site_notes.json 의 "tree")가 없습니다. 목록 보기를 이용해 주세요.</p>';
+    return;
+  }
+  const d = smData;
+  d._rootNode = t;
+  smTreeNodes = [];
+  const used = { urls: {}, groups: {} };
+  const ix = smIndex();
+  let h = '<div class="tr-legend"><span>▢ 페이지</span><span style="color:#4338ca">▢ 페이지 묶음</span><span>┄ 화면 안에서 바뀌는 탭</span><span style="color:#991b1b">┄ 파일 없음</span><span style="color:#64748b">■ 검색 제외</span><span>· 박스를 누르면 설명이 나옵니다</span></div>';
+  h += '<div class="tr-scroll">' + treeNodeHtml(t, ix, used) + '</div>';
+  if (smSel) h += treeDetailHtml(smSel, ix);
+  // 그림에 아직 없는 페이지 (새로 생긴 페이지를 자동으로 알려줌)
+  const loose = [];
+  (d.groups || []).forEach(function (g) {
+    if (g.bulk || used.groups[g.id]) return;
+    (g.pages || []).forEach(function (p) { if (!used.urls[p.url]) loose.push(p); });
+  });
+  if (loose.length) {
+    h += '<details class="sm-box" open style="margin-top:12px"><summary><span>🆕 그림에 아직 없는 페이지</span><span class="sm-sub">' + loose.length + '개</span></summary>'
+      + '<div class="sm-meta">새로 생긴 페이지입니다. site_notes.json 의 tree 에 넣으면 그림에 나옵니다.</div>'
+      + loose.slice(0, 60).map(p => '<div class="sm-page"><a href="' + escapeAttr(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(p.url) + '</a><div class="sm-meta">' + escapeHtml(p.title || '') + '</div></div>').join('')
+      + '</details>';
+  } else {
+    h += '<p class="sm-meta" style="margin-top:10px">✔ 모든 페이지가 그림 안에 들어 있습니다.</p>';
+  }
+  body.innerHTML = h;
+}
+
 function renderSiteMap() {
   const body = document.getElementById('smBody');
   if (!smData) return;
   const d = smData;
+  if (smView === 'tree') {
+    document.getElementById('smStatus').textContent = '마지막 갱신: ' + (d.generated || '-');
+    renderTree();
+    return;
+  }
   document.getElementById('smStatus').textContent = '마지막 갱신: ' + (d.generated || '-');
   const q = (document.getElementById('smSearch').value || '').trim().toLowerCase();
   const t = d.totals || {};
