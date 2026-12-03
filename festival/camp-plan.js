@@ -173,6 +173,9 @@
         else if (src.placeType === '실외') t.push(['out', '🌳 야외']);
         else if (src.placeType === '실내외') t.push(['in', '🏠🌳 실내·야외']);
         if (src.costTag !== undefined) t.push([src.costTag === '완전무료' ? 'free' : '', costLabel(src)]);
+        // [ADD] 2026-12-04: 주차장 배지 — 에디터에서 주차 무료/유료를 확인해 둔 장소(parking 'free'|'paid')만 보여 준다. 확인 안 한 곳은 아무것도 안 붙인다(없다고 오해하지 않게).
+        if (src.parking === 'free') t.push(['park', '🅿️ 주차 무료']);
+        else if (src.parking === 'paid') t.push(['park', '🅿️ 주차 유료']);
         return t;
     }
     function festTags(f) {
@@ -309,6 +312,7 @@
             '#campPlan .cp-bd{display:inline-block;font-size:11.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}' +
             '#campPlan .cp-bd.in,#campPlan .cp-bd.out{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}' +
             '#campPlan .cp-bd.free{background:#ecfdf5;color:#047857;border-color:#a7f3d0}' +
+            '#campPlan .cp-bd.park{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe}' +
             '#campPlan .cp-btns{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}' +
             '#campPlan .cp-ib{border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:34px;height:30px;font-size:14px;font-weight:800;color:#334155;cursor:pointer;padding:0}' +
             '#campPlan .cp-ib:hover{background:#f1f5f9}' +
@@ -988,7 +992,7 @@
     //   일정 내용을 JSON → 압축(지원 브라우저) → base64url 로 링크(/festival/?plan=…)에 담는다. 서버가 없어 링크에 모든 내용이 들어간다.
     //   받는 쪽(plan-modal.js)은 decodeShare 로 읽고, 내용을 모두 걸러(길이·종류·주소 형식 검사) 사본으로 저장한다.
     var SHARE_KINDS = { x: 1, n: 1, f: 1, m: 1, out: 1 };
-    var SHARE_TG = { '': 1, 'in': 1, out: 1, free: 1, stay: 1, meal: 1, kid: 1 };
+    var SHARE_TG = { '': 1, 'in': 1, out: 1, free: 1, park: 1, stay: 1, meal: 1, kid: 1 };
     function str(v, n) { return String(v == null ? '' : v).slice(0, n); }
     function r5(v) { return Math.round(+v * 1e5) / 1e5; }
     function shareBuild(withMemo) {
@@ -1171,6 +1175,7 @@
         if (cfg.kind !== 'camp') {
             if (cur.fee) h += '<div><b>요금 안내</b> ' + esc(clip(cur.fee, 80)) + '</div>';
             if (cur.hours) h += '<div><b>운영시간(참고)</b> ' + esc(clip(cur.hours, 90)) + '</div>';
+            if (cur.parking === 'free' || cur.parking === 'paid') h += '<div><b>주차</b> ' + (cur.parking === 'free' ? '무료' : '유료') + (cur.parkingNote ? ' · ' + esc(clip(cur.parkingNote, 80)) : '') + '</div>';
         }
         if (P.date) h += '<div><b>' + esc(cfg.dateLabel) + '</b> ' + esc(dayLabel(1).replace(/^(1일차|하루 나들이|숲 나들이) · /, '')) + '</div>';
         h += '</div>';

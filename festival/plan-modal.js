@@ -153,7 +153,7 @@
     if (pool.length < WANT) pool = cands.filter(function (c) { return c.km <= FAR_KM; });
     var picks = pool.slice(0, WANT);
     picks.sort(function (a, b) { return a.km - b.km; });
-    return picks.map(function (c) { return { contentid: c.p.contentid, title: c.p.title, km: c.km, lat: c.p.lat, lng: c.p.lng, placeType: c.p.placeType || '', costTag: c.p.costTag || '' }; });
+    return picks.map(function (c) { return { contentid: c.p.contentid, title: c.p.title, km: c.km, lat: c.p.lat, lng: c.p.lng, placeType: c.p.placeType || '', costTag: c.p.costTag || '', parking: c.p.parking || '' }; });
   }
 
   var CHECK_PLACE = [
@@ -180,7 +180,7 @@
       if (!self) throw new Error('place not found');
       var champ = {
         contentid: self.contentid, title: self.title, addr: self.addr || '', lat: self.lat, lng: self.lng,
-        tel: self.tel || '', fee: self.fee || '', hours: self.hours || '', placeType: self.placeType || '', costTag: self.costTag || '',
+        tel: self.tel || '', fee: self.fee || '', hours: self.hours || '', placeType: self.placeType || '', costTag: self.costTag || '', parking: self.parking || '', parkingNote: self.parkingNote || '',
         hasDetail: self.hasDetail !== false, _near: []
       };
       if (typeof self.lat === 'number' && typeof self.lng === 'number') champ._near = nearOf(self, all);
