@@ -8,7 +8,7 @@
 사용:  python scripts/build_site_map.py [저장소_경로] [--out data/site_map.json]
 내용이 그대로면 파일을 다시 쓰지 않아서, 불필요한 커밋이 생기지 않습니다.
 """
-import json, os, re, subprocess, sys, datetime
+import json, os, re, subprocess, sys, datetime, html as htmllib, statistics
 
 ROOT = '.'
 OUT = 'data/site_map.json'
@@ -66,6 +66,34 @@ NOINDEX_RE = re.compile(r'<meta[^>]+name=["\']robots["\'][^>]*noindex', re.I)
 
 info = {}
 inlinks = {}
+page_sents = {}     # rel -> 정규화된 문장 목록 (반복 검사용)
+page_text_len = {}  # rel -> 본문 글자 수
+
+DROP_RE = re.compile(r'<(script|style|noscript|svg|nav|header|footer|aside|template)\b.*?</\1>', re.I | re.S)
+COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
+MAIN_RE = re.compile(r'<main\b[^>]*>(.*?)</main>', re.I | re.S)
+BODY_RE = re.compile(r'<body\b[^>]*>(.*)</body>', re.I | re.S)
+BLOCK_RE = re.compile(r'</?(p|div|li|ul|ol|br|h[1-6]|tr|td|th|section|article|details|summary|table|dt|dd|blockquote)\b[^>]*>', re.I)
+SENT_SPLIT_RE = re.compile(r'(?<=[.!?。…])\s+|\n+')
+MIN_SENT = 15  # 이보다 짧은 문장(버튼·라벨)은 반복 검사에서 뺀다
+
+
+def body_sentences(h):
+    h = COMMENT_RE.sub('', h)
+    m = MAIN_RE.search(h) or BODY_RE.search(h)
+    h = m.group(1) if m else h
+    h = DROP_RE.sub(' ', h)
+    h = BLOCK_RE.sub('\n', h)
+    h = re.sub(r'<[^>]+>', ' ', h)
+    h = htmllib.unescape(h)
+    out = []
+    total = 0
+    for part in SENT_SPLIT_RE.split(h):
+        t = re.sub(r'\s+', ' ', part).strip()
+        total += len(t)
+        if len(t) >= MIN_SENT:
+            out.append(re.sub(r'\d+', '0', t))
+    return out, total
 url_of = {rel: file_url(rel) for rel in pages}
 known_urls = set(url_of.values())
 
@@ -105,6 +133,9 @@ for rel in sorted(pages):
         'noindex': bool(NOINDEX_RE.search(h)),
         'size': len(h.encode('utf-8')),
     }
+    sents, tl = body_sentences(h)
+    page_sents[rel] = sents
+    page_text_len[rel] = tl
     seen = set()
     for hr in HREF_RE.findall(h):
         t = norm_link(hr, rel)
@@ -209,9 +240,41 @@ for wf in wf_files:
     workflows.append({'file': wf.split('/')[-1], 'name': (name.group(1).strip().strip('"\'') if name else wf),
                       'triggers': trig, 'scripts': scripts, 'writes': writes, 'note': desc})
 
+# ---------------------------------------------------------------- 5.5) 반복 콘텐츠 계산
+# 문장이 다른 페이지에도 똑같이 나오면 '반복'으로 본다 (같은 틀의 문장이 여러 페이지에 복사된 정도)
+sent_pages = {}
+for rel, sl in page_sents.items():
+    for t in set(sl):
+        sent_pages.setdefault(t, []).append(rel)
+rep_pct = {}
+for rel, sl in page_sents.items():
+    uniq = set(sl)
+    tot = sum(len(t) for t in uniq)
+    dup = sum(len(t) for t in uniq if len(sent_pages[t]) >= 2)
+    rep_pct[rel] = int(round(dup * 100.0 / tot)) if tot else 0
+
+top_repeat = []
+for t, pl in sent_pages.items():
+    if len(pl) >= 5:
+        top_repeat.append((len(pl), len(t), t, pl))
+top_repeat.sort(key=lambda x: (-x[0], -x[1]))
+top_repeat = [{'s': t[:110], 'n': n, 'ex': [url_of[r] for r in pl[:2]]} for n, _, t, pl in top_repeat[:25]]
+
+
+def shingles(rel):
+    t = re.sub(r'\s+', '', ''.join(page_sents.get(rel, [])))[:6000]
+    return {hash(t[i:i + 5]) for i in range(max(0, len(t) - 4))}
+
+
+def thin_len(rel):
+    return page_text_len.get(rel, 0)
+
+
 # ---------------------------------------------------------------- 6) 그룹 집계
 groups = []
 issues = []
+bulk_hi = {}
+bulk_thin = {}
 all_by_group = {}
 for rel in sorted(pages):
     all_by_group.setdefault(group_of(rel), []).append(rel)
@@ -253,12 +316,44 @@ for gid in order:
         if not i['title'] and gid not in ('fragments',):
             issues.append({'kind': '제목 없음', 'url': u, 'group': gid})
         plist.append({'url': u, 'path': rel, 'title': i['title'][:90], 'size': i['size'], 'mod': mod.get(rel, ''),
-                      'sm': bool(in_sm), 'noindex': i['noindex'], 'in': n_in})
+                      'sm': bool(in_sm), 'noindex': i['noindex'], 'in': n_in,
+                      'ch': thin_len(rel), 'rp': rep_pct.get(rel, 0)})
+        if not i['noindex'] and gid not in ('fragments', 'admin', 'home') and not bulkgrp:
+            if rep_pct.get(rel, 0) >= 70 and thin_len(rel) >= 300:
+                issues.append({'kind': '다른 페이지와 같은 문장이 많음(70% 이상)', 'url': u, 'group': gid, 'detail': '반복 %d%%' % rep_pct[rel]})
+            if thin_len(rel) < 300:
+                issues.append({'kind': '본문이 짧음(300자 미만)', 'url': u, 'group': gid, 'detail': '본문 %d자' % thin_len(rel)})
+        if bulkgrp and not i['noindex']:
+            if rep_pct.get(rel, 0) >= 70: bulk_hi[gid] = bulk_hi.get(gid, 0) + 1
+            if thin_len(rel) < 300: bulk_thin[gid] = bulk_thin.get(gid, 0) + 1
     bulk = len(rels) > BULK
+    # 반복 통계 (검색 허용 페이지 기준 / 없으면 전체)
+    pool = [r for r in rels if not info[r]['noindex']] or rels
+    rps = [rep_pct.get(r, 0) for r in pool]
+    chs = [page_text_len.get(r, 0) for r in pool]
+    gstats = {'n': len(pool), 'rp_med': int(statistics.median(rps)) if rps else 0,
+              'rp_hi': sum(1 for x in rps if x >= 70), 'ch_med': int(statistics.median(chs)) if chs else 0,
+              'thin': sum(1 for x in chs if x < 300)}
+    if not bulk:
+        sh = {r: shingles(r) for r in pool}
+        best = {}
+        keys = list(sh)
+        for ai in range(len(keys)):
+            for bi in range(ai + 1, len(keys)):
+                a, b = keys[ai], keys[bi]
+                if not sh[a] or not sh[b]:
+                    continue
+                j = len(sh[a] & sh[b]) / float(len(sh[a] | sh[b]))
+                if j > best.get(a, (0, ''))[0]: best[a] = (j, b)
+                if j > best.get(b, (0, ''))[0]: best[b] = (j, a)
+        for pg in plist:
+            if pg['path'] in best:
+                j, o = best[pg['path']]
+                pg['sim'] = int(round(j * 100)); pg['simto'] = url_of[o]
     markers = marker_of.get(gid, [])
     related = sorted(s for s, t in script_text.items() if any(m in t for m in markers)) if markers else []
     g = {'id': gid, 'label': label_of[gid], 'count': len(rels), 'in_sitemap': n_sm, 'noindex': n_noidx,
-         'orphans': n_orphan, 'bulk': bulk, 'scripts': related[:12],
+         'orphans': n_orphan, 'bulk': bulk, 'scripts': related[:12], 'rep': gstats,
          'pages': (plist[:5] if bulk else plist)}
     if bulk:
         g['issues_note'] = '페이지가 많아 요약만 표시합니다'
@@ -289,6 +384,7 @@ payload = {
     'groups': groups,
     'issues': kinds,
     'workflows': workflows,
+    'top_repeat': top_repeat,
 }
 
 # 내용이 그대로면 다시 쓰지 않는다 (generated 날짜 제외하고 비교)

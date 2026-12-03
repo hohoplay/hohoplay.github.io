@@ -52,6 +52,7 @@
   .sm-badge { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
   .sm-ok { background: #dcfce7; color: #166534; } .sm-no { background: #fee2e2; color: #991b1b; } .sm-gray { background: #f1f5f9; color: #475569; }
   .sm-pnote { font-size: 12px; color: #92400e; margin-top: 3px; }
+  .sm-warn { background: #fef3c7; color: #92400e; }
   /* 그림(대진표) 보기 */
   .sm-views { display: flex; gap: 6px; margin-bottom: 10px; }
   .sm-views button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #475569; }
@@ -661,6 +662,42 @@ async function loadSiteMap(force) {
 
 function smFmtDate(s) { return s || '-'; }
 
+// [ADD] 반복 콘텐츠 표시 — 본문 문장 중 다른 페이지에도 똑같이 나오는 문장의 비율(%)
+function repColor(v) { return v >= 60 ? 'sm-no' : (v >= 30 ? 'sm-warn' : 'sm-ok'); }
+function repBadge(p) {
+  if (p.rp == null) return '';
+  return '<span class="sm-badge ' + repColor(p.rp) + '">반복 ' + p.rp + '%</span><span class="sm-badge sm-gray">본문 ' + (p.ch || 0).toLocaleString() + '자</span>'
+    + (p.sim != null && p.sim >= 20 ? '<span class="sm-badge sm-warn">닮은 페이지 ' + p.sim + '%</span>' : '');
+}
+function repLine(p) {
+  if (p.rp == null) return '';
+  return '<div class="sm-meta">본문 ' + (p.ch || 0).toLocaleString() + '자 · 다른 페이지와 같은 문장 ' + p.rp + '%'
+    + (p.sim != null ? ' · 가장 닮은 페이지 <a href="' + escapeAttr(p.simto) + '" target="_blank" rel="noopener" style="color:#4f46e5">' + escapeHtml(p.simto) + '</a> (' + p.sim + '%)' : '') + '</div>';
+}
+function repGroupLine(g) {
+  const r = g.rep;
+  if (!r) return '';
+  return '반복 중앙값 ' + r.rp_med + '% · 반복 70%↑ ' + r.rp_hi + '개 · 본문 중앙값 ' + (r.ch_med || 0).toLocaleString() + '자 · 300자 미만 ' + r.thin + '개';
+}
+function repBoxHtml(d) {
+  let h = '<details class="sm-box"><summary><span>🔁 반복 콘텐츠</span><span class="sm-sub">같은 문장이 여러 페이지에 나오는 정도</span></summary>'
+    + '<div class="sm-note">반복 % = 페이지 본문의 문장 중 <b>다른 페이지에도 똑같이 나오는 문장</b>의 비율입니다. 높을수록 같은 틀을 복사한 페이지로 보일 수 있습니다(사이드바·최신 글 같은 공통 영역도 포함). 검색 허용 페이지만 계산합니다. 짧은 라벨(15자 미만)은 제외합니다.</div>';
+  const gs = (d.groups || []).filter(g => g.rep && g.rep.n > 0).slice().sort((a, b) => b.rep.rp_med - a.rep.rp_med);
+  h += '<div style="font-weight:700;font-size:13px;margin-top:8px">묶음별 (반복 중앙값 높은 순)</div>';
+  gs.forEach(function (g) {
+    h += '<div class="sm-page"><span class="sm-badge ' + repColor(g.rep.rp_med) + '">반복 ' + g.rep.rp_med + '%</span><b>' + escapeHtml(g.label) + '</b> <span class="sm-sub">' + g.rep.n + '개 기준</span>'
+      + '<div class="sm-meta">' + escapeHtml(repGroupLine(g)) + '</div></div>';
+  });
+  if (d.top_repeat && d.top_repeat.length) {
+    h += '<div style="font-weight:700;font-size:13px;margin-top:12px">여러 페이지에 똑같이 나오는 문장 TOP</div>';
+    d.top_repeat.forEach(function (t) {
+      h += '<div class="sm-page"><span class="sm-badge sm-gray">' + t.n + '개 페이지</span>' + escapeHtml(t.s)
+        + '<div class="sm-meta">' + (t.ex || []).map(u => '<a href="' + escapeAttr(u) + '" target="_blank" rel="noopener" style="color:#4f46e5">' + escapeHtml(u) + '</a>').join(' · ') + '</div></div>';
+    });
+  }
+  return h + '</details>';
+}
+
 let smView = 'tree', smSel = null;
 
 function setSmView(v) {
@@ -731,6 +768,7 @@ function treeDetailHtml(node, ix) {
     const g = ix.byGroup[gid];
     if (g) {
       h += ' <span class="sm-sub">' + g.count + '개 · 사이트맵 ' + g.in_sitemap + '/' + g.count + ' · 검색 제외 ' + g.noindex + '</span>';
+      if (g.rep && g.rep.n) h += '<div class="sm-meta">' + escapeHtml(repGroupLine(g)) + '</div>';
       if (g.bulk) h += '<div class="sm-meta">페이지가 많아 요약만 보여줍니다. 아래 5개는 표본입니다.</div>';
       (g.pages || []).slice(0, 5).forEach(p => { h += '<div class="sm-page"><a href="' + escapeAttr(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(p.url) + '</a><div class="sm-meta">' + escapeHtml(p.title || '(제목 없음)') + '</div></div>'; });
     }
@@ -742,7 +780,8 @@ function treeDetailHtml(node, ix) {
       h += '<div>' + escapeHtml(f.p.title || '(제목 없음)') + '</div><div class="sm-meta">'
         + (f.p.sm ? '<span class="sm-badge sm-ok">사이트맵 ✓</span>' : '<span class="sm-badge sm-gray">사이트맵 ✗</span>')
         + (f.p.noindex ? '<span class="sm-badge sm-no">검색 제외</span>' : '')
-        + '<span class="sm-badge sm-gray">들어오는 링크 ' + f.p.in + '</span>수정 ' + escapeHtml(smFmtDate(f.p.mod)) + ' · ' + Math.round(f.p.size / 1024) + 'KB · ' + escapeHtml(f.p.path) + '</div>';
+        + '<span class="sm-badge sm-gray">들어오는 링크 ' + f.p.in + '</span>수정 ' + escapeHtml(smFmtDate(f.p.mod)) + ' · ' + Math.round(f.p.size / 1024) + 'KB · ' + escapeHtml(f.p.path) + '</div>'
+        + repLine(f.p);
     } else {
       h += '<div class="sm-note">이 주소의 파일이 저장소에 없습니다. 지웠거나 주소가 바뀌었다면 site_notes.json 의 tree 를 고쳐 주세요.</div>';
     }
@@ -774,6 +813,7 @@ function renderTree() {
   let h = '<div class="tr-legend"><span>▢ 페이지</span><span style="color:#4338ca">▢ 페이지 묶음</span><span>┄ 화면 안에서 바뀌는 탭</span><span style="color:#991b1b">┄ 파일 없음</span><span style="color:#64748b">■ 검색 제외</span><span>· 박스를 누르면 설명이 나옵니다</span></div>';
   h += '<div class="tr-scroll">' + treeNodeHtml(t, ix, used) + '</div>';
   if (smSel) h += treeDetailHtml(smSel, ix);
+  h += '<div style="margin-top:12px">' + repBoxHtml(d) + '</div>';
   // 그림에 아직 없는 페이지 (새로 생긴 페이지를 자동으로 알려줌)
   const loose = [];
   (d.groups || []).forEach(function (g) {
@@ -829,6 +869,8 @@ function renderSiteMap() {
     h += '</details>';
   }
 
+  if (!q) h += repBoxHtml(d);
+
   // 그룹
   (d.groups || []).forEach(function (g) {
     const gn = (smNotes.groups || {})[g.id] || {};
@@ -839,6 +881,7 @@ function renderSiteMap() {
     }
     h += '<details class="sm-box"' + (q ? ' open' : '') + '><summary><span>' + escapeHtml(g.label) + ' <span class="sm-sub">' + g.count + '개</span></span>'
       + '<span class="sm-sub">사이트맵 ' + g.in_sitemap + '/' + g.count + ' · 검색 제외 ' + g.noindex + (g.orphans ? ' · 링크 없음 ' + g.orphans : '') + '</span></summary>';
+    if (g.rep && g.rep.n) h += '<div class="sm-meta">' + escapeHtml(repGroupLine(g)) + '</div>';
     if (gn.note) h += '<div class="sm-note">' + escapeHtml(gn.note) + '</div>';
     if (gn.together && gn.together.length) {
       h += '<div class="sm-sub">같이 볼 파일</div><div class="sm-tags">' + gn.together.map(x => '<span class="sm-tag">' + escapeHtml(x) + '</span>').join('') + '</div>';
@@ -854,7 +897,7 @@ function renderSiteMap() {
         + '<div class="sm-meta">'
         + (p.sm ? '<span class="sm-badge sm-ok">사이트맵 ✓</span>' : '<span class="sm-badge sm-gray">사이트맵 ✗</span>')
         + (p.noindex ? '<span class="sm-badge sm-no">검색 제외</span>' : '')
-        + '<span class="sm-badge sm-gray">들어오는 링크 ' + p.in + '</span>'
+        + '<span class="sm-badge sm-gray">들어오는 링크 ' + p.in + '</span>' + repBadge(p)
         + '수정 ' + escapeHtml(smFmtDate(p.mod)) + ' · ' + Math.round(p.size / 1024) + 'KB · ' + escapeHtml(p.path) + '</div>'
         + (pn ? '<div class="sm-pnote">📝 ' + escapeHtml(pn) + '</div>' : '') + '</div>';
     });
