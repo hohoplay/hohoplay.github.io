@@ -741,8 +741,18 @@ def search_variants(title):
     return out[:4]
 
 
+# 상호가 바뀌어 TourAPI 에는 새 이름으로 등록된 곳. (우리 이름 → TourAPI 이름) 좌표 0.0km 로 같은 건물임을 확인한 것만 넣는다.
+TOURAPI_ALIAS = {
+    "kids-0052": "iM뱅크 금융박물관",
+    "kids-0137": "부산광역시교육청 창의융합교육원",
+}
+
+
 def tourapi_lookup(base, p):
     """장소 이름으로 TourAPI 를 검색해 같은 곳을 찾고, 공식 부가정보를 받아 온다. (item, matched, distance_km) 또는 사유 문자열."""
+    alias = TOURAPI_ALIAS.get(p.get("contentid"))
+    if alias:
+        p = {**p, "title": alias}  # 검색·이름 대조만 새 이름으로 한다 (초안에는 원래 이름이 남는다)
     seen, cands, err = {}, [], ""
     for q in search_variants(p.get("title")):
         try:
