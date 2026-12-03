@@ -52,7 +52,9 @@
       '.sp td:first-child{white-space:nowrap;font-weight:800;color:#334155}' +
       '.sp .sp-tg{display:block;font-size:11.5px;color:#64748b;font-weight:600}' +
       '.sp .sp-ft{margin-top:8px;font-size:12px;color:#94a3b8;line-height:1.6}' +
-      '.sp .sp-ft a{color:#4f46e5;font-weight:800;text-decoration:none}';
+      '.sp .sp-ft a{color:#4f46e5;font-weight:800;text-decoration:none}' +
+      '.sp .sp-go{margin:12px 0 0;text-align:center}' +
+      '.sp .sp-go a{display:inline-block;padding:11px 20px;border-radius:999px;background:#4f46e5;color:#fff;font-size:14px;font-weight:900;text-decoration:none}';
     document.head.appendChild(st);
   }
 
@@ -102,6 +104,10 @@
       h += '</tbody></table></div>';
     });
     h += '<p class="sp-ft">시간은 예시예요. 운영시간·휴관일·요금·예약은 바뀔 수 있으니 방문 전 공식 안내를 확인하세요. 근처 장소는 직선거리 기준이에요. <a href="/festival/plan-guide.html">일정표 만들기 가이드 보기 →</a></p></div>';
+    // 조건 선택·시작 영역(#setup)이 있는 페이지(월드컵·캠핑장 월드컵·룰렛)에서는 위로 돌아가 직접 해볼 수 있는 버튼을 붙인다
+    if (document.getElementById('setup')) {
+      h = h.replace(/<\/div>$/, '<p class="sp-go"><a href="#setup" onclick="var t=document.getElementById(\'setup\');if(t){t.scrollIntoView({behavior:\'smooth\',block:\'start\'});return false;}">⬆️ 조건 고르고 직접 해보기</a></p></div>');
+    }
     var w = document.createElement('div');
     w.innerHTML = h;
     box.appendChild(w.firstChild);
