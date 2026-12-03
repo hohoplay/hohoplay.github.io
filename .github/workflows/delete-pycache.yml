@@ -1,0 +1,41 @@
+name: Delete Pycache
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: delete-pycache
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 저장소에 올라간 파이썬 캐시 파일 삭제
+        run: |
+          set -e
+          FILES=$(git ls-files | grep -E '(^|/)__pycache__/|\.pyc$' || true)
+          if [ -z "$FILES" ]; then
+            echo "삭제할 파일 없음"
+            exit 0
+          fi
+          echo "$FILES"
+          echo "$FILES" | xargs git rm -q --
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "chore: 저장소에 올라간 __pycache__ 파일 삭제"
+            for i in 1 2 3; do
+              git pull --rebase origin ${{ github.ref_name }} && git push && break || sleep 5
+            done
+          fi
