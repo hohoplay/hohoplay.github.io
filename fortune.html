@@ -5121,9 +5121,58 @@ ${info.usage}`;
                 + '<div style="background:linear-gradient(160deg,#1a0e2e 0%,#0d0818 100%);border-radius:1.5rem;padding:1.5rem;color:#e8dcc8">'
                 + '<div id="'+sampleId+'"></div></div>';
         };
+        // [ADD] 2026-12-03: 해설 전용 탭(타로 78장 · 꿈해몽 사전 · 운세 기초) — 기존 탭에서는 이 탭으로 연결하는 링크 카드만 보여 준다
+        window.fortuneRefLink = function(tab, emoji, title, desc){
+            return '<button type="button" onclick="window.fortuneGoTab(\''+tab+'\')" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;padding:16px 18px;border-radius:14px;margin:16px 0;border:0;background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff;font-family:inherit">'
+                + '<span style="font-size:26px;line-height:1" aria-hidden="true">'+emoji+'</span>'
+                + '<span style="flex:1;display:block"><span style="display:block;font-weight:900;font-size:15px">'+title+'</span><span style="display:block;font-size:12.5px;opacity:.88;line-height:1.5;margin-top:2px">'+desc+'</span></span>'
+                + '<span style="font-size:18px;font-weight:900" aria-hidden="true">→</span></button>';
+        };
+        window.fortuneRefHref = function(href, emoji, title, desc){
+            return '<a href="'+href+'" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-decoration:none;padding:16px 18px;border-radius:14px;margin:16px 0;background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff">'
+                + '<span style="font-size:26px;line-height:1" aria-hidden="true">'+emoji+'</span>'
+                + '<span style="flex:1;display:block"><span style="display:block;font-weight:900;font-size:15px">'+title+'</span><span style="display:block;font-size:12.5px;opacity:.88;line-height:1.5;margin-top:2px">'+desc+'</span></span>'
+                + '<span style="font-size:18px;font-weight:900" aria-hidden="true">→</span></a>';
+        };
+        window.fortuneGoTab = function(tab){
+            showFortune(tab);
+            var t = document.getElementById('tab-'+tab);
+            if(t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'center'});
+        };
+        window.fortuneRefPage = function(type){
+            var P = {
+                'tarot-cards': { bg:'linear-gradient(135deg,rgba(26,14,46,.92),rgba(88,28,135,.92))', emoji:'🎴', title:'타로 카드 78장 해설', sub:'메이저 아르카나 22장 · 마이너 아르카나 56장',
+                    intro:'타로 78장을 카드별로 정리한 해설 모음이에요. 메이저 22장은 인생의 큰 흐름과 전환점을, 마이너 56장은 일상의 사건과 감정을 보여 줘요. 카드마다 정방향·역방향의 큰 방향을 담았고, 아래 목록에서 보고 싶은 카드로 바로 이동할 수 있어요. 해석은 덱과 해석자에 따라 조금씩 달라질 수 있어서 재미와 자기 점검용 참고 자료로 봐 주세요.',
+                    chips:[['fguide-tarot-cards','메이저 22장'],['fguide-tarot-minor','마이너 56장']], keys:['tarot-cards','tarot-minor'],
+                    cta:[['tarot','🔮','타로 카드 직접 뽑아 보기','궁금한 주제를 고르고 과거·현재·미래 세 장을 뽑아 보세요'],['mbti-tarot','🧩','MBTI+타로','내 MBTI 유형을 반영한 타로 리딩']] },
+                'dream-dict': { bg:'linear-gradient(135deg,rgba(30,27,75,.94),rgba(76,29,149,.94))', emoji:'📖', title:'꿈 키워드 사전', sub:'자주 꾸는 꿈 56가지 — 동물·사람·자연·몸과 물건·장소와 상황',
+                    intro:'자주 꾸는 꿈 56가지를 동물·사람·자연·몸과 물건·장소와 상황으로 나눠 정리한 키워드 사전이에요. 전통적인 상징 풀이와 일반적인 심리 해석을 바탕으로 한 것이라 정답이 있는 건 아니에요. 꿈은 앞날을 확정하는 예언이 아니라 지금의 마음을 돌아보는 계기로 봐 주세요.',
+                    chips:[], keys:['mbti-dream-dict'],
+                    cta:[['mbti-dream','🌙','MBTI+꿈해몽 해석하기','내 MBTI 유형과 꿈 키워드를 골라 해석을 받아 보세요']],
+                    ext:[['/dream/','🔎','꿈해몽 사전에서 키워드로 찾기','하늘·물·뱀·돈·시험 같은 키워드별 기본 의미를 검색해 보세요']] },
+                'basics': { bg:'linear-gradient(135deg,rgba(102,126,234,.92),rgba(118,75,162,.95))', emoji:'📚', title:'운세 기초 정보', sub:'사주·띠·별자리·타로 · 별자리 12 · 띠 12',
+                    intro:'사주·띠·별자리·타로가 각각 무엇을 기준으로 하는지, 결과는 어떻게 읽으면 좋은지, 별자리 12개와 띠 12개의 특징을 한곳에 모았어요. 과학적으로 검증된 예측이 아니라 재미와 자기 점검을 위한 참고 자료로 봐 주세요.',
+                    chips:[], keys:['today-basics'],
+                    cta:[['today','🔮','오늘의 운세 보기','이름과 생년월일로 오늘 하루의 운세를 확인해 보세요']] }
+            }[type];
+            if(!P) return '';
+            var chips = P.chips.map(function(it){
+                return '<a href="#'+it[0]+'" onclick="var e=document.getElementById(\''+it[0]+'\');if(e){e.scrollIntoView({behavior:\'smooth\',block:\'start\'});}return false;" '
+                    + 'style="display:inline-block;padding:6px 12px;margin:0 6px 6px 0;border-radius:999px;border:1px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer">'+it[1]+'</a>';
+            }).join('');
+            var h = '<div class="fhero" style="background-image:'+P.bg+'"><h2 style="font-size:24px;margin-bottom:6px;text-shadow:0 2px 8px rgba(0,0,0,.35)">'+P.emoji+' '+P.title+'</h2><p style="opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.3)">'+P.sub+'</p></div>'
+                + '<div class="fcard" style="margin-bottom:8px"><p style="font-size:14px;line-height:1.8;color:#4b5563;margin:0'+(chips?' 0 12px':'')+'">'+P.intro+'</p>'
+                + (chips ? '<div style="font-size:12px;font-weight:800;color:#475569;margin:0 0 6px">목록</div><div>'+chips+'</div>' : '') + '</div>'
+                + window.fortuneRefLink(P.cta[0][0],P.cta[0][1],P.cta[0][2],P.cta[0][3])
+                + (P.ext ? window.fortuneRefHref(P.ext[0][0],P.ext[0][1],P.ext[0][2],P.ext[0][3]) : '');
+            P.keys.forEach(function(k){ h += window.fortuneGuideHtml(k); });
+            P.cta.forEach(function(c){ h += window.fortuneRefLink(c[0],c[1],c[2],c[3]); });
+            if(P.ext) h += window.fortuneRefHref(P.ext[0][0],P.ext[0][1],P.ext[0][2],P.ext[0][3]);
+            return h + (typeof SHARE_BAR_HTML !== 'undefined' ? SHARE_BAR_HTML : '');
+        };
         // 아래쪽 '가이드 모음'(정적 HTML) 중 지금 탭에 이미 보이는 설명은 숨겨 두 번 보이지 않게 한다
         window.fortuneSyncStaticGuide = function(type){
-            var map = {'today':['today','today-basics'],'tarot':['tarot','tarot-cards','tarot-minor'],'mbti-tarot':['mbti-tarot'],'mbti-dream':['mbti-dream','mbti-dream-dict']};
+            var map = {'today':['today'],'tarot':['tarot'],'mbti-tarot':['mbti-tarot'],'mbti-dream':['mbti-dream'],'tarot-cards':['tarot-cards','tarot-minor'],'dream-dict':['mbti-dream-dict'],'basics':['today-basics']};
             var shown = map[type] || [];
             document.querySelectorAll('[data-sgkey]').forEach(function(el){
                 el.style.display = shown.indexOf(el.getAttribute('data-sgkey')) >= 0 ? 'none' : '';
@@ -5202,7 +5251,7 @@ ${info.usage}`;
                         </div>
                     </div>
                     <div id="today-sample-content"></div>
-                    ${window.fortuneGuideHtml('today-basics')}`;
+                    ${window.fortuneRefLink('basics','📚','운세 기초 정보 보기','사주·띠·별자리·타로 기초와 별자리 12 · 띠 12 해설')}`;
                 if(_gender) setGender(_gender);
                 setCalType(_calType);
                 createDrumRoll('drum-today','inp-year','inp-month','inp-day');
@@ -5535,6 +5584,9 @@ ${info.usage}`;
                 });
             }
 
+            else if(type==='tarot-cards'||type==='dream-dict'||type==='basics'){
+                c.innerHTML = window.fortuneRefPage(type);
+            }
             else if(type==='tarot'){
                 c.innerHTML=`
                 <div class="tarot-wrap">
@@ -5551,11 +5603,10 @@ ${info.usage}`;
                         </div>
                     </div>
                 </div>
-                ${window.fortuneExplainHead([['fguide-tarot','이용 안내'],['tarot-sample-anchor','샘플 결과'],['fguide-tarot-cards','메이저 22장'],['fguide-tarot-minor','마이너 56장']])}
+                ${window.fortuneExplainHead([['fguide-tarot','이용 안내'],['tarot-sample-anchor','샘플 결과']])}
                 ${window.fortuneGuideHtml('tarot')}
                 ${window.fortuneSampleBlock('tarot-sample-anchor','※ 아래는 ‘연애와 관계’를 골라 뽑은 타로 카드 흐름(과거·현재·미래) 샘플이에요. 위에서 질문을 직접 선택하고 카드를 뽑으면 나만의 리딩을 볼 수 있어요.','tarot-sample-content')}
-                ${window.fortuneGuideHtml('tarot-cards')}
-                ${window.fortuneGuideHtml('tarot-minor')}
+                ${window.fortuneRefLink('tarot-cards','🎴','타로 카드 78장 해설 보기','메이저 22장 · 마이너 56장 카드별 의미를 한곳에서 확인해요')}
                 ${SHARE_BAR_HTML}`;
                 // 날짜 표시
                 const dtEl = document.getElementById('tarot-date-label');
@@ -5920,10 +5971,10 @@ ${info.usage}`;
                 + '<div id="mbti-dream-result" style="margin-top:16px"></div>'
             + '</div>'
         + '</div>'
-        + window.fortuneExplainHead([['fguide-mbti-dream','이용 안내'],['mbti-dream-sample-anchor','샘플 결과'],['fguide-dream-dict','꿈 키워드 사전']])
+        + window.fortuneExplainHead([['fguide-mbti-dream','이용 안내'],['mbti-dream-sample-anchor','샘플 결과']])
         + window.fortuneGuideHtml('mbti-dream')
         + window.fortuneSampleBlock('mbti-dream-sample-anchor','※ 아래는 INTJ 유형이 ‘하늘’ 꿈을 골랐을 때의 꿈해몽 키워드 풀이 샘플이에요. 위에서 나의 MBTI와 꿈을 직접 선택하면 나만의 결과를 볼 수 있어요.','mbti-dream-sample-content')
-        + window.fortuneGuideHtml('mbti-dream-dict')
+        + window.fortuneRefLink('dream-dict','📖','꿈 키워드 사전 보기','자주 꾸는 꿈 56가지의 상징과 해석을 한곳에서 확인해요')
         + '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:14px 18px;margin-top:16px;margin-bottom:16px">'
         + '<div style="font-weight:800;color:#b45309;font-size:13px;margin-bottom:6px">📝 에디터 노트</div>'
         + '<div style="color:#4b5563;font-size:14px;line-height:1.7">꿈 얘기를 MBTI로 풀어본다는 게 좀 억지스러울 수도 있는데, 재미로 보시면 은근 그럴싸해요.</div>'
