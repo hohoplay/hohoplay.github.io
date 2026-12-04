@@ -82,6 +82,11 @@ def fee_of(ps):
     if all(t=='완전무료' for t in tags): return 'free'
     if any(t.startswith('유료') for t in tags): return 'paid'
     return 'etc'
+# [ADD] 2026-12-04: 장소 에디터에서 직접 확인한 주차(무료/유료)도 '주차 가능'으로 센다. 카드에는 무료/유료까지 보여 준다.
+PKFEE={}
+for _p in P:
+    if _p.get('parking') in ('free','paid'): PKFEE[_p['contentid']]=_p['parking']
+PKSET|=set(PKFEE)
 def card(slug,key,area,allp,n_all):
     top=allp[:4]
     stops=[top[0]]; rest=top[1:]
@@ -93,7 +98,9 @@ def card(slug,key,area,allp,n_all):
     for i,x in enumerate(stops):
         tag={'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}.get(x.get('placeType'),'')
         cost={'완전무료':'💰 요금 무료','유료':'💳 요금 유료'}.get(x.get('costTag'),'')
-        li+=f'<li><a href="/festival/detail/{x["contentid"]}.html"><span class="n">{i+1}</span><span class="t">{html.escape(x["title"])}</span><span class="m">{tag}{" · "+cost if cost else ""}</span></a></li>'
+        pkt={'free':'🅿️ 주차 무료','paid':'🅿️ 주차 유료'}.get(PKFEE.get(x['contentid'])) or ('🅿️ 주차 가능' if x['contentid'] in PKSET else '')
+        mt=' · '.join(f'<span style="white-space:nowrap">{t}</span>' for t in (tag,cost,pkt) if t)
+        li+=f'<li><a href="/festival/detail/{x["contentid"]}.html"><span class="n">{i+1}</span><span class="t">{html.escape(x["title"])}</span><span class="m">{mt}</span></a></li>'
         if i<len(km): li+=f'<li class="mv">↓ 약 {km[i]:.1f}km</li>'
     th=''.join(f'<i style="background-image:url(\'{img_or_ph(x)}\')"></i>' for x in (stops+stops)[:3])
     area_short=area.split(' ',1)[1] if ' ' in area else area
@@ -251,9 +258,9 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <div class="wx"><label class="sw"><input type="checkbox" id="rain"><span class="tg"></span><span>☔ 날씨 궂은 날 미리보기 <small>(시안용 스위치)</small></span></label><p class="wxn" id="wxn" style="display:none">☔ 오늘 비 예보 <b>(강수확률 70%)</b> — <b>실내 코스를 먼저</b> 보여드려요. 각 지역에서 실내 장소가 많은 코스가 위로 올라옵니다. <small style="display:block;margin-top:4px;color:#475569">※ 70%는 시안용 예시 숫자예요. 실제로는 선택한 날짜 낮(9~21시) 최대 강수확률이 들어가요.</small></p></div>
 <nav class="seg" aria-label="보기 방식"><a href="#" class="on">코스 추천</a><a href="#">전체목록</a><a href="#">지도</a></nav>
 <div class="rgwrap"><p class="rgt">지역<small class="rgh">옆으로 밀어서 더 보기 →</small></p><div class="rgrid" id="rgrid"><button type="button" class="rg on" data-k="" data-all="1"><span class="ic">🗺️<em>{tot}</em></span><span class="lb">전체 ▾</span></button>{''.join(rbtn[k] for k in ROW if k in rbtn)}</div></div>
-<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="free">🆓 전부 무료</button><button type="button" data-v="paid">💳 유료 장소 포함</button><button type="button" data-v="etc">❔ 요금 확인 필요</button></div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능한 곳 포함</button></div><p class="pkn">공식 자료에서 주차 가능으로 확인된 곳만 걸러요. 자료가 없는 곳은 빠질 수 있어요.</p></div>
+<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="free">🆓 전부 무료</button><button type="button" data-v="paid">💳 유료 장소 포함</button><button type="button" data-v="etc">❔ 요금 확인 필요</button></div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능한 곳 포함</button></div><p class="pkn">공식 자료나 직접 확인으로 주차 가능이 확인된 곳만 걸러요. 자료가 없는 곳은 빠질 수 있어요.</p></div>
 <div class="ov" id="ov"></div><div class="sheet" id="sheet" role="dialog" aria-label="전체 지역"><div class="sh-h"><b>📍 전체 지역</b><button type="button" class="sh-x" id="shx" aria-label="닫기">✕</button></div><div class="shf"><div class="fr"><p class="rgt">주제</p><div class="fc" data-g="tp"><button type="button" class="on" data-v="">전체</button>{''.join(f'<button type="button" data-v="{k}">{ic} {lb}</button>' for k,ic,lb,_ in TOPICS)}</div></div>
-<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="free">🆓 전부 무료</button><button type="button" data-v="paid">💳 유료 장소 포함</button><button type="button" data-v="etc">❔ 요금 확인 필요</button></div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능한 곳 포함</button></div><p class="pkn">공식 자료에서 주차 가능으로 확인된 곳만 걸러요. 자료가 없는 곳은 빠질 수 있어요.</p></div>
+<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="free">🆓 전부 무료</button><button type="button" data-v="paid">💳 유료 장소 포함</button><button type="button" data-v="etc">❔ 요금 확인 필요</button></div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능한 곳 포함</button></div><p class="pkn">공식 자료나 직접 확인으로 주차 가능이 확인된 곳만 걸러요. 자료가 없는 곳은 빠질 수 있어요.</p></div>
 </div><p class="rgt">지역</p><div class="rgrid sh" id="shgrid">{''.join(rbtn[k] for k in rbtn)}</div><button type="button" class="sh-all" data-k="">🗺️ 전국 전체 코스 보기 ({tot})</button></div>
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button><button type="button" data-v="60">60km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
