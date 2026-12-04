@@ -1,0 +1,43 @@
+/* 호호플레이 하단 메뉴 제어 (footer.html 의 #hpbn)
+ *  - 하단 메뉴는 footer.html 에 진짜 링크로 들어 있다(검색 로봇이 읽는다). 이 파일은 켜고 끄기와 "지금 보는 곳" 표시만 한다.
+ *  - 자동으로 숨는 곳: 게임 화면, 전체화면 지도(festival/map.html · 목록 페이지의 지도 모드는 CSS 로 숨김), 글 입력 중(키보드가 올라올 때)
+ *  - 다른 페이지에서 끄고 싶으면 <head> 에 <meta name="hpbn" content="off"> 를 넣는다.
+ *  - 1024px 이상(PC)에서는 CSS 가 하단 메뉴를 보여 주지 않는다. */
+(function () {
+  'use strict';
+  if (window.__hpbn) return;
+  window.__hpbn = 1;
+  var nav = document.getElementById('hpbn');
+  if (!nav) return;
+  var de = document.documentElement, p = location.pathname;
+  var meta = document.querySelector('meta[name="hpbn"]');
+  var HIDE = [
+    /^\/(hoho-(?!pick)[^\/]*|mgame\d+|game\d+|jelly-pop-\d+|word-puzzle-dungeon|hoya-typing-rpg|hoya-proverb-typing|fortune-adventure)(\.html)?\/?$/,
+    /^\/festival\/map\.html$/
+  ];
+  var off = (meta && meta.getAttribute('content') === 'off') || HIDE.some(function (r) { return r.test(p); });
+  if (off) return;
+
+  var key = '';
+  if (p === '/' || p === '/index.html') key = 'home';
+  else if (/^\/festival\/poster\.html/.test(p)) key = 'poster';
+  else if (/^\/festival\/(tools|worldcup|camping-worldcup|roulette|pick|today-outing|plan-guide)\.html/.test(p)) key = 'tools';
+  else if (/^\/festival\//.test(p) || /^\/blog\/(kids-course|indoor-kids)\//.test(p)) key = 'kids';
+  else if (/^\/blog\/magazine\//.test(p)) key = 'mag';
+  if (key) {
+    var a = nav.querySelector('a[data-k="' + key + '"]');
+    if (a) a.setAttribute('aria-current', 'page');
+  }
+
+  de.classList.add('hpbn-on');
+
+  // 글자를 입력할 때는 키보드가 화면을 가리니 하단 메뉴를 잠시 숨긴다
+  function kb(e) {
+    var t = e.target;
+    if (!t || !t.tagName) return;
+    var typing = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|email|tel|url|number|password)?$/i.test(t.getAttribute('type') || ''));
+    if (typing) de.classList.toggle('hpbn-kb', e.type === 'focusin');
+  }
+  document.addEventListener('focusin', kb);
+  document.addEventListener('focusout', kb);
+})();
