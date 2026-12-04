@@ -92,14 +92,14 @@ def card(slug,key,area,allp,n_all):
     li=''
     for i,x in enumerate(stops):
         tag={'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}.get(x.get('placeType'),'')
-        cost={'완전무료':'무료','유료':'유료'}.get(x.get('costTag'),'')
+        cost={'완전무료':'💰 요금 무료','유료':'💳 요금 유료'}.get(x.get('costTag'),'')
         li+=f'<li><a href="/festival/detail/{x["contentid"]}.html"><span class="n">{i+1}</span><span class="t">{html.escape(x["title"])}</span><span class="m">{tag}{" · "+cost if cost else ""}</span></a></li>'
         if i<len(km): li+=f'<li class="mv">↓ 약 {km[i]:.1f}km</li>'
     th=''.join(f'<i style="background-image:url(\'{img_or_ph(x)}\')"></i>' for x in (stops+stops)[:3])
     area_short=area.split(' ',1)[1] if ' ' in area else area
     tps=sorted({t for x in stops for t in topics_of(x['title'])}); fee=fee_of(stops)
     return f'''<article class="card" data-id="{slug}" data-stops="{html.escape(json.dumps([[float(x['lat']),float(x['lng']),x['title']] for x in stops],ensure_ascii=False))}" data-lat="{sum(float(x['lat']) for x in stops)/len(stops):.5f}" data-lng="{sum(float(x['lng']) for x in stops)/len(stops):.5f}" data-in="{sum(1 for x in stops if x.get('placeType')=='실내')}" data-ar="{html.escape(area_short)}" data-tp="{' '.join(tps)}" data-fee="{fee}" data-pk="{sum(1 for x in stops if x['contentid'] in PKSET)}"><div class="thumbs">{th}</div><div class="body"><div class="reg">{html.escape(area)}{" · 자동 추천" if slug.startswith("auto-") else ""}</div><h3>{html.escape(area_short)} 하루 코스</h3>
-<p class="dist"></p><p class="inb">🏠 이 코스 {len(stops)}곳 중 실내 {sum(1 for x in stops if x.get('placeType')=='실내')}곳 · 실내외 {sum(1 for x in stops if x.get('placeType')=='실내외')}곳</p><p class="sub">등록 {n_all}곳 중 대표 {len(stops)}곳 · 무료 {free}곳</p><ol>{li}</ol>
+<p class="dist"></p><p class="inb">🏠 이 코스 {len(stops)}곳 중 실내 {sum(1 for x in stops if x.get('placeType')=='실내')}곳 · 실내외 {sum(1 for x in stops if x.get('placeType')=='실내외')}곳</p><p class="sub">등록 {n_all}곳 중 대표 {len(stops)}곳 · <span style="white-space:nowrap">💰 요금 무료 {free}곳</span></p><ol>{li}</ol>
 <button type="button" class="go plan" data-course="{slug}">📅 이 코스로 일정표 만들기</button><a class="go2" href="/festival/?region={key}">🗺️ 지도로 보기</a>{"" if slug.startswith("auto-") else f'<a class="more" href="/blog/kids-course/{slug}.html">코스 전체 {n_all}곳 보기 →</a>'}</div></article>'''
 ICON={'seoul': '🗼', 'daejeon': '🔬', 'daegu': '🍎', 'busan': '🌉', 'incheon': '✈️', 'gyeonggi': '🏙️', 'sejong': '🏛️', 'gangwon': '⛰️', 'chungbuk': '🌿', 'gyeongbuk': '🏯', 'gyeongnam': '🌊', 'chungnam': '🌾', 'jeonbuk': '🍚', 'jeonnam': '🌴', 'gwangju': '🎨', 'ulsan': '🐋', 'jeju': '🍊'}
 TOP5=['seoul','daejeon','daegu','busan','incheon']
