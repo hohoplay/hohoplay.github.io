@@ -19,6 +19,7 @@ exec(gs[gs.index('TOPICS=['):gs.index('def fee_of')])
 REG=[('seoul','서울','🗼',('서울',)),('daejeon','대전','🔬',('대전',)),('daegu','대구','🍎',('대구',)),('busan','부산','🌉',('부산',)),('incheon','인천','✈️',('인천',)),
 ('gyeonggi','경기','🏙️',('경기',)),('sejong','세종','🏛️',('세종',)),('gangwon','강원','⛰️',('강원',)),('chungbuk','충북','🌿',('충청북도','충북')),('gyeongbuk','경북','🏯',('경상북도','경북')),('gyeongnam','경남','🌊',('경상남도','경남')),
 ('chungnam','충남','🌾',('충청남도','충남')),('jeonbuk','전북','🍚',('전북','전라북도')),('jeonnam','전남','🌴',('전라남도','전남')),('gwangju','광주','🎨',('광주','전남광주')),('ulsan','울산','🐋',('울산',)),('jeju','제주','🍊',('제주',))]
+SIDO_ORDER=[('seoul','서울'),('busan','부산'),('daegu','대구'),('incheon','인천'),('daejeon','대전'),('sejong','세종'),('gyeonggi','경기'),('gangwon','강원'),('chungbuk','충북'),('gyeongbuk','경북'),('gyeongnam','경남'),('chungnam','충남'),('jeonbuk','전북'),('jeonnam','전남'),('gwangju','광주'),('ulsan','울산'),('jeju','제주')]  # 코스 추천 보기와 같은 지역 순서
 def rk(addr):
     a=addr.split()[0] if addr else ''
     for k,_,_,ps in REG:
@@ -74,16 +75,16 @@ EXTRA_CSS='''<style>
 .li .mt i{font-style:normal;padding:2px 6px;border-radius:6px;background:var(--soft);color:var(--pri)}.li .mt i.fr0{background:#dcfce7;color:#166534}.li .mt i.pd{background:#fef3c7;color:#92400e}.li p{margin:0;font-size:12px;color:var(--sub);line-height:1.5}
 .li .ac{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:6px}.li .ac a,.li .ac button{display:block;text-align:center;border-radius:9px;padding:8px;font-size:12px;font-weight:800;font-family:inherit;text-decoration:none;cursor:pointer}.li .ac .a1{background:#4f46e5;color:#fff;border:0}.li .ac .a2{border:1px solid var(--pri);color:var(--pri);background:none}
 .kt{display:flex;gap:6px;margin:0 0 12px}.kt button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 4px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}.kt button.on{background:#1e293b;border-color:#1e293b;color:#fff}.kt em{font-style:normal;opacity:.7;margin-left:3px;font-size:12px}
-#more{display:block;width:100%;margin:16px 0 4px;padding:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-weight:800;font-family:inherit;cursor:pointer}#cnt{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--sub)}.empty{padding:30px 10px;text-align:center;color:var(--sub);font-size:14px}
+#kd .rmore{display:block;width:100%;margin:16px 0 4px;padding:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-weight:800;font-family:inherit;cursor:pointer}#cnt{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--sub)}.empty{padding:30px 10px;text-align:center;color:var(--sub);font-size:14px}
 .nb{margin-left:auto;border:1px solid #4f46e5;background:#fff;color:#4f46e5;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}.nb.on{background:#4f46e5;color:#fff}
 .rad{display:none;margin:0 0 10px}.rad p{margin:0 0 6px}.dist{display:none;margin:0 0 6px;font-size:12px;font-weight:800;color:#c2410c}body.near .dist{display:block}.nlocn{margin:0 0 8px}
 .subr.fc{flex-wrap:wrap;overflow:visible;gap:8px}.subr.fc button{flex:0 0 auto}.subr .xmore{display:none}.subr.fold button.xh{display:none}.subr.xf .xmore{display:inline-block;border-style:dashed}.upd{display:block;margin:-4px 0 12px;font-size:12px;color:var(--sub);text-decoration:none;font-weight:700}.upd u{color:var(--pri)}html{scroll-behavior:smooth}#data-notice{scroll-margin-top:16px}#data-notice.fl p{animation:fl 1.6s ease}@keyframes fl{0%,60%{background:#fef9c3;border-color:#facc15}100%{background:#f8fafc}}
-.sb2{display:none;margin:0 0 10px}.li .ph .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#e0e7ff,#fce7f3)}
+.rs{margin:0 0 8px}.rs .subr{margin:0 0 10px}.li .ph .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#e0e7ff,#fce7f3)}
 </style>'''
 JS=r'''<script>
 var ITEMS=__DATA__;
-(function(){var q=document.getElementById('q'),ind=document.getElementById('indoor'),res=document.getElementById('sres'),list=document.getElementById('kd'),cnt=document.getElementById('cnt'),more=document.getElementById('more');
-var st='',sub='',tp='',fee='',pk='',kind='',shown=0,PAGE=24,rows=[],W=['일','월','화','수','목','금','토'];
+(function(){var q=document.getElementById('q'),ind=document.getElementById('indoor'),res=document.getElementById('sres'),list=document.getElementById('kd'),cnt=document.getElementById('cnt');
+var st='',sub='',tp='',fee='',pk='',kind='',PAGE=8,STEP=12,SH={},SSUB={},SFOLD={},GRP={},REGS=__REGS__,rows=[],W=['일','월','화','수','목','금','토'];
 var sh=document.getElementById('sheet'),ov=document.getElementById('ov'),bs=[].slice.call(document.querySelectorAll('.rg[data-k]'));
 var dsel=null,near=false,pos=null,rad=0,nbtn=document.getElementById('nearbtn');
 function hav(a,b,c,d){var R=6371,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h));} /* 선택한 날짜 범위 [from,to] yyyymmdd */
@@ -96,34 +97,46 @@ a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button 
 else{m='<i>📅 '+fd(i.sd)+' ~ '+fd(i.ed)+'</i><i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>';
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-fplan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 return '<article class="li" data-id="'+i.id+'">'+ph+'<div class="bx"><div class="mt">'+m+'</div><h3>'+esc(i.n)+'</h3>'+dk+'<p>'+esc(i.d||'')+'</p><div class="ac">'+a+'</div></div></article>';}
-function okf(i,w,noReg){if(kind&&i.t!==kind)return false;if(!noReg&&st&&i.r!==st)return false;if(!noReg&&sub&&i.s!==sub)return false;if(fee&&i.c!==fee)return false;if(pk&&i.pk!==1)return false;
+function okf(i,w,noReg){if(kind&&i.t!==kind)return false;if(fee&&i.c!==fee)return false;if(pk&&i.pk!==1)return false;
 if(tp&&(i.t!=='p'||i.tp.indexOf(tp)<0))return false;if(ind.checked&&!(i.t==='p'&&i.pt!=='실외'))return false;
 if(w&&i._t.indexOf(w)<0)return false;if(near){var km=hav(pos[0],pos[1],i.la,i.ln);if(!noReg)i._km=km;if(rad&&km>rad)return false;}
 if(dsel&&i.t==='f'&&!(i.sd<=dsel[1]&&i.ed>=dsel[0]))return false;return true;}
 function filt(){var w=q.value.replace(/\s+/g,'').toLowerCase();
-rows=ITEMS.filter(function(i){return okf(i,w,false)});if(near)rows.sort(function(a,b){return a._km-b._km});}
+rows=ITEMS.filter(function(i){return okf(i,w,false)});
+if(near)rows.sort(function(a,b){return a._km-b._km});
+else if(kind==='')rows=rows.filter(function(i){return i.t==='f'}).concat(rows.filter(function(i){return i.t!=='f'}));}
 /* 지역 버튼의 숫자: 지역을 뺀 나머지 조건(요금·주차·주제·축제/장소·날짜·검색·내 주변)에 맞는 개수로 바꾼다 */
 function rcounts(){var w=q.value.replace(/\s+/g,'').toLowerCase(),m={},t=0;ITEMS.forEach(function(i){if(okf(i,w,true)){m[i.r]=(m[i.r]||0)+1;t++}});
 [].forEach.call(document.querySelectorAll('.rg'),function(b){var e=b.querySelector('em');if(!e)return;var k=b.getAttribute('data-k'),n=k?(m[k]||0):t;e.textContent=n;if(k)b.classList.toggle('z',!n)});}
-function counts(){var base=ITEMS.filter(function(i){return (!st||i.r===st)&&(!sub||i.s===sub)&&(!fee||i.c===fee)&&(!pk||i.pk===1)&&(!(tp&&i.t==='p')||i.tp.indexOf(tp)>=0)&&(!tp||i.t==='p'||kind==='f')&&(!dsel||i.t!=='f'||(i.sd<=dsel[1]&&i.ed>=dsel[0]))});
+function counts(){var base=ITEMS.filter(function(i){return (!fee||i.c===fee)&&(!pk||i.pk===1)&&(!(tp&&i.t==='p')||i.tp.indexOf(tp)>=0)&&(!tp||i.t==='p'||kind==='f')&&(!dsel||i.t!=='f'||(i.sd<=dsel[1]&&i.ed>=dsel[0]))});
 var np=base.filter(function(i){return i.t==='p'}).length;document.querySelector('#kt [data-v=""] em').textContent=base.length;document.querySelector('#kt [data-v=p] em').textContent=np;document.querySelector('#kt [data-v=f] em').textContent=base.length-np;}
-function draw(reset){window.__rows=rows;if(window.PCROWS)PCROWS(rows);if(reset){shown=0;list.innerHTML='';}var next=rows.slice(shown,shown+PAGE);list.insertAdjacentHTML('beforeend',next.map(card).join(''));shown+=next.length;
-more.style.display=shown<rows.length?'':'none';more.textContent='더 보기 ('+(rows.length-shown)+'개 남음)';
-cnt.textContent=rows.length?('총 '+rows.length+'곳'+(kind===''&&!st&&!sub&&!tp&&!fee&&!ind.checked&&!q.value?' · 열리는 축제 먼저':'')):'';
-if(!rows.length)list.innerHTML='<div class="empty" style="grid-column:1/-1">맞는 곳이 없어요. 조건을 바꿔 보세요.</div>';}
-function subs(rf){var w=document.getElementById('subw'),el=document.getElementById('subc');if(!st){w.style.display='none';return;}
-var w0=q.value.replace(/\s+/g,'').toLowerCase(),m0={},m={},t=0;ITEMS.forEach(function(i){if(i.r===st&&i.s){m0[i.s]=(m0[i.s]||0)+1;if(okf(i,w0,true)){m[i.s]=(m[i.s]||0)+1;t++}}});var k=Object.keys(m0).sort(function(a,b){return m0[b]-m0[a]});
-if(k.length<2){w.style.display='none';return;}
-el.classList.toggle('xf',k.length>6);if(!rf)el.classList.toggle('fold',k.length>6);var col=el.classList.contains('fold');el.innerHTML='<button type="button" class="'+(sub?'':'on')+'" data-a="">'+document.querySelector('.rg[data-k='+st+'] .lb').textContent+' 전체 '+t+'</button>'+k.map(function(x,n){return '<button type="button" class="'+(k.length>6&&n>=5?'xh ':'')+(sub===x?'on ':'')+(m[x]?'':'z')+'" data-a="'+esc(x)+'">'+esc(x)+' '+(m[x]||0)+'</button>'}).join('')+(k.length>6?'<button type="button" class="xmore" data-x="1">'+(col?'+ '+(k.length-5)+'곳 전체 보기 ▾':'접기 ▴')+'</button>':'');w.style.display='block';}
-function run(){filt();counts();rcounts();subs(true);draw(true);var on=q.value||ind.checked||st||tp||fee||kind;res.style.display='none';
-bs.forEach(function(b){var k=b.getAttribute('data-k');b.classList.toggle('on',b.hasAttribute('data-all')?st==='':k===st)});}
+/* 지역별 섹션(코스 추천과 같은 방식): 전국을 지역 순서대로 이어서 보여 주고, 지역 버튼은 그 지역으로 이동만 한다 */
+var BASE={};ITEMS.forEach(function(i){if(i.r&&i.s){var b=BASE[i.r]=BASE[i.r]||{};b[i.s]=(b[i.s]||0)+1}});
+function groups(){GRP={};var g=[];
+if(near){var o={k:'near',l:'📍 내 주변',all:rows,items:rows};GRP.near=o;return [o];}
+var by={};rows.forEach(function(i){(by[i.r]=by[i.r]||[]).push(i)});
+REGS.forEach(function(r){var a=by[r[0]]||[];if(!a.length)return;var sb=SSUB[r[0]]||'',it=sb?a.filter(function(i){return i.s===sb}):a;if(sb&&!it.length){SSUB[r[0]]='';it=a;}var o={k:r[0],l:r[1],all:a,items:it};GRP[r[0]]=o;g.push(o);});
+return g;}
+function subHtml(x){if(x.k==='near')return '';var b=BASE[x.k]||{},k=Object.keys(b).sort(function(a,c){return b[c]-b[a]});if(k.length<2)return '';
+var m={};x.all.forEach(function(i){if(i.s)m[i.s]=(m[i.s]||0)+1});var sb=SSUB[x.k]||'',many=k.length>6,fold=many&&SFOLD[x.k]!==false;
+return '<div class="subr fc'+(many?' xf':'')+(fold?' fold':'')+'"><button type="button" class="'+(sb?'':'on')+'" data-a="">'+x.l+' 전체 '+x.all.length+'</button>'+k.map(function(a,n){return '<button type="button" class="'+(many&&n>=5?'xh ':'')+(sb===a?'on ':'')+(m[a]?'':'z')+'" data-a="'+esc(a)+'">'+esc(a)+' '+(m[a]||0)+'</button>'}).join('')+(many?'<button type="button" class="xmore" data-x="1">'+(fold?'+ '+(k.length-5)+'곳 전체 보기 ▾':'접기 ▴')+'</button>':'')+'</div>';}
+function secHtml(x){var n=x.items.length,sh=SH[x.k]||PAGE;
+return '<section class="rs" id="lr-'+x.k+'" data-k="'+x.k+'"><h2>'+x.l+' <small>'+n+'곳</small></h2>'+subHtml(x)+'<div class="kd">'+x.items.slice(0,sh).map(card).join('')+'</div>'+(n>sh?'<button type="button" class="rmore" data-k="'+x.k+'">'+x.l+' 더 보기 ('+(n-sh)+'개 남음)</button>':'')+'</section>';}
+function reSec(k){var x=GRP[k],el=document.getElementById('lr-'+k);if(!x||!el)return;if(k!=='near'){var sb=SSUB[k]||'';x.items=sb?x.all.filter(function(i){return i.s===sb}):x.all;}
+el.insertAdjacentHTML('afterend',secHtml(x));el.parentNode.removeChild(el);}
+function draw(){window.__rows=rows;if(window.PCROWS)PCROWS(rows);var g=groups();
+list.innerHTML=g.length?g.map(secHtml).join(''):'<div class="empty">맞는 곳이 없어요. 조건을 바꿔 보세요.</div>';
+cnt.textContent=rows.length?('총 '+rows.length+'곳'+(kind===''&&!tp&&!fee&&!ind.checked&&!q.value&&!near?' · 열리는 축제 먼저':'')):'';}
+function hl(){bs.forEach(function(b){var k=b.getAttribute('data-k');b.classList.toggle('on',b.hasAttribute('data-all')?st==='':k===st)});}
+function run(){SH={};filt();counts();rcounts();draw();res.style.display='none';hl();}
 function sheetT(on){sh.classList.toggle('on',on);ov.classList.toggle('on',on);}
-bs.forEach(function(b){b.addEventListener('click',function(){if(b.hasAttribute('data-all')){sheetT(true);return;}st=b.getAttribute('data-k');sub='';sheetT(false);subs();run();});});
-document.querySelector('.sh-all').addEventListener('click',function(){st='';sub='';sheetT(false);subs();run();window.scrollTo({top:0,behavior:'smooth'});});
+bs.forEach(function(b){b.addEventListener('click',function(){if(b.hasAttribute('data-all')){sheetT(true);return;}st=b.getAttribute('data-k');sheetT(false);hl();var sc=document.getElementById('lr-'+st);if(sc)sc.scrollIntoView({behavior:'smooth'});});});
+document.querySelector('.sh-all').addEventListener('click',function(){st='';sheetT(false);hl();window.scrollTo({top:0,behavior:'smooth'});});
 document.getElementById('shx').addEventListener('click',function(){sheetT(false)});ov.addEventListener('click',function(){sheetT(false)});
 document.addEventListener('click',function(e){var b=e.target.closest('.fc button,#kt button');if(!b)return;
-if(b.hasAttribute('data-x')){var sr=b.parentNode;if(sr.classList.contains('fold')){sr.classList.remove('fold');subs(true);}else{sr.classList.add('fold');var ob=sr.querySelector('button.on');if(ob&&ob.classList.contains('xh')){sub='';run();}else subs(true);}return;}
-if(b.closest('#subc')){sub=b.getAttribute('data-a');[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)});run();return;}
+var rs=b.closest('.rs');if(rs){var rk=rs.getAttribute('data-k');
+if(b.hasAttribute('data-x')){if(SFOLD[rk]!==false){SFOLD[rk]=false;}else{SFOLD[rk]=true;var ob=b.parentNode.querySelector('button.on');if(ob&&ob.classList.contains('xh'))SSUB[rk]='';}reSec(rk);return;}
+SSUB[rk]=b.getAttribute('data-a');reSec(rk);return;}
 if(b.closest('#kt')){kind=b.getAttribute('data-v');[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)});run();return;}
 var g=b.parentNode.getAttribute('data-g'),v=b.getAttribute('data-v');if(g==='tp')tp=v;else if(g==='fee')fee=v;else if(g==='pk')pk=v;else if(g==='rad')rad=+v||0;else return;
 [].forEach.call(document.querySelectorAll('.fc[data-g='+g+']'),function(el){[].forEach.call(el.children,function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)})});run();});
@@ -134,7 +147,7 @@ nbtn.addEventListener('click',function(){if(near){nearOff();return;}var fb=funct
 navigator.geolocation.getCurrentPosition(function(p){if(done)return;done=true;clearTimeout(t);nearOn([p.coords.latitude,p.coords.longitude],false)},function(){if(done)return;done=true;clearTimeout(t);fb()},{timeout:3500});});
 document.addEventListener('click',function(e){var a=e.target.closest('.rc');if(!a)return;var b=document.querySelector('.rg[data-k='+a.getAttribute('data-k')+']');if(b){e.preventDefault();b.click();window.scrollTo({top:0,behavior:'smooth'});}});
 document.getElementById('upd').addEventListener('click',function(e){e.preventDefault();var t=document.getElementById('data-notice');t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('fl');void t.offsetWidth;t.classList.add('fl');});
-more.addEventListener('click',function(){draw(false)});q.addEventListener('input',run);ind.addEventListener('change',run);
+document.addEventListener('click',function(e){var m=e.target.closest('.rmore');if(!m)return;var k=m.getAttribute('data-k');SH[k]=(SH[k]||PAGE)+STEP;reSec(k);});q.addEventListener('input',run);ind.addEventListener('change',run);
 /* 날짜 → 축제 필터 */
 window.__setRange=function(a,b){dsel=[a,b];run();};
 __DATEJS__
@@ -146,7 +159,8 @@ datejs2=datejs2.replace("note.textContent='📅 '+f(d)+' 운영시간","rng2(d);
 datejs2=datejs2.replace("function pick(k,auto){","function ymd(d){return iso(d).replace(/-/g,'')}function rng(k){var a,b;if(k==='today'){a=b=ymd(now)}else if(k==='tom'){a=b=ymd(add(1))}else{a=ymd(sat);b=ymd(sun)}window.__setRange(a,b)}function rng2(d){window.__setRange(ymd(d),ymd(d))}\nfunction pick(k,auto){",1)
 datejs2=datejs2.replace("📅 '+f(now)+' 운영시간 기준으로 보여드려요.","📅 '+f(now)+' 열리는 축제만 보여드려요.").replace("'📅 '+f(add(1))+' 운영시간 기준이에요.'","'📅 '+f(add(1))+' 열리는 축제만 보여드려요.'").replace("운영시간 기준이에요. 주말에만 여는 곳·휴관일은 방문 전 확인하세요.","열리는 축제만 보여드려요. 장소는 휴관일을 방문 전 확인하세요.").replace("' 운영시간 기준이에요.'+(wk?","' 열리는 축제만 보여드려요.'+(wk?")
 datejs2=datejs2.replace('내일 코스를 먼저 보여드려요. ','내일 날짜로 먼저 보여드려요. ')
-JS=JS.replace('__DATA__',json.dumps(items,ensure_ascii=False,separators=(',',':'))).replace('__DATEJS__',datejs2)
+import json as _j2
+JS=JS.replace('__REGS__',_j2.dumps([[k,l] for k,l in SIDO_ORDER],ensure_ascii=False)).replace('__DATA__',json.dumps(items,ensure_ascii=False,separators=(',',':'))).replace('__DATEJS__',datejs2)
 import re as _r
 m=_r.search(r'데이터 기준일: ([0-9.]+ [0-9:]+)',FOOT)
 ST=('기준 '+m.group(1)) if m else '기준일 확인'
@@ -158,14 +172,13 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <nav class="seg" aria-label="보기 방식"><a href="#">코스 추천</a><a href="#" class="on">전체목록</a><a href="#">지도</a></nav>
 <div class="kt" id="kt"><button type="button" class="on" data-v="">전체<em>{len(items)}</em></button><button type="button" data-v="p">📍 장소<em>{nP}</em></button><button type="button" data-v="f">🎪 축제<em>{nF}</em></button></div>
 <div class="rgwrap"><p class="rgt">지역<small class="rgh">옆으로 밀어서 더 보기 →</small></p><div class="rgrid" id="rgrid"><button type="button" class="rg on" data-k="" data-all="1"><span class="ic">🗺️<em>{len(items)}</em></span><span class="lb">전체 ▾</span></button>{''.join(rb(k) for k in ROW)}</div></div>
-<div class="fr sb2" id="subw"><p class="rgt">세부 지역</p><div class="subr fc" id="subc"></div></div>
 <div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee">{feec}</div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능</button></div><p class="pkn">공식 자료에서 주차 가능으로 확인된 곳만 걸러요(축제 제외). 자료가 없는 곳은 빠질 수 있어요.</p></div>
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="3">3km</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
 {sheet}
 {dtblock}
 <div class="nt">🎪 날짜는 <b>축제</b>에만 적용돼요(그 날 열리는 축제만 표시). 장소는 날짜와 상관없이 모두 보여드려요.</div>
-<p id="cnt"></p><a class="upd" id="upd" href="#data-notice">🎪 축제 정보는 하루 최대 3회 갱신 · __ST__ <u>자세히 ↓</u></a><div class="kd" id="kd"></div><button type="button" id="more">더 보기</button>
+<p id="cnt"></p><a class="upd" id="upd" href="#data-notice">🎪 축제 정보는 하루 최대 3회 갱신 · __ST__ <u>자세히 ↓</u></a><div id="kd"></div>
 </div>{MPNS['HTML']}</div>
 <div class="wrap" id="pcfoot">{FOOT}
 <p class="note">※ 시안이라 버튼 일부는 동작하지 않아요. 장소 {nP}곳(숨김 제외)과 현재 진행·예정 축제 {nF}개를 그대로 사용했어요.</p></div>
