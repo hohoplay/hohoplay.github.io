@@ -1099,7 +1099,7 @@ function card(i){var dk=(near&&i._km!=null)?'<p class="dist" style="display:bloc
 if(i.t==='p'){m=(i.pk?'<i>🅿️ 주차</i>':'')+(i.pt?'<i>'+({'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}[i.pt]||i.pt)+'</i>':'')+'<i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>'+(i.s?'<i>'+esc(i.s)+'</i>':'');
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-plan="'+i.id+'">📅 일정표 만들기</button>';}
 else{m='<i>📅 '+fd(i.sd)+' ~ '+fd(i.ed)+'</i><i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>';
-a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
+a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-fplan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 return '<article class="li" data-id="'+i.id+'">'+ph+'<div class="bx"><div class="mt">'+m+'</div><h3>'+esc(i.n)+'</h3>'+dk+'<p>'+esc(i.d||'')+'</p><div class="ac">'+a+'</div></div></article>';}
 function okf(i,w,noReg){if(kind&&i.t!==kind)return false;if(!noReg&&st&&i.r!==st)return false;if(!noReg&&sub&&i.s!==sub)return false;if(fee&&i.c!==fee)return false;if(pk&&i.pk!==1)return false;
 if(tp&&(i.t!=='p'||i.tp.indexOf(tp)<0))return false;if(ind.checked&&!(i.t==='p'&&i.pt!=='실외'))return false;
@@ -1249,7 +1249,7 @@ setTimeout(check,300);window.__wx=check;
 /* 일정표 만들기: 코스 카드 / 전체목록 장소 */
 (function(){
 function pad(n){return ('0'+n).slice(-2)}function fmt(m){return pad(Math.floor(m/60)%24)+':'+pad(m%60)}
-function modal(cb){if(window.HohoPlanModal){cb(window.HohoPlanModal);return;}var s=document.createElement('script');s.src='/festival/plan-modal.js?v=20261128c';
+function modal(cb){if(window.HohoPlanModal){cb(window.HohoPlanModal);return;}var s=document.createElement('script');s.src='/festival/plan-modal.js?v=20261204a';
 s.onload=function(){if(window.HohoPlanModal)cb(window.HohoPlanModal)};s.onerror=function(){alert('일정표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')};document.head.appendChild(s);}
 /* 공유 링크(?plan=…)로 들어오면 받은 일정표를 바로 연다 (검색에 따로 잡히지 않게 noindex) */
 (function(){var m=/[?&]plan=([A-Za-z0-9_.-]+)/.exec(location.search);if(!m)return;
@@ -1275,7 +1275,8 @@ else if(s&&t.closest('#hpSheetRoot .hp-plan')){s.style.zIndex='';s.removeAttribu
 window.__plan={place:function(id){modal(function(M){M.openPlace(id)})},spec:function(sp){modal(function(M){M.openCourse(sp)})}};
 document.addEventListener('click',function(e){var b=e.target.closest('.plan[data-course]');
 if(b){var c=b.closest('.card');if(!c)return;e.preventDefault();var sp=course(c);modal(function(M){M.openCourse(sp)});return;}
-var p=e.target.closest('[data-plan]');if(p){e.preventDefault();var id=p.getAttribute('data-plan');modal(function(M){M.openPlace(id)});}});
+var p=e.target.closest('[data-plan]');if(p){e.preventDefault();var id=p.getAttribute('data-plan');modal(function(M){M.openPlace(id)});return;}
+var fp=e.target.closest('[data-fplan]');if(fp){e.preventDefault();var fid=fp.getAttribute('data-fplan'),fds=window.__dsel||'';modal(function(M){M.openFestival(fid,fds)});}});
 })();
 
 /* 지도 열기: 탭·버튼·옛 지도 링크 */

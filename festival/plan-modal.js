@@ -5,6 +5,7 @@
  * 일정표 편집기 자체는 /festival/camp-plan.js 를 쓰고(월드컵·룰렛·포스터와 같은 편집기), 이 파일은 그 편집기를 담을 창만 만든다.
  *
  *  - window.HohoPlanModal.openPlace(contentid)  : 아이랑 장소(kids-○○○○) 하나를 기준으로 근처 나들이픽 2곳을 담은 하루 일정표
+ *  - window.HohoPlanModal.openFestival(contentid, dateIso) : 축제(festivals.json) 하나를 중심으로, 그날 근처 나들이픽 2곳을 담은 하루 일정표 ([ADD] 2026-12-04 전체목록 축제 카드)
  *  - window.HohoPlanModal.openCourse(spec)      : 코스 카드의 장소·예상 시간을 그대로 담은 일정표
  *        spec = { title, dateStr, rows:[{ time, title, memo, k:'n'|'f'|'x', pid?, src? }] }
  *  - 닫기: 오른쪽 위 ✕ / 어두운 바깥 / ESC / 브라우저 뒤로가기
@@ -15,7 +16,7 @@
   'use strict';
   if (window.HohoPlanModal) return;
 
-  var CP_URL = '/festival/camp-plan.js?v=20261130a';
+  var CP_URL = '/festival/camp-plan.js?v=20261204a';
   var DATA_URL = '/data/kids_places.json';
   var NEAR_KM = 10, FAR_KM = 25, WANT = 5, UNKNOWN_HOURS_PENALTY_KM = 2;
   var root, box, opened = false, pushed = false, prevOverflow = '';
@@ -170,6 +171,14 @@
     ['a4', '우천·미세먼지 때 바꿀 곳 정해 두기']
   ];
 
+  var CHECK_FEST = [
+    ['a1', '축제 행사 시간·장소 확인 (공식 홈페이지·전화)'],
+    ['a2', '프로그램·체험 참여 요금, 예약 필요 여부 확인'],
+    ['a3', '주차장·셔틀버스·교통 통제 확인 (사람이 몰리는 날은 일찍)'],
+    ['a4', '우천·한파·미세먼지 때 일정 바꾸기'],
+    ['a5', '아이 방한·우산·여벌 옷 챙기기']
+  ];
+
   function openPlace(contentid) {
     if (!contentid) return;
     showBox();
@@ -194,6 +203,90 @@
           title: '🗓️ 이 장소로 만든 나들이 일정표',
           sub: '{P}와 근처 나들이픽을 미리 담아 두었어요. 시간·일정·메모를 마음대로 고치고, 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
           checkA: CHECK_PLACE
+        }
+      });
+      box.scrollTop = 0;
+    }).catch(fail);
+  }
+
+  // ── 축제 카드의 "일정표 만들기" ──────────────────────────────────────────────────
+  //  festivals.json 의 축제 하나 + kids_places.json 의 근처 장소로 하루 일정을 미리 만든다.
+  //  행사 시작 시간이 데이터에 있으면 그 시간에 맞추고, 없으면 오전 11시로 잡는다(바꿀 수 있음).
+  function startMin(pt) {
+    var m = /(\d{1,2}):(\d{2})/.exec(String(pt || ''));
+    if (!m) return null;
+    var h = +m[1], mi = +m[2];
+    return (h > 23 || mi > 59) ? null : h * 60 + mi;
+  }
+  function hhmm(min) {
+    min = Math.max(0, Math.min(23 * 60 + 30, Math.round(min)));
+    var h = Math.floor(min / 60), m = min % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+  function kmText(km) {
+    if (typeof km !== 'number' || !isFinite(km)) return '';
+    if (km < 1) return Math.max(100, Math.round(km * 10) * 100) + 'm';
+    return (Math.round(km * 10) / 10).toFixed(1) + 'km';
+  }
+  function dotDate(s) { return s && s.length === 8 ? (+s.slice(4, 6)) + '.' + (+s.slice(6, 8)) : ''; }
+  function isoOf(s) { return s && s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : ''; }
+  function todayKstIso() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  // 일정 날짜: 목록에서 고른 날짜(축제 기간 안일 때) → 오늘(기간 안일 때) → 시작일
+  function festDate(f, picked) {
+    var a = isoOf(f.startDate), b = isoOf(f.endDate);
+    var inRange = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') && (!a || d >= a) && (!b || d <= b); };
+    if (inRange(picked)) return picked;
+    var t = todayKstIso();
+    if (inRange(t)) return t;
+    return a || '';
+  }
+
+  function openFestival(contentid, pickedDate) {
+    if (!contentid) return;
+    contentid = String(contentid);
+    showBox();
+    Promise.all([loadCampPlan(), loadData(), fetch('/data/festivals.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })]).then(function (r) {
+      var kids = r[1] || [], fests = r[2] || [];
+      var f = null;
+      for (var i = 0; i < fests.length; i++) { if (fests[i] && String(fests[i].contentid) === contentid) { f = fests[i]; break; } }
+      if (!f) throw new Error('festival not found');
+      var lat = +f.lat, lng = +f.lng, hasGeo = isFinite(lat) && isFinite(lng) && f.lat !== '' && f.lng !== '';
+      var near = hasGeo ? nearOf({ contentid: 'fest-' + contentid, lat: lat, lng: lng }, kids) : [];
+      var st = startMin(f.playTime);
+      var T = st == null ? 11 * 60 : Math.max(8 * 60, Math.min(20 * 60, st));
+      var when = [];
+      if (f.startDate) when.push(dotDate(f.startDate) + (f.endDate && f.endDate !== f.startDate ? '~' + dotDate(f.endDate) : ''));
+      var memo = ['행사 시간 확인'].concat(when);
+      if (f.addr) memo.push(String(f.addr).split(' (')[0]);
+      var rows = [
+        { time: hhmm(T - 60), title: '집 출발', memo: '', k: 'x' },
+        { time: hhmm(T), title: '🎪 ' + f.title, memo: memo.join(' · '), k: 'f', pid: f.hasDetail === false ? '' : contentid, lat: hasGeo ? lat : '', lng: hasGeo ? lng : '', src: f }
+      ];
+      var last = T + 120;                       // 행사 2시간 머무는 것으로 본다
+      if (T <= 14 * 60) {                       // 낮 행사: 근처 나들이픽 2곳을 이어서 담는다(저녁 행사는 빈 채로 두고 "더 넣기"로 고르게 한다)
+        near.slice(0, 2).forEach(function (n, k) {
+          var t = T + 120 + k * 120;
+          rows.push({ time: hhmm(t), title: '📍 ' + n.title, memo: '이 축제에서 약 ' + kmText(n.km) + ' · 운영시간 확인', k: 'n', pid: n.contentid || '', lat: n.lat, lng: n.lng, src: n });
+          last = t + 90;
+        });
+      }
+      rows.push({ time: hhmm(last + 30), title: '귀가', memo: '', k: 'out' });
+      var champ = {
+        contentid: 'fest-' + contentid, title: f.title, addr: f.addr || '', lat: hasGeo ? lat : '', lng: hasGeo ? lng : '',
+        tel: f.tel || '', hours: f.playTime || '', hasDetail: f.hasDetail !== false, _near: near, _date: festDate(f, pickedDate)
+      };
+      if (!opened) return;
+      hideMsg();
+      window.HohoCampPlan.open(champ, {
+        mode: 'day',
+        noDefaultNear: true,
+        rows: rows,
+        over: {
+          key: 'hp_festplan_v1', icon: '🎪', placeLabel: '축제', fromLabel: '이 축제에서', hasFest: false, noNear: '',
+          title: '🗓️ 이 축제로 만든 나들이 일정표',
+          paperTitle: '🎪 나의 축제 나들이 일정표',
+          sub: '축제와 근처 나들이픽을 미리 담아 두었어요. 행사 시간은 공식 안내에서 꼭 확인하고, 시간·일정·메모를 마음대로 고친 뒤 아래 <b>출발 전 확인표</b>까지 체크해서 인쇄하거나 PDF로 저장하세요.',
+          checkA: CHECK_FEST
         }
       });
       box.scrollTop = 0;
@@ -258,5 +351,5 @@
     });
   }
 
-  window.HohoPlanModal = { openPlace: openPlace, openCourse: openCourse, openShared: openShared, close: close };
+  window.HohoPlanModal = { openPlace: openPlace, openFestival: openFestival, openCourse: openCourse, openShared: openShared, close: close };
 })();

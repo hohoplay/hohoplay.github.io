@@ -97,7 +97,7 @@ setTimeout(check,300);window.__wx=check;
 /* 일정표 만들기: 코스 카드 / 전체목록 장소 */
 (function(){
 function pad(n){return ('0'+n).slice(-2)}function fmt(m){return pad(Math.floor(m/60)%24)+':'+pad(m%60)}
-function modal(cb){if(window.HohoPlanModal){cb(window.HohoPlanModal);return;}var s=document.createElement('script');s.src='/festival/plan-modal.js?v=20261128c';
+function modal(cb){if(window.HohoPlanModal){cb(window.HohoPlanModal);return;}var s=document.createElement('script');s.src='/festival/plan-modal.js?v=20261204a';
 s.onload=function(){if(window.HohoPlanModal)cb(window.HohoPlanModal)};s.onerror=function(){alert('일정표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')};document.head.appendChild(s);}
 /* 공유 링크(?plan=…)로 들어오면 받은 일정표를 바로 연다 (검색에 따로 잡히지 않게 noindex) */
 (function(){var m=/[?&]plan=([A-Za-z0-9_.-]+)/.exec(location.search);if(!m)return;
@@ -123,7 +123,8 @@ else if(s&&t.closest('#hpSheetRoot .hp-plan')){s.style.zIndex='';s.removeAttribu
 window.__plan={place:function(id){modal(function(M){M.openPlace(id)})},spec:function(sp){modal(function(M){M.openCourse(sp)})}};
 document.addEventListener('click',function(e){var b=e.target.closest('.plan[data-course]');
 if(b){var c=b.closest('.card');if(!c)return;e.preventDefault();var sp=course(c);modal(function(M){M.openCourse(sp)});return;}
-var p=e.target.closest('[data-plan]');if(p){e.preventDefault();var id=p.getAttribute('data-plan');modal(function(M){M.openPlace(id)});}});
+var p=e.target.closest('[data-plan]');if(p){e.preventDefault();var id=p.getAttribute('data-plan');modal(function(M){M.openPlace(id)});return;}
+var fp=e.target.closest('[data-fplan]');if(fp){e.preventDefault();var fid=fp.getAttribute('data-fplan'),fds=window.__dsel||'';modal(function(M){M.openFestival(fid,fds)});}});
 })();
 
 /* 지도 열기: 탭·버튼·옛 지도 링크 */

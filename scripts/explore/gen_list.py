@@ -94,7 +94,7 @@ function card(i){var dk=(near&&i._km!=null)?'<p class="dist" style="display:bloc
 if(i.t==='p'){m=(i.pk?'<i>🅿️ 주차</i>':'')+(i.pt?'<i>'+({'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}[i.pt]||i.pt)+'</i>':'')+'<i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>'+(i.s?'<i>'+esc(i.s)+'</i>':'');
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-plan="'+i.id+'">📅 일정표 만들기</button>';}
 else{m='<i>📅 '+fd(i.sd)+' ~ '+fd(i.ed)+'</i><i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>';
-a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
+a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-fplan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 return '<article class="li" data-id="'+i.id+'">'+ph+'<div class="bx"><div class="mt">'+m+'</div><h3>'+esc(i.n)+'</h3>'+dk+'<p>'+esc(i.d||'')+'</p><div class="ac">'+a+'</div></div></article>';}
 function okf(i,w,noReg){if(kind&&i.t!==kind)return false;if(!noReg&&st&&i.r!==st)return false;if(!noReg&&sub&&i.s!==sub)return false;if(fee&&i.c!==fee)return false;if(pk&&i.pk!==1)return false;
 if(tp&&(i.t!=='p'||i.tp.indexOf(tp)<0))return false;if(ind.checked&&!(i.t==='p'&&i.pt!=='실외'))return false;
