@@ -93,7 +93,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function fd(s){return (+s.slice(4,6))+'.'+(+s.slice(6,8))}
 function card(i){var dk=(near&&i._km!=null)?'<p class="dist" style="display:block">📍 내 위치에서 약 '+i._km.toFixed(i._km<10?1:0)+'km</p>':'';var m='',a='',ph='<div class="ph" style="'+(i.im?'background-image:url('+i.im+')':'')+'" role="img" aria-label="'+esc(i.n)+'">'+(i.im?'':'<span class="fb">'+(i.t==='f'?'🎪':({mus:'🏛️',sci:'🔬',park:'🌳',lib:'📚',play:'🎠',zoo:'🐠'}[i.tp[0]]||'📍'))+'</span>')+'<span class="bd '+i.t+'">'+(i.t==='p'?'📍 장소':'🎪 축제')+'</span></div>';
 if(i.t==='p'){m=(i.pk?'<i>🅿️ 주차</i>':'')+(i.pt?'<i>'+({'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}[i.pt]||i.pt)+'</i>':'')+'<i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>'+(i.s?'<i>'+esc(i.s)+'</i>':'');
-a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-plan="'+i.id+'">📅 일정표 만들기</button>';}
+a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-plan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 else{m='<i>📅 '+fd(i.sd)+' ~ '+fd(i.ed)+'</i><i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'무료',paid:'유료',etc:'요금 확인'}[i.c])+'</i>';
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-fplan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 return '<article class="li" data-id="'+i.id+'">'+ph+'<div class="bx"><div class="mt">'+m+'</div><h3>'+esc(i.n)+'</h3>'+dk+'<p>'+esc(i.d||'')+'</p><div class="ac">'+a+'</div></div></article>';}
