@@ -47,6 +47,25 @@
         @media (min-width:768px){.hpf-pc{display:grid}.hpf-m{display:none}}
         @media (max-width:767px){.hpf{padding:48px 0 calc(96px + env(safe-area-inset-bottom,0px))}.hpf-news{margin-bottom:32px}.hpf-desc{font-size:16px}.hpf-bottom{margin-top:40px}}
     </style>
+    <style id="hpbn-css">
+        /* ── 하단 메뉴 (모바일·태블릿 전용, 1024px 미만) ──
+           진짜 링크(<a href>)라 검색 로봇도 읽는다. 켜짐/꺼짐은 /footer-nav.js 가 정한다(html.hpbn-on).
+           게임 화면·전체화면 지도(body.mapmode)·글 입력 중에는 자동으로 숨는다. PC(1024px 이상)에는 없다. */
+        .hpbn{display:none}
+        .hpf .hpbn a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;padding:0 2px;color:#64748b;text-decoration:none;font-size:10.5px;font-weight:700;line-height:1.15;text-align:center;word-break:keep-all}
+        .hpf .hpbn a b{font-size:19px;line-height:1;font-weight:400}
+        .hpf .hpbn a:hover,.hpf .hpbn a[aria-current=page]{color:#4f46e5}
+        @media (max-width:1023px){
+            html.hpbn-on .hpbn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid #e2e8f0;box-shadow:0 -2px 10px rgba(15,23,42,.08);padding-bottom:env(safe-area-inset-bottom)}
+            html.hpbn-on.hpbn-kb .hpbn,body.mapmode .hpbn{display:none!important}
+            html.hpbn-on .hpf::after{content:"";display:block;height:calc(56px + env(safe-area-inset-bottom))}
+            /* 기존 리모콘(오른쪽 아래 둥근 버튼): 지도·포스터·홈은 하단 메뉴에 있으니 숨기고 '맨 위' 버튼만 하단 메뉴 위로 올린다 */
+            html.hpbn-on .fz-remote{bottom:calc(68px + env(safe-area-inset-bottom))!important}
+            html.hpbn-on .fz-remote a.fz-rbtn{display:none!important}
+            html.hpbn-on .rm{bottom:calc(68px + env(safe-area-inset-bottom))!important}
+            html.hpbn-on .rm a{display:none!important}
+        }
+    </style>
     <style id="mm-compact">
         /* 모바일 햄버거 메뉴 컴팩트(2열): #mobile-menu(일반 페이지)·#game-mobile-menu(게임 페이지) 공통.
            메뉴가 길어 아래가 잘리던 문제 해결 — 전체 메뉴가 한 화면에 보이도록 항목 간격을 줄이고 2열로 배치 */
@@ -182,6 +201,14 @@
         <p class="hpf-visit" id="hpf-visit" style="display:none">누적 방문 <b id="hpf-visit-n"></b>회<span id="hpf-visit-s"></span> · Google 애널리틱스 기준<img alt="" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="this.onload=null;fetch('https://raw.githubusercontent.com/hohoplay/hohoplay.github.io/stats/visitors.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(d){var n=document.getElementById('hpf-visit-n'),p=document.getElementById('hpf-visit');if(!n||!p||!d||!(d.total>0))return;n.textContent=d.total.toLocaleString('ko-KR');if(d.since){document.getElementById('hpf-visit-s').textContent=' ('+d.since.replace(/-/g,'.')+'부터)'}p.style.display='block'}).catch(function(){})"></p>
         &copy; 2026 HOHO PLAY. All rights reserved.
     </div>
+    <nav class="hpbn" id="hpbn" aria-label="하단 메뉴">
+        <a href="/" data-k="home"><b>🏠</b>홈</a>
+        <a href="/festival/" data-k="kids"><b>🧒</b>아이랑 나들이</a>
+        <a href="/festival/tools.html" data-k="tools"><b>🧰</b>나들이 도구</a>
+        <a href="/festival/poster.html" data-k="poster"><b>🎪</b>포스터</a>
+        <a href="/blog/magazine/" data-k="mag"><b>📰</b>매거진</a>
+        <img alt="" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" onload="this.onload=null;var s=document.createElement('script');s.src='/footer-nav.js?v=20261204a';document.body.appendChild(s)">
+    </nav>
 </footer>
 <script>
 function footerNav(page) {
