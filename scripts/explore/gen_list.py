@@ -40,6 +40,8 @@ def _pk_load():
                 out.add(k)
     return out
 PKSET=_pk_load()
+PKFEE={p['contentid']:p['parking'] for p in json.load(open(S+'data/kids_places.json',encoding='utf-8')) if not p.get('hidden') and p.get('parking') in ('free','paid')}   # 에디터에서 직접 확인한 주차
+PKSET|=set(PKFEE)
 P=[x for x in json.load(open(S+'data/kids_places.json',encoding='utf-8')) if not x.get('hidden')]
 for p in P:
     tg=p.get('costTag') or ''
@@ -48,6 +50,7 @@ for p in P:
     d=(p.get('desc') or '').strip()
     items.append(dict(la=round(float(p['lat']),4),ln=round(float(p['lng']),4),t='p',id=p['contentid'],n=p['title'],r=rk(p['addr']),s=sp,im=(img(p.get('image')) or ph_img(p)),pt=p.get('placeType') or '',c=c,tp=topics_of(p['title']),d=d[:64]))
     if p['contentid'] in PKSET: items[-1]['pk']=1
+    if p['contentid'] in PKFEE: items[-1]['pf']=PKFEE[p['contentid']]
 import datetime as _dt
 today=(_dt.datetime.utcnow()+_dt.timedelta(hours=9)).strftime('%Y%m%d')
 F=[f for f in json.load(open(S+'data/festivals.json',encoding='utf-8')) if f.get('type')=='festival' and f['endDate']>=today]
@@ -67,7 +70,7 @@ def rb(k): return f'<button type="button" class="rg" data-k="{k}"><span class="i
 nP=sum(1 for i in items if i['t']=='p'); nF=len(items)-nP
 tpc=''.join(f'<button type="button" data-v="{k}">{ic} {lb}</button>' for k,ic,lb,_ in TOPICS)
 feec='<button type="button" class="on" data-v="">전체</button><button type="button" data-v="free">🆓 무료</button><button type="button" data-v="paid">💳 유료</button><button type="button" data-v="etc">❔ 요금 확인 필요</button>'
-sheet=f'''<div class="ov" id="ov"></div><div class="sheet" id="sheet" role="dialog" aria-label="전체 지역"><div class="sh-h"><b>📍 전체 지역</b><button type="button" class="sh-x" id="shx" aria-label="닫기">✕</button></div><div class="shf"><div class="fr"><p class="rgt">주제 <small style="font-weight:600">(장소에만 적용)</small></p><div class="fc" data-g="tp"><button type="button" class="on" data-v="">전체</button>{tpc}</div></div><div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee">{feec}</div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능</button></div><p class="pkn">공식 자료에서 주차 가능으로 확인된 곳만 걸러요(축제 제외). 자료가 없는 곳은 빠질 수 있어요.</p></div></div><p class="rgt">지역</p><div class="rgrid sh" id="shgrid">{''.join(rb(k) for k,_,_,_ in REG)}</div><button type="button" class="sh-all" data-k="">🗺️ 전국 전체 보기 ({len(items)})</button></div>'''
+sheet=f'''<div class="ov" id="ov"></div><div class="sheet" id="sheet" role="dialog" aria-label="전체 지역"><div class="sh-h"><b>📍 전체 지역</b><button type="button" class="sh-x" id="shx" aria-label="닫기">✕</button></div><div class="shf"><div class="fr"><p class="rgt">주제 <small style="font-weight:600">(장소에만 적용)</small></p><div class="fc" data-g="tp"><button type="button" class="on" data-v="">전체</button>{tpc}</div></div><div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee">{feec}</div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능</button></div><p class="pkn">공식 자료나 직접 확인으로 주차 가능이 확인된 곳만 걸러요(축제 제외). 자료가 없는 곳은 빠질 수 있어요.</p></div></div><p class="rgt">지역</p><div class="rgrid sh" id="shgrid">{''.join(rb(k) for k,_,_,_ in REG)}</div><button type="button" class="sh-all" data-k="">🗺️ 전국 전체 보기 ({len(items)})</button></div>'''
 EXTRA_CSS='''<style>
 .rg.z,.fc button.z{opacity:.4}.pkn{margin:4px 0 0;font-size:11px;color:var(--sub)}.kd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.li{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .li .ph{position:relative;aspect-ratio:4/3;background:#c7d2fe center/cover no-repeat}.li .bd{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#fff}.bd.p{background:#4f46e5}.bd.f{background:#e11d48}
@@ -92,7 +95,7 @@ ITEMS.forEach(function(i){i._t=(i.n+i.s+(i.d||'')).replace(/\s+/g,'').toLowerCas
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fd(s){return (+s.slice(4,6))+'.'+(+s.slice(6,8))}
 function card(i){var dk=(near&&i._km!=null)?'<p class="dist" style="display:block">📍 내 위치에서 약 '+i._km.toFixed(i._km<10?1:0)+'km</p>':'';var m='',a='',ph='<div class="ph" style="'+(i.im?'background-image:url('+i.im+')':'')+'" role="img" aria-label="'+esc(i.n)+'">'+(i.im?'':'<span class="fb">'+(i.t==='f'?'🎪':({mus:'🏛️',sci:'🔬',park:'🌳',lib:'📚',play:'🎠',zoo:'🐠'}[i.tp[0]]||'📍'))+'</span>')+'<span class="bd '+i.t+'">'+(i.t==='p'?'📍 장소':'🎪 축제')+'</span></div>';
-if(i.t==='p'){m=(i.pk?'<i>🅿️ 주차 가능</i>':'')+(i.pt?'<i>'+({'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}[i.pt]||i.pt)+'</i>':'')+'<i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'💰 요금 무료',paid:'💳 요금 유료',etc:'❔ 요금 확인'}[i.c])+'</i>'+(i.s?'<i>'+esc(i.s)+'</i>':'');
+if(i.t==='p'){m=(i.pk?'<i>'+(i.pf==='free'?'🅿️ 주차 무료':i.pf==='paid'?'🅿️ 주차 유료':'🅿️ 주차 가능')+'</i>':'')+(i.pt?'<i>'+({'실내':'🏠 실내','실외':'🌳 실외','실내외':'🔀 실내외'}[i.pt]||i.pt)+'</i>':'')+'<i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'💰 요금 무료',paid:'💳 요금 유료',etc:'❔ 요금 확인'}[i.c])+'</i>'+(i.s?'<i>'+esc(i.s)+'</i>':'');
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-plan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
 else{m='<i>📅 '+fd(i.sd)+' ~ '+fd(i.ed)+'</i><i class="'+(i.c==='free'?'fr0':i.c==='paid'?'pd':'')+'">'+({free:'💰 요금 무료',paid:'💳 요금 유료',etc:'❔ 요금 확인'}[i.c])+'</i>';
 a='<a class="a1" href="/festival/detail/'+i.id+'.html">상세 보기</a><button type="button" class="a2" data-fplan="'+i.id+'">📅 일정표 만들기</button><a class="a2" href="/festival/?id='+i.id+'">🗺️ 지도로 보기</a>';}
@@ -172,7 +175,7 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <nav class="seg" aria-label="보기 방식"><a href="#">코스 추천</a><a href="#" class="on">전체목록</a><a href="#">지도</a></nav>
 <div class="kt" id="kt"><button type="button" class="on" data-v="">전체<em>{len(items)}</em></button><button type="button" data-v="p">📍 장소<em>{nP}</em></button><button type="button" data-v="f">🎪 축제<em>{nF}</em></button></div>
 <div class="rgwrap"><p class="rgt">지역<small class="rgh">옆으로 밀어서 더 보기 →</small></p><div class="rgrid" id="rgrid"><button type="button" class="rg on" data-k="" data-all="1"><span class="ic">🗺️<em>{len(items)}</em></span><span class="lb">전체 ▾</span></button>{''.join(rb(k) for k in ROW)}</div></div>
-<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee">{feec}</div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능</button></div><p class="pkn">공식 자료에서 주차 가능으로 확인된 곳만 걸러요(축제 제외). 자료가 없는 곳은 빠질 수 있어요.</p></div>
+<div class="fr"><p class="rgt">이용요금</p><div class="fc" data-g="fee">{feec}</div></div><div class="fr"><p class="rgt">주차</p><div class="fc" data-g="pk"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="1">🅿️ 주차 가능</button></div><p class="pkn">공식 자료나 직접 확인으로 주차 가능이 확인된 곳만 걸러요(축제 제외). 자료가 없는 곳은 빠질 수 있어요.</p></div>
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="3">3km</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
 {sheet}
