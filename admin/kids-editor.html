@@ -430,6 +430,13 @@ async function loadData(keepDraft){
   }
   render();
   if (restored) toast('저장하지 않았던 변경 ' + restored + '건을 다시 불러왔어요', 3200);
+  if (draftSkipped.length) {
+    scheduleDraft();                                    // 임시 보관에서도 빼 둔다
+    openDlg('이미 있는 장소라 다시 만들지 않았어요',
+      '<p>이 브라우저에 저장 안 된 채 남아 있던 신규 ' + draftSkipped.length + '곳이 목록에 이미 있는 장소와 같아서(이름·주소 동일) 새로 만들지 않았어요.</p>' +
+      draftSkipped.map(function (x) { return '<div class="chg"><b>' + esc(x.title || '(이름 없음)') + '</b> <span class="d">→ 이미 ' + esc(x.of.contentid) + '</span></div>'; }).join('') +
+      '<p class="help">같은 장소를 따로 만들려던 게 아니라면 그대로 두시면 돼요.</p>', [{ label: '확인', primary: true }]);
+  }
 }
 
 /* ---------- 변경 계산 ---------- */
@@ -464,7 +471,10 @@ function applyChanges(R, ch){
     Object.keys(m.set).forEach(function (k) { R[i][k] = clone(m.set[k]); });
     m.unset.forEach(function (k) { delete R[i][k]; });
   });
+  ch.skipped = [];
   ch.added.forEach(function (r) {
+    var dup = strictDup(r, R);                            // 최신 파일에 같은 이름·주소가 이미 있으면 새로 만들지 않는다
+    if (dup) { ch.skipped.push({ rec: r, of: dup }); return; }
     var rec = clone(r);
     if (idx(rec.contentid) >= 0) rec.contentid = nextId(R); // 같은 번호를 다른 쪽에서 먼저 썼다면 새 번호로
     R.push(rec);
@@ -481,7 +491,9 @@ function saveDraft(){
   if (!ch.count) { lsDel(draftKey()); return; }
   lsSet(draftKey(), JSON.stringify({ added: ch.added, deleted: ch.deleted, modified: ch.modified.map(function (m) { return { id: m.id, set: m.set, unset: m.unset }; }) }));
 }
+var draftSkipped = [];
 function restoreDraft(){
+  draftSkipped = [];
   var d = null;
   try { d = JSON.parse(lsGet(draftKey()) || 'null'); } catch (e) {}
   if (!d) return 0;
@@ -494,12 +506,31 @@ function restoreDraft(){
     n++;
   });
   (d.deleted || []).forEach(function (id) { var i = cur.findIndex(function (r) { return r.contentid === id; }); if (i >= 0) { cur.splice(i, 1); n++; } });
-  (d.added || []).forEach(function (r) { if (byId[r.contentid]) r.contentid = nextId(cur); cur.push(r); n++; });
+  (d.added || []).forEach(function (r) {
+    var dup = strictDup(r, cur);                         // 이미 목록에 있는 장소면 다시 만들지 않는다
+    if (dup) { draftSkipped.push({ title: r.title, of: dup }); return; }
+    if (byId[r.contentid]) r.contentid = nextId(cur);
+    cur.push(r); n++;
+  });
   return n;
 }
 
 /* ---------- 유틸: 값 정리·검색 ---------- */
 function normKey(s){ return String(s || '').toLowerCase().replace(/[\s\-_·.,()\[\]{}'"~!@#$%^&*+=:;<>?\/\\|]/g, ''); }
+/* 같은 장소가 두 번 들어가는 사고를 막는 안전장치(2026-12-04):
+   이름과 주소 앞부분이 모두 같으면 같은 장소로 본다. 운영 OFF(hidden)·"notDuplicateOf"로 다르다고 표시한 항목은 제외.
+   - 임시 보관 복원, 저장 두 곳에서 쓴다. 신규 번호가 겹쳤을 때 새 번호를 붙여 다시 만들던 것을 막는다. */
+function strictDup(rec, list){
+  var t = normKey(rec.title), a = normKey(rec.addr).slice(0, 12);
+  if (t.length < 2 || a.length < 6) return null;
+  var skip = {}; (rec.notDuplicateOf || []).forEach(function (x) { skip[x] = 1; });
+  for (var i = 0; i < list.length; i++) {
+    var o = list[i];
+    if (o === rec || o.hidden || skip[o.contentid] || (o.notDuplicateOf || []).indexOf(rec.contentid) >= 0) continue;
+    if (normKey(o.title) === t && normKey(o.addr).slice(0, 12) === a) return o;
+  }
+  return null;
+}
 function hasVal(v){ return !(v == null || String(v).trim() === ''); }
 function findSimilar(rec){
   var t = normKey(rec.title), a = normKey(rec.addr).slice(0, 18), out = [];
@@ -633,7 +664,9 @@ function updateSaveBar(){
   if (ch.added.length) parts.push('신규 ' + ch.added.length);
   if (ch.modified.length) parts.push('수정 ' + ch.modified.length);
   if (ch.deleted.length) parts.push('삭제 ' + ch.deleted.length);
+  var dupN = ch.added.filter(function (r) { return strictDup(r, base); }).length;
   $('#saveMsg').innerHTML = '저장 전 변경 ' + ch.count + '건 (' + parts.join(' · ') + ')' +
+    (dupN ? '<small style="color:#b45309;font-weight:700">⚠️ 신규 ' + dupN + '곳은 이미 있는 장소와 이름·주소가 같아서, 저장해도 새로 만들지 않아요.</small>' : '') +
     '<small>' + (canPush ? '저장하면 GitHub의 데이터 파일이 바로 바뀌고, 수정일이 기록돼요.' : '저장하려면 설정(⚙️)에서 GitHub 토큰이 필요해요. 지금은 이 브라우저에 임시 보관 중이에요.') + '</small>';
   $('#saveBtn').disabled = false;
 }
@@ -880,7 +913,7 @@ function openDlg(head, body, buttons){
 function short(v){ var s = typeof v === 'string' ? v : JSON.stringify(v); if (s == null) s = ''; return s.length > 70 ? s.slice(0, 70) + '…' : s; }
 function showChanges(){
   var ch = computeChanges(), h = '';
-  ch.added.forEach(function (r) { h += '<div class="chg"><b>➕ 신규 · ' + esc(r.title || '(이름 없음)') + '</b> <span class="d">' + esc(r.contentid) + ' · ' + esc(r.addr || '') + '</span></div>'; });
+  ch.added.forEach(function (r) { var dd = strictDup(r, base); h += '<div class="chg"><b>➕ 신규 · ' + esc(r.title || '(이름 없음)') + '</b> <span class="d">' + esc(r.contentid) + ' · ' + esc(r.addr || '') + '</span>' + (dd ? '<div class="d" style="color:#b45309">⚠️ 이미 ' + esc(dd.contentid) + '이(가) 있어서 저장해도 새로 만들지 않아요</div>' : '') + '</div>'; });
   ch.modified.forEach(function (m) {
     var keys = Object.keys(m.set).concat(m.unset), lines = keys.map(function (k) { return '<div class="d">' + esc(k) + ': <s>' + esc(short(m.before[k])) + '</s> → ' + esc(m.unset.indexOf(k) >= 0 ? '(삭제)' : short(m.set[k])) + '</div>'; }).join('');
     h += '<div class="chg"><b>✏️ ' + esc(m.after.title) + '</b> <span class="d">' + esc(m.id) + '</span>' + lines + '</div>';
@@ -1011,9 +1044,11 @@ async function saveAll(){
     var result = null;
     for (var attempt = 0; attempt < 3 && !result; attempt++) {
       var latest = await ghGetFile();                                   // 방금 사이 자동화가 파일을 바꿨을 수 있어 최신본에 합친다
+      var origText = JSON.stringify(latest.list, null, 2) + '\n';
       var merged = applyChanges(latest.list, ch);
       var text = JSON.stringify(merged, null, 2) + '\n';
-      var msg = '장소 에디터: 신규 ' + ch.added.length + ' · 수정 ' + ch.modified.length + ' · 삭제 ' + ch.deleted.length + ' (' + stamp + ')';
+      if (text === origText) { result = { merged: merged, sha: latest.sha, noop: true }; break; }   // 바뀔 게 없으면(전부 이미 있는 장소) 저장하지 않는다
+      var msg = '장소 에디터: 신규 ' + (ch.added.length - ch.skipped.length) + ' · 수정 ' + ch.modified.length + ' · 삭제 ' + ch.deleted.length + ' (' + stamp + ')';
       var pr = await gh(contentsPath(cfg.path), { method: 'PUT', body: { message: msg, content: utf8ToB64(text), sha: latest.sha, branch: cfg.branch } });
       if (pr.status === 409 || pr.status === 422) continue;           // 그 사이 파일이 또 바뀜 → 다시 읽어서 합치기
       if (!pr.ok) throw new Error(ghErr(pr, '저장'));
@@ -1036,8 +1071,14 @@ async function saveAll(){
     lsDel(draftKey());
     var focusId = editingId && recById(editingId) ? editingId : null; editingId = focusId;
     render();
-    toast('저장됐어요 · ' + stamp + ' (지도에는 1~2분 뒤 반영돼요)', 3800);
-    showAfter(ch, stamp, deletedFiles);
+    toast(result.noop ? '새로 저장할 내용이 없었어요 · 이미 있는 장소예요' : '저장됐어요 · ' + stamp + ' (지도에는 1~2분 뒤 반영돼요)', 3800);
+    showAfter(ch, stamp, deletedFiles, result.noop);
+    if ((ch.skipped || []).length) {
+      openDlg('이미 있는 장소라 새로 만들지 않았어요',
+        '<p>이름·주소가 같은 장소가 이미 있어서, 아래 ' + ch.skipped.length + '곳은 새로 만들지 않았어요.</p>' +
+        ch.skipped.map(function (x) { return '<div class="chg"><b>' + esc(x.rec.title || '(이름 없음)') + '</b> <span class="d">→ 이미 ' + esc(x.of.contentid) + '</span></div>'; }).join('') +
+        '<p class="help">그 장소를 고치려던 거라면 목록에서 해당 번호를 찾아 "수정"해 주세요.</p>', [{ label: '확인', primary: true }]);
+    }
     var last = await ghLastCommit();
     setStatus('ok', '✅ 저장 완료 · ' + cur.length + '곳' + (last ? '<br><span style="font-weight:400">파일 마지막 변경: ' + esc(last.when) + ' · ' + esc(last.msg) + '</span>' : ''));
   } catch (e) {
@@ -1047,10 +1088,10 @@ async function saveAll(){
     saving = false; updateSaveBar();
   }
 }
-function showAfter(ch, stamp, deletedFiles){
-  var a = $('#after');
-  var touched = ch.added.length + ch.modified.length;
-  var h = '<div class="after"><b>💾 ' + esc(stamp) + ' 저장했어요.</b> 신규 ' + ch.added.length + ' · 수정 ' + ch.modified.length + ' · 삭제 ' + ch.deleted.length +
+function showAfter(ch, stamp, deletedFiles, noop){
+  var a = $('#after'), nAdd = ch.added.length - (ch.skipped || []).length;
+  var touched = nAdd + ch.modified.length;
+  var h = '<div class="after"><b>💾 ' + esc(stamp) + (noop ? ' 확인했어요(바뀐 것 없음).' : ' 저장했어요.') + '</b> 신규 ' + nAdd + ' · 수정 ' + ch.modified.length + ' · 삭제 ' + ch.deleted.length +
     (deletedFiles ? ' (상세페이지 ' + deletedFiles + '개도 지웠어요)' : '') +
     '<div class="help" style="margin-top:4px">지도·목록에는 1~2분 안에 반영돼요. 장소별 상세페이지(사진 포함)는 아래 버튼으로 다시 만들어야 새 내용이 보여요.</div>';
   if (touched) h += '<div class="row-btns"><button class="btn" data-wf="fetch-kids-images.yml">▶ 사진·상세페이지 다시 만들기</button><button class="btn-ghost icon-btn" data-wf="geocode_kids_places.yml">▶ 좌표 자동 보정 실행</button></div><div class="help" id="wfMsg" style="margin-top:6px"></div>';
