@@ -462,6 +462,10 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
         triv = (not pkn) or (_ka is not None and _ka._TRIVIAL_PK.match(pkn))
         txt = ("무료" if pk == "free" else "유료") + ("" if triv else " · " + (_ka._cut(pkn, 50) if _ka else pkn[:50]))
         rows.append(("🅿️ 주차", esc(txt)))
+    # [CHG] 2026-12-05: 예전 "부모님 시선 팁" 칸(수유실·유모차·주차)은 아래 '편의시설' 카드·핵심 정보 표와 내용이 겹쳐 없앴다. 대신 이 표에 시설 이름만 한 줄로 보여 준다.
+    _fac = [n for k, n in (("nursingRoom", "수유실"), ("diaperTable", "기저귀교환대"), ("highChair", "유아의자"), ("stroller", "유모차 대여"), ("wheelchair", "휠체어 대여")) if _amen_always(p, k)]
+    if _fac:
+        rows.append(("🍼 아이 시설", esc(" · ".join(_fac))))
     if p.get("walkTrail") is True:
         rows.append(("🥾 산책로", "산책로가 있는 곳이에요"))
     if addr:
@@ -479,40 +483,6 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
         b.append(f'<a class="pq-btn" href="tel:{esc(tel)}">📞 전화하기</a>')
     b.append(f'<a class="pq-btn" href="{esc(map_url)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>')
     btns = '  <div class="pq-btns">' + "".join(b) + '</div>\n'
-
-    # ---- 부모 팁 카드(데이터가 있는 것만) ----
-    tips = []
-    _rent = []
-    for _k, _nm in (("stroller", "유모차"), ("wheelchair", "휠체어")):
-        if not p.get(_k):
-            continue
-        _kind = _amen_kind(p.get(_k + "Note"), True)
-        if _kind == "norental":
-            _rent.append(f"{_nm} 대여는 없어요.")
-        elif _kind == "event":
-            _rent.append(f"{_nm} 대여는 행사 기간에만 있어요.")
-        elif _kind == "free":
-            _rent.append(f"{_nm}{_josa(_nm, '은', '는')} 무료로 빌릴 수 있어요.")
-        else:
-            _rent.append(f"{_nm} 대여가 확인됐어요.")
-    if _rent and p.get("stroller"):
-        _w = _am_where(p, ("stroller",))
-        tips.append(("t1", "🛒 유모차·휠체어 대여" if p.get("wheelchair") else "🛒 유모차 대여", " ".join(_rent) + (" " + _w if _w else "")))
-    n_txt = _am_only(p, ("nursingRoom", "diaperTable", "highChair"), cid)
-    if n_txt:
-        w = _am_where(p, ("nursingRoom", "diaperTable"))
-        tips.append(("t2", "🍼 아이 동반 시설", n_txt + (" " + w if w else "")))
-    pk_txt = ""
-    if _ka is not None:
-        pk_txt = next((t for k, t in _ka.avoid_items(p) if k == "parking"), "")
-    elif pk in ("free", "paid"):
-        pk_txt = "주차는 무료예요." if pk == "free" else "주차는 유료예요."
-    if pk_txt:
-        tips.append(("t3", "🅿️ 주차장 이용", pk_txt))
-    tip_html = ""
-    if tips:
-        tip_html = ('  <h2 class="pq-h" style="margin:4px 0 8px">👶 부모님 시선 팁</h2>\n'
-                    + "".join(f'  <div class="pq-tip {c}"><b>{t}</b>{esc(x)}</div>\n' for c, t, x in tips))
 
     # ---- "이번 주말에 여기 어떠세요?" 줄글(3~5문장, 데이터에서만) ----
     pt = str(p.get("placeType") or "").strip()
@@ -535,13 +505,13 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
         sents.append("실내와 야외를 오가는 곳이라 날씨에 맞는 옷차림을 챙겨 가면 좋아요.")
     elif pt == "실외":
         sents.append("야외라서 날씨가 좋은 날에 맞춰 가는 편이 좋아요.")
-    if tips:
-        sents.append("아이 동반에 필요한 시설과 주차 안내는 아래 '부모님 시선 팁'에 정리했어요.")
+    if any(p.get(_k) for _k in ("nursingRoom", "diaperTable", "highChair", "stroller", "wheelchair", "foodCafe")):
+        sents.append("아이 동반에 필요한 시설은 아래 '편의시설'에 정리했어요.")
     sents.append("운영시간과 휴관일은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요.")
     prose = ('  <div class="pq-card"><h2 class="pq-h">🌤️ 이번 주말에 여기 어떠세요?</h2>\n'
              f'    <p class="pq-prose">{" ".join(sents[:5])}</p>\n  </div>\n')
 
-    return QUICK_STYLE + '\n<div class="pq">\n' + btns + prose + table + tip_html + '</div>\n'
+    return QUICK_STYLE + '\n<div class="pq">\n' + btns + prose + table + '</div>\n'
 
 
 def add_leads(html_out, p, title, addr, tel, homepage, hours):
