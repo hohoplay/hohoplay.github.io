@@ -195,6 +195,8 @@
       <option value="foodNone">🍽️ 음식·카페 체크 안 한 곳</option>
       <option value="noFac">🌳 시설 없음 확인한 곳 (길·공원)</option>
       <option value="kidsPool">🏊 키즈풀·대관·체험 표시한 곳</option>
+      <option value="walkTrail">🥾 산책로 표시한 곳</option>
+      <option value="monthNone">📅 가기 좋은 달 안 정한 곳</option>
       <option value="parkNone">🅿️ 주차 무료/유료 체크 안 한 곳</option>
       <option value="parkFree">🆓 주차 무료</option>
       <option value="parkPaid">💳 주차 유료</option>
@@ -246,6 +248,10 @@
    - data/kids_places.json 을 읽어 목록으로 보여주고, 수정하면 화면에 바로 반영한다.
    - "저장하기"를 누르면 GitHub 저장소의 kids_places.json 을 바로 바꾼다(커밋 1번에 모아서).
      그 사이 자동화(좌표·사진 보정 등)가 같은 파일을 바꿨어도, 내가 바꾼 항목만 골라 합쳐서 저장한다.
+   - [2026-12-05] 🥾 산책로(walkTrail): 번호 옆 "🥾 산책로" 체크(길·공원 칩 오른쪽, 체크=true, 해제=항목 삭제). 산책로가 있는 곳 표시 → 상세페이지 핵심 정보에 "🥾 산책로" 줄이 생긴다.
+     📅 가기 좋은 달(months · anyMonth): "한 줄 설명" 바로 위의 1월~12월 체크(여러 개 가능, months:[5,6] 숫자 배열로 저장)와 "✅ 상관없음"(anyMonth:true, 연중 언제든).
+     달을 하나라도 체크하면 상관없음은 자동 해제, 상관없음을 체크하면 달 체크는 모두 해제된다. 아무것도 안 체크 = 아직 안 정함(항목 없음). 상세페이지 핵심 정보·"계절별 가기 좋은 때"·자주 묻는 질문에 나온다.
+     CSV 열: walkTrail(Y) · anyMonth(Y) · months(예 "5,6"), 필터 "🥾 산책로 표시한 곳" · "📅 가기 좋은 달 안 정한 곳", 가져오기 별칭 포함. 기존 seasonTag(봄·여름 분류)는 건드리지 않는다.
    - [2026-12-04] 주소 앞부분(시·도) 자동 표준화: 주소칸을 벗어날 때·CSV 가져올 때·저장 직전에 '충북→충청북도' 같은 약칭·옛 이름을 정식 이름으로 바꾼다(첫 단어가 표와 정확히 같을 때만).
      툴바 "📍 주소 표준화" 버튼은 지금 데이터 전체의 약칭 주소를 한꺼번에 맞춘다(적용 후 저장해야 반영). '광주'는 헷갈려서 바꾸지 않고 경고만 한다.
    - [2026-12-04] 키즈풀·대관·체험(kidsPool): 번호 옆 "🏊 키즈풀·대관·체험" 체크(체크=true, 해제=항목 삭제). 전화번호 없이 네이버 예약만 받는 키즈풀·대관·체험(체험 목장 등) 장소 표시.
@@ -273,10 +279,38 @@ var AMENITIES = [['nursingRoom','🍼','수유실'], ['diaperTable','🚼','기�
   ['stroller','🛒','유모차 대여','안내데스크 무료 대여 · 신분증 맡김'], ['wheelchair','♿','휠체어 대여','1층 안내데스크 · 무료 · 예약 불가']];   // 4번째 값 = 글칸 예시
 var AMEN_KEYS = AMENITIES.map(function (a) { return a[0]; });
 var PARKING = [['free','🆓','주차 무료'], ['paid','💳','주차 유료']];   // parking: 'free' | 'paid' (체크 안 함 = 아직 확인 안 함), parkingNote: 요금·시간 등 메모
-var FLAG_KEYS = AMEN_KEYS.concat(['foodCafe', 'noFacility', 'kidsPool']);   // 체크(true)만 저장하는 칸: 육아 편의시설 + 음식·카페(foodCafe: 안에 먹을 곳·카페가 있음)
+var FLAG_KEYS = AMEN_KEYS.concat(['foodCafe', 'noFacility', 'kidsPool', 'walkTrail', 'anyMonth']);   // 체크(true)만 저장하는 칸: 육아 편의시설 + 음식·카페(foodCafe: 안에 먹을 곳·카페가 있음)
 /* [ADD] 2026-11-30: 시설 없음 확인(noFacility) — 길·큰 공원처럼 확인해 보니 편의시설이 원래 없는 곳. 체크(true)만 저장하고, 해제하면 항목을 지운다.
    이 표시가 있으면 "편의시설 미확인"·"체크 안 한 곳"·"전화 없음" 목록에서 빠진다(= 이미 확인 끝). 시설을 하나라도 체크하면 자동으로 해제된다. */
 function todoFac(r){ return !r.hidden && !r.noFacility; }
+/* [ADD] 2026-12-05: 가기 좋은 달(months: [1~12] 숫자 배열, anyMonth: true = 상관없음/연중). 연속한 달은 "5~6월"처럼 묶고, 12월→1월로 이어지면 "11~2월"로 보여 준다. */
+function monthText(r){
+  if (r.anyMonth) return '상관없음';
+  var ms = (r.months || []).filter(function (m) { return m >= 1 && m <= 12; });
+  if (!ms.length) return '';
+  var has = {}; ms.forEach(function (m) { has[m] = 1; });
+  if (ms.length === 12) return '연중';
+  var start = 1; for (var i = 1; i <= 12; i++) { if (has[i] && !has[i === 1 ? 12 : i - 1]) { start = i; break; } }
+  var out = [], i2 = 0;
+  while (i2 < 12) {
+    var m = ((start - 1 + i2) % 12) + 1;
+    if (!has[m]) { i2++; continue; }
+    var j = i2; while (j + 1 < 12 && has[((start - 1 + j + 1) % 12) + 1]) j++;
+    var a = m, b = ((start - 1 + j) % 12) + 1;
+    out.push(a === b ? a + '월' : a + '~' + b + '월'); i2 = j + 1;
+  }
+  return out.join(' · ');
+}
+function parseMonths(v){   // CSV "5,6" · "5~6월" · "5·6월" → [5,6] (빈 칸·해석 불가 → null)
+  v = String(v || '').trim(); if (v === '') return null;
+  var set = {}, any = false;
+  v.split(/[,·\/\s]+/).forEach(function (t) {
+    var m = /^(\d{1,2})\s*[~\-]\s*(\d{1,2})월?$/.exec(t);
+    if (m) { var a = +m[1], b = +m[2]; if (a < 1 || a > 12 || b < 1 || b > 12) return; for (var k = a, n = 0; n < 12; n++) { set[k] = 1; any = true; if (k === b) break; k = k === 12 ? 1 : k + 1; } return; }
+    m = /^(\d{1,2})월?$/.exec(t); if (m && +m[1] >= 1 && +m[1] <= 12) { set[+m[1]] = 1; any = true; }
+  });
+  return any ? Object.keys(set).map(Number).sort(function (a, b) { return a - b; }) : null;
+}
 var AMEN_NOTE_KEYS = AMEN_KEYS.map(function (k) { return k + 'Note'; });   // 위치·이용 안내 글 (예: 1층 안내데스크 옆)
 var PAGE_SIZE = 20;
 var LS_CFG = 'kpe_cfg', LS_TOKEN = 'kpe_token', LS_DRAFT = 'kpe_draft_v1';
@@ -615,6 +649,8 @@ function visible(){
       case 'foodNone': return todoFac(r) && !r.foodCafe;
       case 'noFac': return !!r.noFacility;
       case 'kidsPool': return !!r.kidsPool;
+      case 'walkTrail': return !!r.walkTrail;
+      case 'monthNone': return !r.hidden && !r.anyMonth && !(r.months && r.months.length);
       case 'parkNone': return r.parking !== 'free' && r.parking !== 'paid';
       case 'parkFree': return r.parking === 'free';
       case 'parkPaid': return r.parking === 'paid';
@@ -642,6 +678,8 @@ function rowHead(r){
   if (r.foodCafe) flags += '<span class="flag" style="color:#9a3412;background:#ffedd5;font-weight:700">🍽️ 음식·카페</span>';
   if (r.noFacility) flags += '<span class="flag" style="color:#475467;background:#eaecf0;font-weight:700">🌳 시설 없음 확인</span>';
   if (r.kidsPool) flags += '<span class="flag" style="color:#0e7490;background:#cffafe;font-weight:700">🏊 키즈풀·대관·체험</span>';
+  if (r.walkTrail) flags += '<span class="flag" style="color:#166534;background:#dcfce7;font-weight:700">🥾 산책로</span>';
+  if (monthText(r)) flags += '<span class="flag" style="color:#3730a3;background:#e0e7ff;font-weight:700">📅 ' + esc(monthText(r)) + '</span>';
   if (r.parking === 'free' || r.parking === 'paid') flags += '<span class="flag" style="' + (r.parking === 'free' ? 'color:#067647;background:#dcfae6' : 'color:#b54708;background:#fef0c7') + ';font-weight:700"' + (r.parkingNote ? ' title="' + esc(r.parkingNote) + '"' : '') + '>🅿️ ' + (r.parking === 'free' ? '주차 무료' : '주차 유료') + (r.parkingNote ? ' · ' + esc(r.parkingNote.length > 14 ? r.parkingNote.slice(0, 14) + '…' : r.parkingNote) : '') + '</span>';
   else if (hasVal(r.parkingNote)) flags += '<span class="flag" title="' + esc(r.parkingNote) + '">🅿️ 주차 메모만 있음</span>';
   var upd;
@@ -710,6 +748,24 @@ function fld(label, key, val, extra){
   return '<div' + (extra.full ? ' class="full"' : '') + '><label class="f">' + label + (extra.req ? ' <span class="req">*</span>' : '') + '</label>' +
     '<input class="in" data-f="' + key + '" value="' + esc(val == null ? '' : val) + '"' + (extra.ph ? ' placeholder="' + esc(extra.ph) + '"' : '') + (extra.mode ? ' inputmode="' + extra.mode + '"' : '') + '></div>';
 }
+/* [ADD] 2026-12-05: "한 줄 설명" 바로 위 — 가기 좋은 달(1~12월 여러 개) + 상관없음(연중). 달을 체크하면 상관없음이 해제되고, 상관없음을 체크하면 달이 모두 해제된다. */
+function moChip(key, val, label, on, bg, bd){
+  return '<label class="check" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid ' + (on ? bd : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (on ? bg : '#fff') + '"><input type="checkbox" data-f="' + key + '"' + (val !== '' ? ' value="' + val + '"' : '') + (on ? ' checked' : '') + '> ' + label + '</label>';
+}
+function monthBlock(r){
+  var ms = r.months || [], h = '<div class="full"><label class="f">📅 가기 좋은 달 <span style="font-weight:400">(가기 좋은 달을 모두 체크 · 언제 가도 좋으면 "상관없음" · 체크 안 함 = 아직 안 정함 · 방문자에게 상세페이지로 보여요)</span></label><div class="mowrap" style="display:flex;flex-wrap:wrap;gap:6px">';
+  for (var m = 1; m <= 12; m++) h += moChip('month', m, m + '월', ms.indexOf(m) >= 0, '#eef2ff', '#a5b4fc');
+  h += moChip('anyMonth', '', '✅ 상관없음', !!r.anyMonth, '#ecfdf3', '#abefc6');
+  return h + '</div></div>';
+}
+function paintMonths(wrap, r){
+  if (!wrap) return;
+  [].forEach.call(wrap.querySelectorAll('input[type=checkbox]'), function (x) {
+    var any = x.getAttribute('data-f') === 'anyMonth', on = any ? !!r.anyMonth : (r.months || []).indexOf(parseInt(x.value, 10)) >= 0, lb = x.closest('label');
+    x.checked = on;
+    if (lb) { lb.style.background = on ? (any ? '#ecfdf3' : '#eef2ff') : '#fff'; lb.style.borderColor = on ? (any ? '#abefc6' : '#a5b4fc') : '#d0d5dd'; }
+  });
+}
 function buildForm(r){
   var id = r.contentid, h = '';
   h += '<label class="check" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:10px;font-weight:700;border:1px solid ' + (r.hidden ? '#fda29b;background:#fee4e2' : '#abefc6;background:#ecfdf3') + '"><input type="checkbox" data-f="open"' + (r.hidden ? '' : ' checked') + '> <span>' + (r.hidden ? '⛔ 지금 운영 OFF' : '🟢 지금 운영 중') + '</span> <span style="font-weight:400;font-size:12px">— 끄면 지도·코스·추천·월드컵에 안 나와요 (다시 켜면 바로 돌아와요)</span></label>';
@@ -718,6 +774,7 @@ function buildForm(r){
   h += '<div><label class="f">번호</label><div class="ro" style="padding:9px 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + esc(id) + (r.notDuplicateOf && r.notDuplicateOf.length ? ' · "중복 아님" 표시: ' + esc(r.notDuplicateOf.join(', ')) : '') +
     '<label class="check fcwrap" style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid ' + (r.foodCafe ? '#fdba74' : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (r.foodCafe ? '#fff7ed' : '#fff') + '"><input type="checkbox" data-f="foodCafe"' + (r.foodCafe ? ' checked' : '') + '> 🍽️ 음식·카페</label>' +
     '<label class="check nfwrap" title="길·큰 공원처럼 확인해 보니 편의시설이 원래 없는 곳이면 체크하세요. 시설을 하나라도 체크하면 자동으로 해제돼요." style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid ' + (r.noFacility ? '#98a2b3' : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (r.noFacility ? '#f2f4f7' : '#fff') + '"><input type="checkbox" data-f="noFacility"' + (r.noFacility ? ' checked' : '') + '> 🌳 길·공원 (시설 없음 확인)</label>' +
+    '<label class="check wtwrap" title="산책로(걷기 좋은 길)가 있는 곳이면 체크하세요. 상세페이지 핵심 정보에 표시돼요." style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid ' + (r.walkTrail ? '#86efac' : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (r.walkTrail ? '#f0fdf4' : '#fff') + '"><input type="checkbox" data-f="walkTrail"' + (r.walkTrail ? ' checked' : '') + '> 🥾 산책로</label>' +
     '<label class="check kpwrap" title="전화번호 없이 네이버 예약만 받는 키즈풀·대관·체험 장소면 체크하세요. 체크하면 \'전화 없음\' 점검에서 빠져요." style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid ' + (r.kidsPool ? '#67e8f9' : '#d0d5dd') + ';border-radius:10px;font-weight:700;background:' + (r.kidsPool ? '#ecfeff' : '#fff') + '"><input type="checkbox" data-f="kidsPool"' + (r.kidsPool ? ' checked' : '') + '> 🏊 키즈풀·대관·체험</label></div></div>';
   h += fld('주소', 'addr', r.addr, { req: true, full: true, ph: '도로명 주소를 입력하면 아래에서 좌표를 찾을 수 있어요' });
   h += '</div>';
@@ -739,6 +796,7 @@ function buildForm(r){
   h += fld('운영시간', 'hours', r.hours, { full: true, ph: '예: 10:00~18:00 (월요일 휴무)' });
   h += fld('전화', 'tel', r.tel, { ph: '예: 02-123-4567' });
   h += fld('홈페이지', 'homepage', r.homepage, { ph: 'https://...' });
+  h += monthBlock(r);
   h += '<div class="full"><label class="f">한 줄 설명 <span class="req">*</span> <span id="dc-' + esc(id) + '" style="font-weight:400">' + String(r.desc || '').length + '자</span></label><input class="in" data-f="desc" value="' + esc(r.desc || '') + '" placeholder="지도 카드에 보이는 짧은 설명 (60자 안팎)"></div>';
   h += '<div class="full"><label class="f">상세 설명 <span style="font-weight:400">(상세페이지 본문)</span></label><textarea class="ta" data-f="overview" style="min-height:120px">' + esc(r.overview || '') + '</textarea></div>';
   h += '<div class="full"><label class="f">대표 사진 주소</label><input class="in" data-f="image" value="' + esc(r.image || '') + '" placeholder="비워두면 TourAPI에서 자동으로 찾아요(맞는 사진이 있을 때만)">' +
@@ -805,6 +863,22 @@ function setField(r, key, el){
   if (key === 'noFacility') {                 // 시설 없음 확인: 체크하면 true, 해제하면 항목 삭제
     if (el.checked) r.noFacility = true; else delete r.noFacility;
     var nfl = el.closest('label'); if (nfl) { nfl.style.background = el.checked ? '#f2f4f7' : '#fff'; nfl.style.borderColor = el.checked ? '#98a2b3' : '#d0d5dd'; }
+    return;
+  }
+  if (key === 'walkTrail') {                  // 산책로: 체크하면 true, 해제하면 항목 삭제
+    if (el.checked) r.walkTrail = true; else delete r.walkTrail;
+    var wtl = el.closest('label'); if (wtl) { wtl.style.background = el.checked ? '#f0fdf4' : '#fff'; wtl.style.borderColor = el.checked ? '#86efac' : '#d0d5dd'; }
+    return;
+  }
+  if (key === 'month' || key === 'anyMonth') {   // 가기 좋은 달: 달 체크 ↔ 상관없음은 서로 배타. 아무것도 없으면 항목 삭제
+    if (key === 'anyMonth') { if (el.checked) { r.anyMonth = true; delete r.months; } else delete r.anyMonth; }
+    else {
+      var ms = (r.months || []).slice(), mv = parseInt(el.value, 10), ix = ms.indexOf(mv);
+      if (el.checked && ix < 0) ms.push(mv); else if (!el.checked && ix >= 0) ms.splice(ix, 1);
+      ms.sort(function (a, b) { return a - b; });
+      if (ms.length) { r.months = ms; delete r.anyMonth; } else delete r.months;
+    }
+    paintMonths(el.closest('.mowrap'), r);
     return;
   }
   if (key === 'kidsPool') {                   // 키즈풀·대관: 체크하면 true, 해제하면 항목 삭제 (다른 시설 체크와 서로 영향 없음)
@@ -1165,7 +1239,7 @@ $('#jsonBtn').addEventListener('click', function () {
   download('kids_places.json', JSON.stringify(out, null, 2) + '\n', 'application/json');
   toast('kids_places.json을 내려받았어요 (data/ 폴더에 덮어쓰면 돼요)', 3000);
 });
-var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','stroller','wheelchair','foodCafe','noFacility','kidsPool','nursingRoomNote','diaperTableNote','highChairNote','strollerNote','wheelchairNote','parking','parkingNote'];
+var CSV_COLS = ['contentid','title','addr','lat','lng','placeType','costTag','fee','hours','tel','homepage','desc','overview','image','ageWarning','checkedAt','updatedAt','nursingRoom','diaperTable','highChair','stroller','wheelchair','foodCafe','noFacility','kidsPool','walkTrail','anyMonth','months','nursingRoomNote','diaperTableNote','highChairNote','strollerNote','wheelchairNote','parking','parkingNote'];
 function csvCell(v){ var s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 $('#exportBtn').addEventListener('click', function () {
   var lines = [CSV_COLS.join(',')];
@@ -1197,6 +1271,7 @@ var ALIAS = {
   nursingRoom: ['nursingroom','수유실'], diaperTable: ['diapertable','기저귀교환대','기저귀교환실','기저귀'], highChair: ['highchair','유아의자','유아용의자','아기의자'],
   foodCafe: ['foodcafe','음식카페','음식·카페','음식','카페','식음료','먹을곳'],
   noFacility: ['nofacility','시설없음','시설없음확인','길공원','길·공원'],
+  walkTrail: ['walktrail','산책로','산책','트레일'], anyMonth: ['anymonth','상관없음','연중','사계절'], months: ['months','가기좋은달','추천월','추천달'],
   kidsPool: ['kidspool','키즈풀','대관','체험','키즈풀대관','키즈풀·대관','키즈풀대관체험','키즈풀·대관·체험'],
   stroller: ['stroller','유모차','유모차대여','유모차대여여부'], wheelchair: ['wheelchair','휠체어','휠체어대여','휠체어대여여부'],
   strollerNote: ['strollernote','유모차위치','유모차안내','유모차메모','유모차대여안내'], wheelchairNote: ['wheelchairnote','휠체어위치','휠체어안내','휠체어메모','휠체어대여안내'],
@@ -1253,6 +1328,7 @@ function planImport(text){
     if (data.addr) data.addr = addr;
     var la = parseFloat(get(row, 'lat')), ln = parseFloat(get(row, 'lng')); if (isFinite(la) && isFinite(ln)) { data.lat = la; data.lng = ln; }
     FLAG_KEYS.forEach(function (k) { var yn = mapYN(get(row, k)); if (yn !== null) data[k] = yn; var nt = get(row, k + 'Note'); if (nt !== '') { data[k + 'Note'] = nt; if (yn === null) data[k] = true; } });
+    var mo = parseMonths(get(row, 'months')); if (mo) { data.months = mo; delete data.anyMonth; } else if (data.anyMonth === true) delete data.months;
     var pk = mapParking(get(row, 'parking')); if (pk) data.parking = pk;
     var pkn = get(row, 'parkingNote'); if (pkn !== '') data.parkingNote = pkn;
     var pt = mapType(get(row, 'placeType')); if (pt) data.placeType = pt;
@@ -1279,7 +1355,8 @@ function planImport(text){
   ]);
 }
 async function doImport(plan){
-  plan.upd.forEach(function (u) { Object.keys(u.data).forEach(function (k) { if (FLAG_KEYS.indexOf(k) >= 0 && u.data[k] !== true) delete u.rec[k]; else u.rec[k] = u.data[k]; }); });
+  plan.upd.forEach(function (u) { Object.keys(u.data).forEach(function (k) { if (FLAG_KEYS.indexOf(k) >= 0 && u.data[k] !== true) delete u.rec[k]; else u.rec[k] = u.data[k]; });
+    if (u.data.months) delete u.rec.anyMonth; else if (u.data.anyMonth === true) delete u.rec.months; });
   plan.add.forEach(function (r) { cur.push(r); });
   F = { q: '', type: '', cost: '', check: 'dirty', sort: 'idDesc' };
   $('#q').value = ''; $('#fCheck').value = 'dirty'; $('#sort').value = 'idDesc'; syncChips();
