@@ -305,17 +305,51 @@ def section_tips(note):
     return _sec_card("pt-tips", "💡 이곳 꿀팁", '    <div class="pt-mynote">\n' + rows + '    </div>\n')
 
 
+# [ADD] 2026-12-05: 장소 에디터의 "📅 가기 좋은 달"(months: [1~12] 숫자 배열 · anyMonth: True = 상관없음/연중)을 상세페이지에 보여 준다.
+#   정한 것이 없으면 "" — 줄·질문을 만들지 않으므로 기존 페이지는 한 글자도 바뀌지 않는다. 연속한 달은 "5~6월", 12월→1월로 이어지면 "11~2월".
+def month_text(p):
+    ms = sorted({m for m in (p.get("months") or []) if isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12})
+    if not ms or len(ms) == 12:
+        return ""
+    has = set(ms)
+    start = next((m for m in range(1, 13) if m in has and (12 if m == 1 else m - 1) not in has), ms[0])
+    out, i = [], 0
+    while i < 12:
+        m = (start - 1 + i) % 12 + 1
+        if m not in has:
+            i += 1
+            continue
+        j = i
+        while j + 1 < 12 and ((start - 1 + j + 1) % 12 + 1) in has:
+            j += 1
+        b = (start - 1 + j) % 12 + 1
+        out.append(f"{m}월" if m == b else f"{m}~{b}월")
+        i = j + 1
+    return " · ".join(out)
+
+
+def month_phrase(p):
+    """표시용 문구: 상관없음(또는 12달 모두) → '연중 언제든 좋아요', 달을 정했으면 '5~6월', 아니면 ''."""
+    if p.get("anyMonth") is True or len({m for m in (p.get("months") or []) if isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12}) == 12:
+        return "연중 언제든 좋아요"
+    return month_text(p)
+
+
 def section_season(p):
     seasons = [lbl for key, lbl in SECTION_SEASONS if key in (p.get("seasonTag") or [])]
     themes = [SECTION_THEMES[t] for t in (p.get("themes") or []) if t in SECTION_THEMES]
-    if not seasons and not themes:
+    mt = month_phrase(p)
+    if not seasons and not themes and not mt:
         return ""
     rows = ""
+    if mt:
+        rows += _sec_row("가기 좋은 달", html_escape(mt))
     if seasons:
         rows += _sec_row("가기 좋은 계절", " · ".join(seasons))
     if themes:
         rows += _sec_row("계절 테마", " · ".join(themes))
-    sub = "호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어 방문 전 확인해 주세요."
+    sub = ("호호플레이가 계절 분류로 표시한 정보예요. 다른 계절에는 운영이나 볼거리가 달라질 수 있어 방문 전 확인해 주세요." if (seasons or themes)
+           else "호호플레이가 확인해 표시한 정보예요. 해마다 시기가 조금씩 달라질 수 있어 방문 전 확인해 주세요.")
     return _sec_card("pt-season", "🗓️ 계절별 가기 좋은 때",
                      '    <div class="pt-mynote">\n' + rows + '      <p class="pt-mynote-sub">' + sub + '</p>\n    </div>\n')
 
@@ -329,6 +363,9 @@ def section_faq(p, note, title, am_summary, fee, hours, cid=""):
     hrs_s = _np_short(hours, closed_hint=True, limit=140)
     if hrs_s:
         qa.append((f"운영시간과 쉬는 날은 어떻게 되나요?", html_escape(hrs_s)))
+    mt = month_phrase(p)
+    if mt:
+        qa.append((f"{t}에 가기 좋은 때는 언제인가요?", "연중 언제든 가기 좋아요." if mt.startswith("연중") else html_escape(mt) + "에 가기 좋아요."))
     pk = str(p.get("parking") or "").strip()
     pkn = str(p.get("parkingNote") or "").strip()
     access = str((note or {}).get("access") or "").strip()
@@ -416,12 +453,17 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
         short = fe if len(fe) <= 60 else (_ka._cut(fe, 60) if _ka else fe[:60] + "…")
         more = ' <a href="#pt-s2">전체 보기</a>' if short != fe else ""
         rows.append(("💰 요금", esc(short) + more))
+    mt = month_phrase(p)
+    if mt:
+        rows.append(("🗓️ 추천 달", esc(mt)))
     pk = str(p.get("parking") or "").strip()
     if pk in ("free", "paid"):
         pkn = str(p.get("parkingNote") or "").strip()
         triv = (not pkn) or (_ka is not None and _ka._TRIVIAL_PK.match(pkn))
         txt = ("무료" if pk == "free" else "유료") + ("" if triv else " · " + (_ka._cut(pkn, 50) if _ka else pkn[:50]))
         rows.append(("🅿️ 주차", esc(txt)))
+    if p.get("walkTrail") is True:
+        rows.append(("🥾 산책로", "산책로가 있는 곳이에요"))
     if addr:
         rows.append(("📍 위치", esc(addr)))
     if tel:
