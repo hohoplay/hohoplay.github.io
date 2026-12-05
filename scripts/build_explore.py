@@ -85,8 +85,8 @@ function check(){if(window.__view!=='c')return;var p=pt(),ds=selDate(),my=++seq;
 get(p).then(function(d){if(my!==seq)return;var i=rainFor(d,ds),t=dayLab(ds);
 if(i&&i.rain){var ic=i.kind==='눈'?'❄️':'☔',h=ic+' <b>'+p.lab+' 기준 '+t+' '+i.kind+' 예보'+(isFinite(i.pop)?' (강수확률 '+i.pop+'%)':'')+'</b>';
 if(i.cold&&i.cold.v<=COLD_NOTE)h+=' · 🧣 <b>'+cph(i.cold)+'</b>';
-apply(true,h+' — <b>실내 코스를 먼저</b> 보여드려요. 실내 장소가 많은 코스가 위로 올라옵니다.');auto=true;}
-else if(i&&i.coldIn&&i.coldIn.v<=COLD_INDOOR){apply(true,'🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — <b>실내 코스를 먼저</b> 보여드려요. 실내 장소가 많은 코스가 위로 올라옵니다.','cold');auto=true;}
+apply(true,h+' — <b>실내 코스를 먼저</b> 보여드려요. 야외 장소가 적은 코스가 위로 올라오고, 야외 장소엔 ☔ 표시를 붙여요.');auto=true;}
+else if(i&&i.coldIn&&i.coldIn.v<=COLD_INDOOR){apply(true,'🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — <b>실내 코스를 먼저</b> 보여드려요. 야외 장소가 적은 코스가 위로 올라오고, 야외 장소엔 ☔ 표시를 붙여요.','cold');auto=true;}
 else if(i&&i.cold&&i.cold.v<=COLD_NOTE){note('🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — 따뜻하게 입고 나가세요. 실내 코스도 함께 살펴보세요.');auto=false;}
 else{apply(false);auto=false;}}).catch(function(){});}
 var tm2=null;function later(){clearTimeout(tm2);tm2=setTimeout(check,500)}

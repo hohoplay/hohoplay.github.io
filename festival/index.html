@@ -109,7 +109,7 @@ section{scroll-margin-top:56px}h2{font-size:19px;margin:22px 0 10px}h2 small{fon
 .sh-all{width:100%;margin-top:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font-weight:800;font-family:inherit;cursor:pointer}
 .wx{margin:0 0 12px}.sw{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;cursor:pointer}.sw small{font-weight:600;color:var(--sub)}.sw input{display:none}
 .tg{width:42px;height:24px;border-radius:12px;background:#cbd5e1;position:relative;flex:none;transition:.2s}.tg:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+.tg{background:#2563eb}.sw input:checked+.tg:after{left:21px}
-.wxn{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#dbeafe;color:#1e3a8a;font-size:13px;line-height:1.6}.wxn.cold{background:#ede9fe;color:#4c1d95}.inb{display:none;margin:0 0 6px;font-size:12px;font-weight:800;color:#1d4ed8}.vw.rain .inb{display:block}
+.wxn{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#dbeafe;color:#1e3a8a;font-size:13px;line-height:1.6}.wxn.cold{background:#ede9fe;color:#4c1d95}.inb{display:none;margin:0 0 6px;font-size:12px;font-weight:800;color:#1d4ed8}.vw.rain .inb{display:block}.vw.rain li.wo{opacity:.6}.vw.rain li.wo .t:after{content:" ☔ 야외";font-size:11px;font-weight:800;color:#b45309}
 .dt{margin:0 0 12px}.dbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dbtn button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 4px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.dbtn button b{font-size:15px}.dbtn button span{font-size:11px;color:var(--sub);font-weight:700}.dbtn button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}.dbtn button.on span{color:#e0e7ff}#dnote{margin:8px 0 0}
 .cal{display:flex;gap:8px;margin-top:8px}.cal button{flex:none;width:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:14px;cursor:pointer}
 .cin{position:relative;flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;min-height:42px;cursor:pointer}.cin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.cin.on{border-color:#4f46e5;color:#4f46e5;background:#eef2ff}
@@ -1023,7 +1023,7 @@ SC.c=mkScope(document.getElementById('vc'));SC.l=mkScope(document.getElementById
 (function(document){var q=document.getElementById('q'),ind=document.getElementById('indoor'),res=document.getElementById('sres'),st='',tp='',fee='',pk='';
 var cards=[].slice.call(document.querySelectorAll('.card')),secs=[].slice.call(document.querySelectorAll('section[id^=r-]'));
 var bs=[].slice.call(document.querySelectorAll('.rg[data-k]')),sh=document.getElementById('sheet'),ov=document.getElementById('ov');
-cards.forEach(function(c){c._t=(c.textContent||'').replace(/\s+/g,'').toLowerCase();c._in=/실내/.test(c.textContent);c._tp=' '+(c.getAttribute('data-tp')||'')+' ';c._fee=c.getAttribute('data-fee');c._pk=+c.getAttribute('data-pk')||0;});
+cards.forEach(function(c){c._t=(c.textContent||'').replace(/\s+/g,'').toLowerCase();c._in=/실내/.test(c.textContent);c._tp=' '+(c.getAttribute('data-tp')||'')+' ';c._fee=c.getAttribute('data-fee');c._pk=+c.getAttribute('data-pk')||0;c._wo=(c.textContent.match(/🌳 실외/g)||[]).length;[].forEach.call(c.querySelectorAll('li'),function(l){if(l.textContent.indexOf('🌳 실외')>-1)l.classList.add('wo')});});
 secs.forEach(function(s){s._ar='';});
 function sheet(on){sh.classList.toggle('on',on);ov.classList.toggle('on',on);}
 function run(){var w=q.value.replace(/\s+/g,'').toLowerCase(),n=0,sub=false;
@@ -1046,7 +1046,7 @@ var g=b.parentNode.getAttribute('data-g'),v=b.getAttribute('data-v');
 if(g==='rad'){rad=+v||0}else if(g==='tp')tp=v;else if(g==='pk')pk=v;else fee=v;[].forEach.call(document.querySelectorAll('.fc[data-g='+g+']'),function(el){[].forEach.call(el.children,function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)})});run();});
 secs.forEach(function(sec){var g=sec.querySelector('.grid');g._o=[].slice.call(g.children);});
 document.getElementById('rain').addEventListener('change',function(){var on=this.checked;document.body.classList.toggle('rain',on);document.getElementById('wxn').style.display=on?'':'none';
-secs.forEach(function(sec){var g=sec.querySelector('.grid'),a=g._o.slice();if(on)a.sort(function(x,y){return (+y.getAttribute('data-in'))-(+x.getAttribute('data-in'))||g._o.indexOf(x)-g._o.indexOf(y)});a.forEach(function(c){g.appendChild(c)});});});
+secs.forEach(function(sec){var g=sec.querySelector('.grid'),a=g._o.slice();if(on)a.sort(function(x,y){return (x._wo-y._wo)||((+y.getAttribute('data-in'))-(+x.getAttribute('data-in')))||g._o.indexOf(x)-g._o.indexOf(y)});a.forEach(function(c){g.appendChild(c)});});});
 (function(){var W=['일','월','화','수','목','금','토'],now=new Date(),late=(now.getHours()*60+now.getMinutes())>=1110;
 function add(n,base){var d=new Date(base||now);d.setDate(d.getDate()+n);return d}
 function f(d){return (d.getMonth()+1)+'월 '+d.getDate()+'일('+W[d.getDay()]+')'}
@@ -1248,8 +1248,8 @@ function check(){if(window.__view!=='c')return;var p=pt(),ds=selDate(),my=++seq;
 get(p).then(function(d){if(my!==seq)return;var i=rainFor(d,ds),t=dayLab(ds);
 if(i&&i.rain){var ic=i.kind==='눈'?'❄️':'☔',h=ic+' <b>'+p.lab+' 기준 '+t+' '+i.kind+' 예보'+(isFinite(i.pop)?' (강수확률 '+i.pop+'%)':'')+'</b>';
 if(i.cold&&i.cold.v<=COLD_NOTE)h+=' · 🧣 <b>'+cph(i.cold)+'</b>';
-apply(true,h+' — <b>실내 코스를 먼저</b> 보여드려요. 실내 장소가 많은 코스가 위로 올라옵니다.');auto=true;}
-else if(i&&i.coldIn&&i.coldIn.v<=COLD_INDOOR){apply(true,'🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — <b>실내 코스를 먼저</b> 보여드려요. 실내 장소가 많은 코스가 위로 올라옵니다.','cold');auto=true;}
+apply(true,h+' — <b>실내 코스를 먼저</b> 보여드려요. 야외 장소가 적은 코스가 위로 올라오고, 야외 장소엔 ☔ 표시를 붙여요.');auto=true;}
+else if(i&&i.coldIn&&i.coldIn.v<=COLD_INDOOR){apply(true,'🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — <b>실내 코스를 먼저</b> 보여드려요. 야외 장소가 적은 코스가 위로 올라오고, 야외 장소엔 ☔ 표시를 붙여요.','cold');auto=true;}
 else if(i&&i.cold&&i.cold.v<=COLD_NOTE){note('🧣 <b>'+p.lab+' 기준 '+t+' '+cph(i.cold)+'</b> — 따뜻하게 입고 나가세요. 실내 코스도 함께 살펴보세요.');auto=false;}
 else{apply(false);auto=false;}}).catch(function(){});}
 var tm2=null;function later(){clearTimeout(tm2);tm2=setTimeout(check,500)}
