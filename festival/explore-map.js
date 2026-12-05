@@ -10,6 +10,7 @@
  *
  * 페이지(index.html) 코드가 부르는 API: window.KMAP
  *   set(points) · focus(id, stops, la, ln, el) · hover(id) · region(key) · open() · close() · openAt(id, la, ln)
+ *   poi('응급실' | '주차장')  [ADD 2026-12-05] 지도 위에 응급실·주차장 표시(켜져 있으면 끔). 못 쓰는 상황이면 false(→ 카카오맵 새 탭으로 대신)
  * 카카오 앱키는 festival/map.html 과 같은 값(도메인 등록형 키)이다.
  */
 (function () {
@@ -163,6 +164,7 @@
   };
   K.region = function (k) {
     if (!K.ready) return;
+    poiClear();   /* [ADD 2026-12-05] 지역을 바꾸면 응급실·주차장 표시는 끈다 */
     clearRoute(); selId = null; hideCard();
     var b = BOX[k];
     if (!k || !b) { map.setLevel(13); map.setCenter(ll(36.2, 127.8)); } else { fitBox(b[1], b[0], b[2], b[3]); }
@@ -403,6 +405,213 @@
     /* 홈: 지도 기록·팝업 상태와 상관없이 바로 메인으로 이동 */
     r.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); location.assign('/'); });
   })();
+
+  /* ───────── [ADD 2026-12-05] 🚑 응급실 · 🅿️ 주차장 — 카카오맵 사이트로 나가지 않고 이 지도 위에 바로 보여 준다 (PC·넓은 창) ─────────
+     - 부르는 곳: festival/emergency-links.js 의 칩 → window.KMAP.poi('응급실' | '주차장')  (켜져 있으면 다시 누를 때 꺼짐)
+     - 찾는 방법: 카카오 지도 SDK 장소 검색(services 라이브러리, 이 지도가 이미 불러온 것). 새 키·비용 없음.
+         응급실: 키워드 "응급실"·"응급의료센터" → 병원(HP8)만, 동물병원 제외, 가까운 순.  반경: 지역을 고르지 않았으면 10km, 지역을 골랐으면 20km(카카오 최대).
+         주차장: 카테고리 PK6, 지도 중심 반경 3km. 지도를 동네 크기(레벨 7 이하)로 확대했을 때만 찾는다.
+     - 표시: 번호 마커 + 검색 범위 점선 원 + 왼쪽 아래 목록(거리순) + 마커를 누르면 이름·주소·전화·카카오맵 상세·길찾기.
+     - 폰은 카카오맵 앱으로 바로 넘기는 편이 길안내·전화가 되어 더 편해서 이 기능을 쓰지 않는다(emergency-links.js 가 가른다).
+     - 지역을 바꾸면(K.region) 이 표시는 꺼진다. 응답이 늦게 온 옛 검색은 seq 로 버린다. 카카오 SDK(services)가 없으면 false 를 돌려줘 옛 방식(카카오맵 새 탭)으로 넘어간다. */
+  var POI_DEF = {
+    '응급실': { cls: 'er', icon: '🚑', color: '#dc2626', note: '방문 전 전화로 진료 가능 여부를 꼭 확인하세요. 위급하면 119' },
+    '주차장': { cls: 'pk', icon: '🅿️', color: '#2563eb', note: '요금·운영시간은 "카카오맵 상세"에서 확인하세요' }
+  };
+  var poi = { kind: '', ov: [], items: [], circle: null, pop: null, seq: 0, svc: null, panel: null, init: false, tt: 0 };
+
+  function poiCss() {
+    if (document.getElementById('hhpoicss')) return;
+    var s = document.createElement('style'); s.id = 'hhpoicss';
+    s.textContent = '' +
+      '.poipin{display:flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 4px;border-radius:13px;color:#fff;font:800 12px/1 inherit;font-family:inherit;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer;box-sizing:border-box}' +
+      '.poipin.er{background:#dc2626}.poipin.pk{background:#2563eb}.poipin.on{transform:scale(1.28);outline:2px solid #fde047}' +
+      '#hhPoi{position:absolute;left:12px;bottom:22px;width:340px;max-width:calc(100% - 24px);z-index:6;background:var(--card,#fff);color:var(--ink,#0f172a);border:1px solid var(--line,#e2e8f0);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);overflow:hidden;font-family:inherit;display:none}' +
+      '#hhPoi .ph{display:flex;align-items:center;gap:6px;padding:10px 12px 4px;font-size:14px;font-weight:800}#hhPoi .ph span{flex:1;min-width:0}#hhPoi .ph .x{border:0;background:none;color:var(--sub,#64748b);font-size:16px;padding:4px 6px;cursor:pointer}' +
+      '#hhPoi .ps{padding:0 12px 4px;font-size:12px;color:var(--sub,#64748b)}#hhPoi .pn{margin:0 12px 6px;padding:6px 8px;border-radius:8px;background:rgba(220,38,38,.08);font-size:11px;font-weight:700;line-height:1.45}#hhPoi.pk .pn{background:rgba(37,99,235,.08)}' +
+      '#hhPoi .pl{max-height:230px;overflow:auto;border-top:1px solid var(--line,#e2e8f0)}' +
+      '#hhPoi .pi{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line,#e2e8f0);background:none;color:inherit;padding:8px 12px;cursor:pointer;font-family:inherit}#hhPoi .pi:hover,#hhPoi .pi.on{background:rgba(250,204,21,.18)}' +
+      '#hhPoi .pi b{flex:none;display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;color:#fff;font-size:11px;font-weight:800}#hhPoi.er .pi b{background:#dc2626}#hhPoi.pk .pi b{background:#2563eb}' +
+      '#hhPoi .pi strong{display:block;font-size:13px;line-height:1.35}#hhPoi .pi small{display:block;font-size:11px;color:var(--sub,#64748b);line-height:1.4}' +
+      '#hhPoi .pf{display:flex;gap:6px;padding:8px 12px}#hhPoi .pf button,#hhPoi .pf a{flex:1;text-align:center;border:1px solid var(--pri,#4f46e5);color:var(--pri,#4f46e5);background:var(--card,#fff);border-radius:10px;padding:8px 4px;font:800 12px/1.2 inherit;font-family:inherit;text-decoration:none;cursor:pointer}' +
+      '#hhPoi .pe{padding:10px 12px;font-size:12px;line-height:1.5;color:var(--sub,#64748b)}' +
+      '#hhPoiToast{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:9;max-width:80%;padding:9px 14px;border-radius:10px;background:rgba(15,23,42,.92);color:#fff;font:700 13px/1.45 inherit;font-family:inherit;text-align:center;pointer-events:none}' +
+      '.mpop.poipop{width:280px}.mpop.poipop .md{margin:2px 0 8px;font-size:12px;line-height:1.5}' +
+      '@media(max-width:1023px){#hhPoi{left:8px;right:76px;bottom:12px;width:auto;max-width:none}#hhPoi .pl{max-height:120px}}';
+    document.head.appendChild(s);
+  }
+  function poiToast(msg) {
+    poiCss();
+    var t = host.querySelector('#hhPoiToast');
+    if (!t) { t = document.createElement('div'); t.id = 'hhPoiToast'; host.appendChild(t); }
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(poi.tt); poi.tt = setTimeout(function () { t.style.display = 'none'; }, 4000);
+  }
+  function poiEmit() { try { window.dispatchEvent(new CustomEvent('hhpoi', { detail: { kind: poi.kind } })); } catch (e) { } }
+  function poiHidePop() { if (poi.pop) { poi.pop.setMap(null); poi.pop = null; } }
+  function poiClearLayer() {
+    poiHidePop();
+    poi.ov.forEach(function (o) { o.setMap(null); }); poi.ov = [];
+    if (poi.circle) { poi.circle.setMap(null); poi.circle = null; }
+    poi.items = [];
+  }
+  function poiClear() {
+    poi.seq++;
+    poiClearLayer();
+    poi.kind = '';
+    if (poi.panel) poi.panel.style.display = 'none';
+    poiEmit();
+  }
+  function poiFmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + 'km' : Math.round(m) + 'm'; }
+  function poiKakaoUrl(kw) {
+    var sel = document.getElementById('pcsel'), rg = '';
+    if (sel && sel.value) { var o = sel.options[sel.selectedIndex]; rg = o ? String(o.textContent || '').trim() : ''; }
+    return 'https://map.kakao.com/?q=' + encodeURIComponent((rg ? rg + ' ' : '') + kw);
+  }
+  /* 장소 검색 한 묶음(최대 maxPages 쪽, 한 쪽 15곳). job = ['k', 키워드] | ['c', 카테고리코드] */
+  function poiFetch(job, opt, maxPages, cb) {
+    var out = [], page = 1, S = kakao.maps.services;
+    (function next() {
+      var o = {}, k; for (k in opt) o[k] = opt[k]; o.page = page;
+      function fn(data, status, pg) {
+        if (status === S.Status.OK) {
+          out = out.concat(data);
+          if (pg && pg.hasNextPage && page < maxPages) { page++; next(); return; }
+          cb(out, true);
+        } else if (status === S.Status.ZERO_RESULT) { cb(out, true); }
+        else { cb(out, false); }
+      }
+      try {
+        if (job[0] === 'c') poi.svc.categorySearch(job[1], fn, o); else poi.svc.keywordSearch(job[1], fn, o);
+      } catch (e) { cb(out, false); }
+    })();
+  }
+  function poiClean(kw, list) {
+    var seen = {}, out = [];
+    list.forEach(function (d) {
+      if (!d || seen[d.id]) return; seen[d.id] = 1;
+      if (kw === '응급실') {
+        if (d.category_group_code !== 'HP8') return;                                           /* 병원만 */
+        if (/동물|애견|펫|반려|수의/.test(String(d.place_name) + ' ' + String(d.category_name))) return;
+      }
+      d._la = +d.y; d._ln = +d.x; if (!isFinite(d._la) || !isFinite(d._ln)) return;
+      d._m = +d.distance; if (!isFinite(d._m)) d._m = 0;
+      out.push(d);
+    });
+    out.sort(function (a, b) { return a._m - b._m; });
+    if (kw === '응급실') {   /* 같은 병원이 "○○병원"과 "○○병원 응급실"로 따로 나오면 응급실 이름 쪽만 남긴다(60m 안) */
+      var keep = [];
+      out.forEach(function (d) {
+        var hit = -1;
+        keep.forEach(function (e, i) { if (hit < 0 && hav(d._la, d._ln, e._la, e._ln) < 0.06) hit = i; });
+        if (hit < 0) keep.push(d);
+        else if (/응급/.test(d.place_name) && !/응급/.test(keep[hit].place_name)) keep[hit] = d;
+      });
+      out = keep;
+    }
+    return out.slice(0, kw === '응급실' ? 20 : 25);
+  }
+  function poiPanel() {
+    if (poi.panel) return poi.panel;
+    poiCss();
+    var p = document.createElement('div'); p.id = 'hhPoi';
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button,a') : null; if (!t) return;
+      if (t.classList.contains('x')) { poiClear(); return; }
+      if (t.getAttribute('data-a') === 're') { if (poi.kind) poiRun(poi.kind); return; }
+      if (t.classList.contains('pi')) poiSelect(+t.getAttribute('data-i'), true);
+    });
+    host.appendChild(p); poi.panel = p; return p;
+  }
+  function poiPanelRender(kw, st, rad) {
+    var d = POI_DEF[kw], p = poiPanel(), its = poi.items, h = '';
+    p.className = d.cls; p.style.display = 'block';
+    h += '<div class="ph"><span>' + d.icon + ' ' + kw + (its.length ? ' ' + its.length + '곳' : '') + '</span><button type="button" class="x" aria-label="닫기">✕</button></div>';
+    if (st === 'load') {
+      h += '<p class="pe">찾는 중…</p>';
+    } else if (st === 'err') {
+      h += '<p class="pe">장소 정보를 불러오지 못했어요. 잠시 뒤 다시 눌러 보시거나, 아래에서 카카오맵으로 찾아 보세요.</p>';
+    } else if (!its.length) {
+      h += '<p class="pe">지도 중심 반경 ' + (rad / 1000) + 'km 안에서 찾지 못했어요. 지도를 옮긴 뒤 "이 위치에서 다시 검색"을 눌러 보세요.</p>';
+    } else {
+      h += '<div class="ps">지도 중심 반경 ' + (rad / 1000) + 'km · 가까운 순</div><div class="pn">' + esc(d.note) + '</div><div class="pl">';
+      its.forEach(function (it, i) {
+        h += '<button type="button" class="pi" data-i="' + i + '"><b>' + (i + 1) + '</b><span><strong>' + esc(it.place_name) + '</strong><small>' + poiFmtDist(it._m) + ' · ' + esc(it.road_address_name || it.address_name || '') + '</small></span></button>';
+      });
+      h += '</div>';
+    }
+    h += '<div class="pf"><button type="button" data-a="re">이 위치에서 다시 검색</button><a href="' + esc(poiKakaoUrl(kw)) + '" target="_blank" rel="noopener">카카오맵에서 더 보기</a></div>';
+    p.innerHTML = h;
+  }
+  function poiSelect(i, pan) {
+    var it = poi.items[i], d = POI_DEF[poi.kind]; if (!it || !d) return;
+    poiHidePop();
+    poi.ov.forEach(function (o) { if (o._el) o._el.classList.toggle('on', o._i === i); });
+    var rows = poi.panel ? poi.panel.querySelectorAll('.pi') : [];
+    [].forEach.call(rows, function (r) { r.classList.toggle('on', +r.getAttribute('data-i') === i); });
+    if (rows[i] && rows[i].scrollIntoView) { try { rows[i].scrollIntoView({ block: 'nearest' }); } catch (e) { } }
+    var pos = ll(it._la, it._ln);
+    var cat = String(it.category_name || '').split(' > ').pop();
+    var nm = String(it.place_name).replace(/,/g, ' ');
+    var detail = String(it.place_url || '').replace(/^http:/, 'https:');
+    var w = document.createElement('div'); w.className = 'mpop poipop';
+    w.innerHTML = '<button type="button" class="x" aria-label="닫기">✕</button><b>' + esc(it.place_name) + '</b><span>' + d.icon + ' ' + poiFmtDist(it._m) + (cat ? ' · ' + esc(cat) : '') + '</span>' +
+      '<p class="md">' + esc(it.road_address_name || it.address_name || '') + (it.phone ? '<br>☎ ' + esc(it.phone) : '') + '</p>' +
+      '<div class="bt">' + (detail ? '<a href="' + esc(detail) + '" target="_blank" rel="noopener">카카오맵 상세</a>' : '') +
+      '<a class="p" href="https://map.kakao.com/link/to/' + encodeURIComponent(nm) + ',' + it._la + ',' + it._ln + '" target="_blank" rel="noopener">길찾기</a></div>';
+    w.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); poiHidePop(); });
+    poi.pop = new kakao.maps.CustomOverlay({ position: pos, content: w, xAnchor: 0.5, yAnchor: 0, zIndex: 40, clickable: true });
+    poi.pop.setMap(map);
+    if (pan) map.panTo(pos);
+  }
+  function poiRun(kw) {
+    var d = POI_DEF[kw]; if (!d || !map) return;
+    var sel = document.getElementById('pcsel'), hasRg = !!(sel && sel.value);
+    /* 너무 넓게 보고 있으면 찾지 않고 안내만 한다(켜져 있던 표시는 그대로 둔다) */
+    if (kw === '응급실' && !hasRg && map.getLevel() >= 10) { poiToast('전국 화면이에요. 지역을 고르거나 지도를 확대한 뒤 눌러 주세요'); return; }
+    if (kw === '주차장' && map.getLevel() > 7) { poiToast('주차장은 가까운 곳만 보여 줘요. 지도를 동네 크기로 확대한 뒤 눌러 주세요'); return; }
+    if (!poi.init) { poi.init = true; poi.svc = new kakao.maps.services.Places(); kakao.maps.event.addListener(map, 'click', poiHidePop); }
+    var seq = ++poi.seq;
+    poiClearLayer();
+    poi.kind = kw; poiEmit();
+    var rad = kw === '응급실' ? (hasRg ? 20000 : 10000) : 3000;
+    var c = map.getCenter();
+    poiPanelRender(kw, 'load', rad);
+    var opt = { location: c, radius: rad, sort: kakao.maps.services.SortBy.DISTANCE, size: 15 };
+    var jobs = kw === '응급실' ? [['k', '응급실'], ['k', '응급의료센터']] : [['c', 'PK6']];
+    var all = [], left = jobs.length, bad = 0;
+    jobs.forEach(function (j) {
+      poiFetch(j, opt, 2, function (list, ok) {
+        if (!ok) bad++;
+        all = all.concat(list);
+        if (--left > 0 || seq !== poi.seq) return;   /* 마지막 묶음이 끝났을 때만, 그리고 그 사이 다른 검색·닫기가 없었을 때만 */
+        var its = poiClean(kw, all);
+        poi.items = its;
+        if (!its.length && bad) { poiPanelRender(kw, 'err', rad); return; }
+        poi.circle = new kakao.maps.Circle({ center: c, radius: rad, strokeWeight: 2, strokeColor: d.color, strokeOpacity: 0.55, strokeStyle: 'dash', fillColor: d.color, fillOpacity: 0.05 });
+        poi.circle.setMap(map);
+        its.forEach(function (it, i) {
+          var el = document.createElement('button'); el.type = 'button'; el.className = 'poipin ' + d.cls; el.textContent = String(i + 1); el.title = it.place_name;
+          var o = new kakao.maps.CustomOverlay({ position: ll(it._la, it._ln), content: el, xAnchor: 0.5, yAnchor: 0.5, zIndex: 25, clickable: true });
+          o._el = el; o._i = i;
+          el.addEventListener('click', function (e) { e.stopPropagation(); poiSelect(i, false); });
+          o.setMap(map); poi.ov.push(o);
+        });
+        poiPanelRender(kw, 'ok', rad);
+        if (its.length === 1) { map.setLevel(4); map.setCenter(ll(its[0]._la, its[0]._ln)); }
+        else if (its.length > 1) {
+          var b = new kakao.maps.LatLngBounds(); its.forEach(function (it) { b.extend(ll(it._la, it._ln)); });
+          map.setBounds(b, 100, 70, 70, (host.clientWidth >= 1024 ? 380 : 70));   /* 위·오른쪽·아래·왼쪽 여백(왼쪽 아래 목록 패널을 피한다) */
+        }
+      });
+    });
+  }
+  K.poi = function (kw) {
+    if (!POI_DEF[kw] || !K.ready || !map || !window.kakao || !kakao.maps.services) return false;
+    if (poi.kind === kw) { poiClear(); return true; }
+    poiRun(kw);
+    return true;
+  };
 
   window.KMAP = K;
   if (isPC()) ensure();

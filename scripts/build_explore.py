@@ -349,10 +349,13 @@ def post(s, root, work):
     import hashlib
     mjs = os.path.join(root, 'festival/explore-map.js')
     ver = hashlib.md5(open(mjs, 'rb').read()).hexdigest()[:8] if os.path.exists(mjs) else '1'
+    # [ADD] 2026-12-05: 응급실·주차장 칩(emergency-links.js)도 파일 내용 해시를 붙여, 고치면 브라우저가 옛 캐시를 쓰지 않게 한다(예전엔 20261130a 고정이라 고쳐도 안 바뀌었다)
+    ejs = os.path.join(root, 'festival/emergency-links.js')
+    ever = hashlib.md5(open(ejs, 'rb').read()).hexdigest()[:8] if os.path.exists(ejs) else '1'
     # [ADD] 2026-11-30: 마우스 왼쪽 드래그로 글자가 선택되지 않게(festival/no-copy.js) + 지도 위 🚑 응급실·🎟️ 혜택 칩(festival/emergency-links.js).
     #   이 페이지는 이 스크립트가 통째로 다시 만들기 때문에, festival/index.html 을 손으로 고치면 다음 갱신 때 사라진다 — 반드시 여기에 둔다.
     s = s.replace('</body>', '<script src="/festival/detail-sheet.js?v=20261122a" defer></script>\n<script src="/festival/explore-map.js?v=' + ver + '" defer></script>\n'
-                  '<script src="/festival/no-copy.js?v=20261130a"></script>\n<script src="/festival/emergency-links.js?v=20261130a" defer></script>\n</body>')
+                  '<script src="/festival/no-copy.js?v=20261130a"></script>\n<script src="/festival/emergency-links.js?v=' + ever + '" defer></script>\n</body>')
     # 코스 탭에서도 지도에는 아이랑 장소 전체를 찍는다(지역을 고르면 그 지역만)
     _o = "var a=[];[].forEach.call(document.querySelectorAll('#vc .card'),function(c){if(c.offsetParent===null)return;a.push({id:c.getAttribute('data-id'),la:+c.getAttribute('data-lat'),ln:+c.getAttribute('data-lng'),c:1})});api.set(a);}"
     _n = "var rb=document.querySelector('#vc .rg.on[data-k]'),rk=rb&&!rb.hasAttribute('data-all')?rb.getAttribute('data-k'):'';var a=(window.ITEMS||[]).filter(function(i){return i.t==='p'&&(!rk||i.r===rk)}).map(function(i){return {id:i.id,la:i.la,ln:i.ln}});api.set(a);}"

@@ -1,6 +1,9 @@
 /*
  * 지도 위 "🚑 응급실 · 🏥 달빛어린이병원 · 🎟️ 혜택(폰)" 링크 칩 (festival/emergency-links.js)
  *
+ * [ADD] 2026-12-05: PC·넓은 창(폰이 아닌 기기)에서는 🚑 응급실·🅿️ 주차장 칩이 카카오맵 사이트로 나가지 않고, 이 지도 위에 바로 표시한다(festival/explore-map.js 의 KMAP.poi).
+ *   다시 누르면 꺼지고, 켜져 있는 칩은 색이 바뀐다('hhpoi' 이벤트). 폰이거나 지도가 아직 준비되지 않았으면 예전 그대로 카카오맵(앱·새 탭)으로 연다. 🎟️ 혜택 칩은 변함없음.
+ *
  * [ADD] 2026-12-04: "🅿️ 주차장" 칩 추가 — 고른 시/도(없으면 내 주변)로 카카오맵 "○○ 주차장" 검색을 연다(응급실 칩과 같은 방식).
  *
  * [ADD] 2026-11-30
@@ -12,7 +15,7 @@
  *  - "📍 내 주변"을 켜 둔 상태(window.__npos)면 폰에서는 그 좌표를 p 로 같이 넘긴다.
  *  - 붙일 자리(#pcmap .mtop)가 없으면 아무것도 하지 않는다(화면을 망가뜨리지 않음).
  * 붙이는 법: festival/index.html 맨 아래(explore-map.js 줄 옆)에
- *   <script src="/festival/emergency-links.js?v=20261130a" defer></script>
+ *   (festival/index.html 은 scripts/build_explore.py 가 만들며, 이 파일의 주소 버전은 거기서 파일 내용 해시로 자동으로 붙는다)
  */
 (function () {
     'use strict';
@@ -36,6 +39,12 @@
         return (la != null && lo != null && isFinite(+la) && isFinite(+lo)) ? { la: +la, lo: +lo } : null;
     }
     function open(kw) {
+        /* 폰이 아니면 먼저 이 지도 위에 표시를 시도한다. 켜기·끄기에 성공하면 true — 실패(지도 미준비 등)면 아래 카카오맵 링크로 넘어간다 */
+        if (!isPhone() && kw !== '혜택 모아보기' && window.KMAP && typeof window.KMAP.poi === 'function') {
+            var shown = false;
+            try { shown = window.KMAP.poi(kw) === true; } catch (e0) { shown = false; }
+            if (shown) return;
+        }
         var rg = region(), benefit = kw === '혜택 모아보기';
         var q = benefit ? kw + (rg ? ' ' + rg : '') : (rg ? rg + ' ' : '') + kw, url;
         if (isPhone()) {
@@ -57,12 +66,14 @@
             var st = document.createElement('style'); st.id = 'hhEmCss';
             st.textContent = '#hhEm{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}' +
                 '#hhEm button{flex:0 0 auto;border:1px solid #cbd5e1;background:rgba(255,255,255,.95);color:#334155;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit}' +
-                '#hhEm button:hover{background:#f1f5f9}';
+                '#hhEm button:hover{background:#f1f5f9}' +
+                '#hhEm button.on{background:#fee2e2;border-color:#dc2626;color:#b91c1c}' +
+                '#hhEm button.on[data-k="주차장"]{background:#dbeafe;border-color:#2563eb;color:#1d4ed8}';
             document.head.appendChild(st);
         }
         var d = document.createElement('div'); d.id = 'hhEm';
-        d.innerHTML = '<button type="button" data-k="응급실" aria-label="근처 응급실 카카오맵 검색">🚑 응급실</button>' +
-            '<button type="button" data-k="주차장" aria-label="근처 주차장 카카오맵 검색">🅿️ 주차장</button>' +
+        d.innerHTML = '<button type="button" data-k="응급실" aria-label="근처 응급실 보기">🚑 응급실</button>' +
+            '<button type="button" data-k="주차장" aria-label="근처 주차장 보기">🅿️ 주차장</button>' +
             (isPhone() ? '<button type="button" data-k="혜택 모아보기" aria-label="카카오맵 혜택(앱)">🎟️ 혜택</button>' : '');
         d.addEventListener('click', function (e) {
             var b = e.target.closest ? e.target.closest('button[data-k]') : null;
@@ -71,6 +82,14 @@
             open(b.getAttribute('data-k'));
         });
         top.appendChild(d);
+        /* 지도 위 표시가 켜지거나 꺼지면 해당 칩 색을 바꾼다 */
+        window.addEventListener('hhpoi', function (ev) {
+            var k = ev && ev.detail ? ev.detail.kind : '';
+            [].forEach.call(d.querySelectorAll('button[data-k]'), function (b) {
+                var on = b.getAttribute('data-k') === k;
+                b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        });
         return true;
     }
     function start() {
