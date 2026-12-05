@@ -364,13 +364,24 @@
       if (cb) cb();
     });
   };
+  /* 보고 있던 코스(주변 코스·코스 경로·선택 핀)와 응급실/주차장 표시를 모두 지운다. 지도·장소 핀은 그대로 둔다 */
+  function leaveReset() {
+    if (!K.ready || !map) return;
+    try { poiClear(); } catch (e) { }
+    clearRoute();                 /* 번호 핀·점선·팝업·선택 표시를 지우고, 코스 화면이었으면 클러스터도 다시 켠다 */
+    selId = null; nearSeed = null; nearSpec = null;
+    updateLabels();               /* 코스 화면에서 숨겼던 장소 이름 라벨을 다시 */
+  }
   K.close = function (fromPop) {
     if (!mobOpen) return;
     mobOpen = false;
     document.body.classList.remove('mapmode'); hideCard();
+    leaveReset();   /* [ADD 2026-12-05] 지도를 떠나면(☰ 목록·뒤로가기) 보던 코스 경로·선택·응급실/주차장 표시를 해제 — 다시 지도로 오면 깨끗한 지도 */
     if (!fromPop) { try { if (history.state && history.state.kmap) history.back(); } catch (e) { } }
   };
   /* 지도 위에서 일정표·상세 팝업을 닫을 때도 뒤로가기(popstate)가 오는데, 그때는 지도 기록(kmap)이 남아 있으니 지도를 닫지 않는다 */
+  /* 다른 페이지(상세 보기 등)로 나갔다가 뒤로 돌아와도(되돌아가기 캐시) 이전 코스가 남지 않게, 나갈 때 해제한다 */
+  window.addEventListener('pagehide', function () { try { leaveReset(); } catch (e) { } });
   window.addEventListener('popstate', function () { if (mobOpen && !(history.state && history.state.kmap)) K.close(true); });
 
   /* 옛 지도 링크(?id=…&lat=…&lng=… / ?region=…): 전체목록으로 바꾸고 그 자리를 지도에 보여 준다 */
