@@ -148,7 +148,7 @@ MAPMODE_CSS = '''<style>
 .maphint{display:none}
 @media(max-width:1023px){
  body.mapmode{overflow:hidden}
- body.mapmode #pcmap{display:block;position:fixed;left:0;right:0;top:80px;bottom:0;height:auto;z-index:60;border:0}
+ body.mapmode #pcmap{display:block;position:fixed;left:0;right:0;top:80px;bottom:0;height:auto;z-index:48;border:0}
  body.mapmode #mback{display:none!important}
  body.mapmode .mtop{width:calc(100% - 24px);left:50%}
  body.mapmode .mtop{top:8px}body.mapmode #pcsel{width:auto;min-width:132px;max-width:60%;display:block;padding:7px 10px;font-size:13px;border-width:1.5px;border-radius:10px}body.mapmode .tkw{margin-top:4px;height:26px}body.mapmode .tkw span{line-height:26px;font-size:11.5px}
