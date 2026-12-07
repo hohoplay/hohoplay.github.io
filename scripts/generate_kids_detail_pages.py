@@ -223,7 +223,7 @@ SECTION_PLACE_WHO = {
 SECTION_TOC_LABELS = (
     ("pt-s1", "기본 정보"), ("pt-s2", "요금·운영시간"), ("pt-s3", "아이랑 갈 때 알아둘 점"),
     ("pt-rec", "이런 분께 추천"), ("pt-avoid", "이런 날은 패스"), ("pt-tips", "이곳 꿀팁"), ("pt-season", "계절별 가기 좋은 때"),
-    ("pt-s4", "방문 전 체크리스트"), ("pt-faq", "자주 묻는 질문"), ("pt-s5", "위치"),
+    ("pt-s4", "방문 전 체크리스트"), ("pt-faq", "자주 묻는 질문"), ("pt-photos", "사진"), ("pt-s5", "위치"),
     ("nearby-pick", "이곳에서 둘러볼 곳"),
 )
 
@@ -289,6 +289,42 @@ def section_avoid(p, title):
     body += ('    <ul style="margin:6px 0 0;padding-left:20px;list-style:disc;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
              + "".join("<li>%s</li>" % html_escape(t) for t in items[:6]) + "</ul>\n")
     return _sec_card("pt-avoid", "🙅 이런 날은 패스", body)
+
+
+# [ADD] 2026-12-08: "📷 사진" 칸 — 대표 사진(맨 위 1장) 말고 더 있는 사진을 "위치" 칸 바로 위에 좌우로 넘겨 보게 한다.
+#   데이터: 장소의 "images"(주소 문자열 또는 {"url": ...} 목록). 대표 사진과 같은 주소·중복은 빼고 최대 4장. 없으면 칸을 만들지 않는다(기존 페이지 그대로).
+PHOTO_MAX = 4
+
+
+def _photo_key(u):
+    return re.sub(r"^https?:", "", str(u or "").strip())
+
+
+def section_photos(p, title):
+    raw = p.get("images")
+    if not isinstance(raw, list):
+        return ""
+    seen = {_photo_key(p.get("image"))}
+    urls = []
+    for it in raw:
+        u = str(it.get("url") if isinstance(it, dict) else it or "").strip()
+        if not u.lower().startswith(("http://", "https://", "/")) or _photo_key(u) in seen:
+            continue
+        seen.add(_photo_key(u))
+        urls.append(u)
+        if len(urls) >= PHOTO_MAX:
+            break
+    if not urls:
+        return ""
+    t = html_escape(title)
+    imgs = "".join(
+        '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;'
+        'height:220px;object-fit:cover;border-radius:12px;background:#f1f5f9">' % (html_escape(u), t, i + 2)
+        for i, u in enumerate(urls))
+    body = ('    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px">'
+            + imgs + '</div>\n'
+            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. 사진: 한국관광공사 TourAPI(공공데이터포털)</p>\n')
+    return _sec_card("pt-photos", "📷 사진", body)
 
 
 def section_tips(note):
@@ -1063,6 +1099,11 @@ def main():
                 mg_done += 1
             else:
                 mg_miss += 1
+
+        # [ADD] 2026-12-08: 추가 사진 칸을 "위치" 칸 바로 위에 넣는다(데이터에 images 가 있을 때만).
+        _ph = section_photos(p, title)
+        if _ph and '  <div class="detail-card" id="pt-s5">' in html_out:
+            html_out = html_out.replace('  <div class="detail-card" id="pt-s5">', _ph + '  <div class="detail-card" id="pt-s5">', 1)
 
         # [ADD] 2026-12-08: "🎪 이 근처 진행·예정 축제" 칸 — "이곳에서 둘러볼 곳" 아래, 댓글 위. 축제는 날짜가 지나면 의미가 없어서 페이지에 박지 않고
         #   페이지를 열 때 /festival/nearby-fest.js 가 /data/festivals.json(매일 갱신)으로 계산한다. 여기서는 이 장소의 좌표·시도만 넘기는 빈 칸을 둔다.
