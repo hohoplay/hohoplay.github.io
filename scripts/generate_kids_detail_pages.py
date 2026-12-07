@@ -363,13 +363,16 @@ def section_photos(p, title):
         if gal:   # 한국관광콘텐츠랩 사진은 사진마다 촬영자를 적는다(©한국관광콘텐츠랩 · 촬영자)
             cap = ('<figcaption style="font-size:11.5px;color:#94a3b8;margin-top:4px;line-height:1.4">© 한국관광콘텐츠랩'
                    + (" · " + html_escape(by) if by else "") + '</figcaption>')
-        figs += ('<figure style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;margin:0">'
-                 '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="display:block;width:100%%;height:220px;object-fit:contain;border-radius:12px;background:#f1f5f9">%s</figure>'
+        # [CHG] 2026-12-08: 옆으로 넘기는 방식 → 세로 나열. 사진은 자르지 않고(object-fit:contain) 전체가 보이게 하고,
+        #   누르면 festival/photo-viewer.js 가 확대해서 넘겨 보여 준다(data-pv). 높이를 미리 잡아 두어 레이아웃이 밀리지 않는다.
+        figs += ('<figure style="margin:0">'
+                 '<img data-pv="1" tabindex="0" src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" '
+                 'style="display:block;width:100%%;height:clamp(220px,62vw,340px);object-fit:contain;border-radius:12px;background:#f1f5f9;cursor:zoom-in">%s</figure>'
                  % (html_escape(u), t, i + 2, cap))
     src = photo_credit_html(p, "사진")
-    body = ('    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px">'
+    body = ('    <div style="display:flex;flex-direction:column;gap:10px">'
             + figs + '</div>\n'
-            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. %s</p>\n' % src)
+            '    <p class="pt-mynote-sub" style="margin-top:8px">사진을 누르면 크게 볼 수 있어요. %s</p>\n' % src)
     return _sec_card("pt-photos", "📷 사진", body)
 
 
@@ -984,7 +987,10 @@ def main():
         # 있으면 축제 상세페이지와 똑같은 모양(.detail-image)으로 넣고, 없으면 그 자리를
         # 통째로 비워 레이아웃이 깨지지 않게 한다 — fetch_data.py의 image_html 처리와 동일한 방식.
         if image:
-            image_html = f'<img src="{html_escape(image)}" alt="{html_escape(title)}" class="detail-image">'
+            # [CHG] 2026-12-08: 대표 사진도 눌러서 크게 볼 수 있다(festival/photo-viewer.js). 확대 화면 아래에 보일 출처 문구를 숨김 칸에 담아 둔다.
+            image_html = (f'<img src="{html_escape(image)}" alt="{html_escape(title)}" class="detail-image" data-pv="1" tabindex="0">'
+                          f'<div id="pv-credit" hidden>{photo_credit_html(p, "사진")}</div>'
+                          '<script src="/festival/photo-viewer.js?v=20261208" defer></script>')
         else:
             # 사진이 없으면 유형별 일러스트(이미지 안에 "사진 준비 중" 문구 포함)로 대신한다. 실제 장소 사진이 아니다.
             image_html = (
