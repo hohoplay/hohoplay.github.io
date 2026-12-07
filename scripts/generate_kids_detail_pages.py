@@ -295,6 +295,14 @@ def section_avoid(p, title):
 #   데이터: 장소의 "images"(주소 문자열 또는 {"url": ...} 목록). 대표 사진과 같은 주소·중복은 빼고 최대 4장. 없으면 칸을 만들지 않는다(기존 페이지 그대로).
 PHOTO_MAX = 4
 
+# [ADD] 2026-12-08: 한국관광공사 저작권 보호정책 — 사진은 tong.visitkorea.or.kr 주소를 그대로 불러 쓰므로(직접 링크) 정책 페이지도 함께 링크해야 한다.
+#   출처 표기는 "한국관광공사, kto.visitkorea.or.kr" 형식(기관명+홈페이지 주소)으로 적는다. 사진은 공공누리 1유형·3유형만 쓰고(fetch_kids_photos.py),
+#   3유형(변경 금지) 때문에 사진은 자르지 않고 원본 비율 그대로 보여 준다(object-fit:contain).
+KTO_COPYRIGHT_URL = "https://knto.or.kr/helpdeskCopyrightguide"
+KTO_CREDIT = "한국관광공사(kto.visitkorea.or.kr) 제공 · 공공누리 이용조건 적용"
+KTO_POLICY_LINK = ('<a href="' + KTO_COPYRIGHT_URL + '" target="_blank" rel="noopener nofollow" '
+                   'style="color:inherit;text-decoration:underline">저작권 보호정책</a>')
+
 
 def _photo_key(u):
     return re.sub(r"^https?:", "", str(u or "").strip())
@@ -325,10 +333,10 @@ def section_photos(p, title):
             cap = ('<figcaption style="font-size:11.5px;color:#94a3b8;margin-top:4px;line-height:1.4">© 한국관광콘텐츠랩'
                    + (" · " + html_escape(by) if by else "") + '</figcaption>')
         figs += ('<figure style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;margin:0">'
-                 '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="display:block;width:100%%;height:220px;object-fit:cover;border-radius:12px;background:#f1f5f9">%s</figure>'
+                 '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="display:block;width:100%%;height:220px;object-fit:contain;border-radius:12px;background:#f1f5f9">%s</figure>'
                  % (html_escape(u), t, i + 2, cap))
     has_gal = any(g for _u, _b, g in ph)
-    src = "한국관광공사 TourAPI(공공데이터포털)" + (" · 한국관광콘텐츠랩" if has_gal else "")
+    src = KTO_CREDIT + (" · 한국관광콘텐츠랩" if has_gal else "") + " · " + KTO_POLICY_LINK
     body = ('    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px">'
             + figs + '</div>\n'
             '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. 사진: %s</p>\n' % src)
@@ -874,10 +882,14 @@ def main():
             _src_lines.append("우리 가족 체크: 호호플레이가 따로 정리")
         if image:
             # [CHG] 2026-12-08: 대표 사진을 한국관광콘텐츠랩(갤러리)에서 채운 장소(imageSrc=gallery)는 출처에 촬영자를 함께 적는다.
-            _src_lines.append("대표 사진: " + (("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else "한국관광공사 TourAPI"))
+            _photo_label = "사진" if (isinstance(p.get("images"), list) and p.get("images")) else "대표 사진"
+            _src_lines.append(("대표 사진: " if p.get("imageSrc") == "gallery" else "") + (("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else _photo_label + ": " + KTO_CREDIT))
+        _src_html = "<br>".join(html_escape(x) for x in _src_lines)
+        if image:
+            _src_html += " · " + KTO_POLICY_LINK
         checked_row += (
             '    <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">'
-            + "<br>".join(html_escape(x) for x in _src_lines)
+            + _src_html
             + '</div></div>\n'
         )
 
@@ -967,7 +979,8 @@ def main():
         if _tour_note:
             source_note += "<br>주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI) 기준"
         if image:
-            source_note += "<br>대표 사진: " + ((("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else "한국관광공사 TourAPI(공공데이터포털)"))
+            _pl = "사진" if (isinstance(p.get("images"), list) and p.get("images")) else "대표 사진"
+            source_note += "<br>" + ((("대표 사진: 한국관광콘텐츠랩(한국관광공사)" + (" · " + html_escape(str(p.get("imageBy")).strip()) if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else _pl + ": " + KTO_CREDIT)) + " · " + KTO_POLICY_LINK
         else:
             source_note += "<br>대표 이미지: 사진 준비 중이라 일러스트로 대신 표시합니다(실제 장소 사진이 아닙니다)"
 
