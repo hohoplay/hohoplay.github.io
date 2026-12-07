@@ -533,6 +533,8 @@ def finalize_sections(html_out):
         cnt[0] += 1
         html_out = html_out.replace('<h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>',
                                     '<h2 class="np-title">%d. 🧸 이곳에서 둘러볼 곳</h2>' % cnt[0], 1)
+    # [ADD] 2026-12-08: 축제 칸(nearby-fest)은 목차에 넣지 않는다(축제가 없으면 칸이 안 보이므로). 번호만 마지막으로 이어 붙인다.
+    html_out = html_out.replace('data-n="__N__"', 'data-n="%d"' % (cnt[0] + 1))
     ol = "\n".join('      <li><a href="#%s">%s</a></li>' % (sid, label) for _pos, sid, label in present)
     html_out, n = re.subn(r'(<details class="detail-card pt-toc"[^>]*>\s*<summary>[^<]*</summary>\s*<ol>)(.*?)(</ol>)',
                           lambda m: m.group(1) + "\n" + ol + "\n    " + m.group(3), html_out, count=1, flags=re.S)
@@ -723,6 +725,10 @@ def main():
 
     with open(data_path, "r", encoding="utf-8") as f:
         places = json.load(f)
+    _coord_count = {}   # [ADD] 2026-12-08: 같은 좌표에 몇 곳이 있는지(3곳 이상이면 지도 핀을 넣지 않는다)
+    for _q in places:
+        _k = (str(_q.get("lat")), str(_q.get("lng")))
+        _coord_count[_k] = _coord_count.get(_k, 0) + 1
 
     with open(template_path, "r", encoding="utf-8") as f:
         template = f.read()
@@ -1026,6 +1032,14 @@ def main():
 
         # [CHG] 2026-12-07: 주소는 핵심 표(간단)와 1번 기본 정보(자세히)에 있다 — 위치 칸에서는 주소 문장을 빼고 지도 버튼만 둔다.
         html_out = re.sub(r'(<h2 class="pt-h2">5\. 위치</h2>\s*)<p style="[^"]*">[^<]*</p>\s*', r'\1', html_out, count=1)
+        # [ADD] 2026-12-08: 위치 칸에 카카오 지도(핀 1개, 이미지 지도) — festival/detail-map.js 가 화면 근처에 왔을 때만 불러와 그린다.
+        #   좌표가 없거나, 같은 좌표에 3곳 이상이 몰려 있는(구·군 중심 좌표일 수 있는) 장소는 엉뚱한 곳에 핀이 꽂힐 수 있어 지도를 넣지 않는다(버튼만).
+        if lat is not None and lng is not None and _coord_count.get((str(lat), str(lng)), 0) < 3:
+            _map_div = ('<div id="pt-map" data-lat="%s" data-lng="%s" data-title="%s" data-href="%s"></div>\n'
+                        '    <script src="/festival/detail-map.js?v=20261208" defer></script>\n    '
+                        % (html_escape(str(lat)), html_escape(str(lng)), html_escape(title), html_escape(map_url)))
+            if ("<div>" + map_link + "</div>") in html_out:
+                html_out = html_out.replace("<div>" + map_link + "</div>", _map_div + "<div>" + map_link + "</div>", 1)
         html_out = add_leads(html_out, p, title, addr, tel, homepage, hours)
 
         # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
@@ -1049,6 +1063,19 @@ def main():
                 mg_done += 1
             else:
                 mg_miss += 1
+
+        # [ADD] 2026-12-08: "🎪 이 근처 진행·예정 축제" 칸 — "이곳에서 둘러볼 곳" 아래, 댓글 위. 축제는 날짜가 지나면 의미가 없어서 페이지에 박지 않고
+        #   페이지를 열 때 /festival/nearby-fest.js 가 /data/festivals.json(매일 갱신)으로 계산한다. 여기서는 이 장소의 좌표·시도만 넘기는 빈 칸을 둔다.
+        #   번호(data-n)는 finalize_sections 가 채운다. 댓글 칸 표시(템플릿 주석)를 못 찾으면 넣지 않는다(예전 페이지 모양 그대로).
+        _fest_marker = "<!-- [2026-10-30] 댓글"
+        if _fest_marker in html_out and 'id="nearby-fest"' not in html_out and str(p.get("lat") or "").strip() and str(p.get("lng") or "").strip():
+            _fest_div = (
+                '<div id="nearby-fest" data-lat="%s" data-lng="%s" data-sido="%s" data-title="%s" data-n="__N__"></div>\n'
+                '<script src="/festival/nearby-fest.js?v=20261208" defer></script>\n'
+                % (html_escape(str(p.get("lat")).strip()), html_escape(str(p.get("lng")).strip()),
+                   html_escape(str(addr or "").split(" ")[0] if addr else ""), html_escape(title))
+            )
+            html_out = html_out.replace(_fest_marker, _fest_div + _fest_marker, 1)
 
         # [ADD] 2026-11-30: 섹션 번호와 목차를 이 페이지에 실제 있는 칸 기준으로 다시 만든다(나들이픽까지 들어간 뒤에 해야 함).
         html_out = finalize_sections(html_out)
