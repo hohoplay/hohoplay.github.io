@@ -305,25 +305,33 @@ def section_photos(p, title):
     if not isinstance(raw, list):
         return ""
     seen = {_photo_key(p.get("image"))}
-    urls = []
+    ph = []   # [(주소, 촬영자 또는 "", 갤러리 출처 여부)]
     for it in raw:
-        u = str(it.get("url") if isinstance(it, dict) else it or "").strip()
+        d = it if isinstance(it, dict) else {"url": it}
+        u = str(d.get("url") or "").strip()
         if not u.lower().startswith(("http://", "https://", "/")) or _photo_key(u) in seen:
             continue
         seen.add(_photo_key(u))
-        urls.append(u)
-        if len(urls) >= PHOTO_MAX:
+        ph.append((u, str(d.get("by") or "").strip(), d.get("src") == "gallery"))
+        if len(ph) >= PHOTO_MAX:
             break
-    if not urls:
+    if not ph:
         return ""
     t = html_escape(title)
-    imgs = "".join(
-        '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;'
-        'height:220px;object-fit:cover;border-radius:12px;background:#f1f5f9">' % (html_escape(u), t, i + 2)
-        for i, u in enumerate(urls))
+    figs = ""
+    for i, (u, by, gal) in enumerate(ph):
+        cap = ""
+        if gal:   # 한국관광콘텐츠랩 사진은 사진마다 촬영자를 적는다(©한국관광콘텐츠랩 · 촬영자)
+            cap = ('<figcaption style="font-size:11.5px;color:#94a3b8;margin-top:4px;line-height:1.4">© 한국관광콘텐츠랩'
+                   + (" · " + html_escape(by) if by else "") + '</figcaption>')
+        figs += ('<figure style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;margin:0">'
+                 '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="display:block;width:100%%;height:220px;object-fit:cover;border-radius:12px;background:#f1f5f9">%s</figure>'
+                 % (html_escape(u), t, i + 2, cap))
+    has_gal = any(g for _u, _b, g in ph)
+    src = "한국관광공사 TourAPI(공공데이터포털)" + (" · 한국관광콘텐츠랩" if has_gal else "")
     body = ('    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px">'
-            + imgs + '</div>\n'
-            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. 사진: 한국관광공사 TourAPI(공공데이터포털)</p>\n')
+            + figs + '</div>\n'
+            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. 사진: %s</p>\n' % src)
     return _sec_card("pt-photos", "📷 사진", body)
 
 
@@ -865,7 +873,8 @@ def main():
         if any(str(v).strip() and "한국관광공사 공공데이터 기준" not in str(v) for v in _nv2.values()):
             _src_lines.append("우리 가족 체크: 호호플레이가 따로 정리")
         if image:
-            _src_lines.append("대표 사진: 한국관광공사 TourAPI")
+            # [CHG] 2026-12-08: 대표 사진을 한국관광콘텐츠랩(갤러리)에서 채운 장소(imageSrc=gallery)는 출처에 촬영자를 함께 적는다.
+            _src_lines.append("대표 사진: " + (("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else "한국관광공사 TourAPI"))
         checked_row += (
             '    <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">'
             + "<br>".join(html_escape(x) for x in _src_lines)
@@ -958,7 +967,7 @@ def main():
         if _tour_note:
             source_note += "<br>주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI) 기준"
         if image:
-            source_note += "<br>대표 사진: 한국관광공사 TourAPI(공공데이터포털)"
+            source_note += "<br>대표 사진: " + ((("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else "한국관광공사 TourAPI(공공데이터포털)"))
         else:
             source_note += "<br>대표 이미지: 사진 준비 중이라 일러스트로 대신 표시합니다(실제 장소 사진이 아닙니다)"
 
