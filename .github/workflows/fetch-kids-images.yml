@@ -28,6 +28,14 @@ on:
         description: "이 번호 이후 장소만 사진 조회 (예: kids-0603). 비우면 사진 없는 장소 전부 조회(오래 걸림)"
         required: false
         default: "kids-0603"
+      photos:
+        description: "사진 가져오기 — auto: 사진 조회가 안 된 새 장소가 있을 때만 TourAPI 호출(없으면 호출 0건) / skip: 사진 조회 없이 상세페이지만 다시 만들기 / force: 모든 장소 다시 조회(오래 걸림)"
+        type: choice
+        options:
+          - auto
+          - skip
+          - force
+        default: auto
       use_gallery:
         description: "한국관광콘텐츠랩 사진으로 사진이 부족한 장소 보충 (이용 조건을 확인한 뒤에만 체크)"
         type: boolean
@@ -62,14 +70,49 @@ jobs:
       - name: requests 설치
         run: pip install requests
 
+      # [ADD] 2026-12-08: 사진 조회(TourAPI)는 호출 한도가 있고 오래 걸린다. 상세페이지만 다시 만들면 되는 경우(생성기·뷰어를 올렸을 때, 에디터 저장 뒤 등)에는
+      #   건너뛸 수 있게 "photos" 옵션을 두었다. 옵션 없이 실행(에디터의 "다시 만들기" 버튼 포함)하면 auto 로 동작한다.
+      #   auto = 사진 조회가 아직 안 된 장소(images 목록이 없고, 사진 막기·운영 OFF·60일 안에 "TourAPI에 없음"으로 확인한 곳이 아닌 장소)가 있을 때만 조회한다.
+      #   상세페이지 재생성과 커밋·푸시는 어떤 옵션이든 항상 한다.
+      - name: 사진 조회 계획
+        id: plan
+        env:
+          MODE: ${{ inputs.photos || 'auto' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import date, timedelta
+          mode = os.environ.get("MODE", "auto").strip() or "auto"
+          with open("data/kids_places.json", encoding="utf-8") as f:
+              places = json.load(f)
+          def fresh(p):
+              try:
+                  return date.today() - date.fromisoformat(str(p.get("tourChecked") or "").strip()) < timedelta(days=60)
+              except ValueError:
+                  return False
+          pending = [p for p in places if p.get("title") and not p.get("hidden") and not p.get("imageBlocked")
+                     and not isinstance(p.get("images"), list) and not fresh(p)]
+          run = (mode == "force") or (mode == "auto" and len(pending) > 0)
+          print(f"사진 가져오기 옵션: {mode} / 사진 조회가 필요한 장소 {len(pending)}곳 → TourAPI 사진 조회 {'함' if run else '건너뜀(상세페이지만 다시 만듭니다)'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              o.write(f"run_photos={'true' if run else 'false'}\n")
+              o.write(f"force={'1' if mode == 'force' else ''}\n")
+          PY
+
       - name: 사진 주소 가져오기 (TourAPI 키워드 검색)
+        if: ${{ steps.plan.outputs.run_photos == 'true' }}
+        env:
+          FORCE: ${{ steps.plan.outputs.force }}
         run: python3 scripts/fetch_kids_images.py data/kids_places.json "${{ github.event.inputs.from_id }}"
 
       # [ADD] 2026-12-08: 상세페이지 "📷 사진" 칸용 — 장소마다 TourAPI 사진 목록(여러 장)을 data/kids_places.json 의 "images" 에 채운다.
       #   프록시(festival-api-proxy)에 api/kids-images.js 가 배포돼 있어야 한다. 아직 없거나 실패해도 아래 재생성·커밋은 그대로 진행한다(continue-on-error).
       #   이미 images 가 있는 장소는 건너뛰므로 여러 번 실행해도 안전하다.
       - name: 사진 여러 장 가져오기 (TourAPI 사진 목록)
+        if: ${{ steps.plan.outputs.run_photos == 'true' }}
         continue-on-error: true
+        env:
+          FORCE: ${{ steps.plan.outputs.force }}
         run: python3 scripts/fetch_kids_photos.py data/kids_places.json
 
       # [ADD] 2026-12-08: 한국관광콘텐츠랩 "관광사진 갤러리"로 TourAPI 사진이 3장 미만인 장소를 보충한다(프록시 api/kids-photo-gallery.js 필요).
