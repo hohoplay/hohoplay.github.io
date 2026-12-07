@@ -54,6 +54,13 @@ jobs:
       - name: 사진 주소 가져오기 (TourAPI 키워드 검색)
         run: python3 scripts/fetch_kids_images.py data/kids_places.json "${{ github.event.inputs.from_id }}"
 
+      # [ADD] 2026-12-08: 상세페이지 "📷 사진" 칸용 — 장소마다 TourAPI 사진 목록(여러 장)을 data/kids_places.json 의 "images" 에 채운다.
+      #   프록시(festival-api-proxy)에 api/kids-images.js 가 배포돼 있어야 한다. 아직 없거나 실패해도 아래 재생성·커밋은 그대로 진행한다(continue-on-error).
+      #   이미 images 가 있는 장소는 건너뛰므로 여러 번 실행해도 안전하다.
+      - name: 사진 여러 장 가져오기 (TourAPI 사진 목록)
+        continue-on-error: true
+        run: python3 scripts/fetch_kids_photos.py data/kids_places.json
+
       - name: 상세페이지 199개 재생성
         run: python3 scripts/generate_kids_detail_pages.py data/kids_places.json festival/detail templates/kids_detail_template.html
 
