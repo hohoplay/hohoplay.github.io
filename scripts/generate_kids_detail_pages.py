@@ -279,16 +279,15 @@ def section_avoid(p, title):
     쓸 말이 없으면 칸을 만들지 않는다. 예약 불필요·주차 무료 같은 말은 데이터에 있을 때만 나온다."""
     if _ka is None:
         return ""
-    items = [t for _k, t in _ka.avoid_items(p)]
-    if str(p.get("placeType") or "").strip() == "실내":
-        items.append("비가 와도 괜찮아요. 실내라서 우산 걱정은 접어 두세요.")
+    # [CHG] 2026-12-07: 같은 말이 한 페이지에 여러 번 나오지 않게 — 요금(2번 칸·핵심 표)·주차(3번 칸·핵심 표)는 거기서 한 번만 보여 주고,
+    #   예약·나이 조건은 '자주 묻는 질문'으로 옮겼다. 실내 장소의 '비가 와도 괜찮아요'는 첫 화면 줄글에 이미 있어 뺐다.
+    items = [t for _k, t in _ka.avoid_items(p) if _k in ("closed", "last", "rain")]
     if not items:
         return ""
     body = ('    <p class="detail-overview" style="margin:0 0 8px;word-break:keep-all"><b>%s, 우리 가족한테 맞을까요?</b> 가기 전에 헛걸음하기 쉬운 경우부터 짚어 볼게요.</p>\n'
             % html_escape(title))
     body += ('    <ul style="margin:6px 0 0;padding-left:20px;list-style:disc;font-size:14px;line-height:1.8;color:#334155;word-break:keep-all">'
              + "".join("<li>%s</li>" % html_escape(t) for t in items[:6]) + "</ul>\n")
-    body += '    <p class="pt-mynote-sub" style="margin-top:8px">이 장소 정보에 적힌 안내를 기준으로 정리했어요. 휴관일·예약·요금은 바뀔 수 있으니 방문 전 공식 안내를 확인해 주세요.</p>\n'
     return _sec_card("pt-avoid", "🙅 이런 날은 패스", body)
 
 
@@ -355,37 +354,24 @@ def section_season(p):
 
 
 def section_faq(p, note, title, am_summary, fee, hours, cid=""):
+    """[CHG] 2026-12-07: 요금·운영시간·주차·편의시설·가기 좋은 때는 위 칸(핵심 표·2번·3번·계절 칸)에 이미 있어 질문으로 다시 묻지 않는다.
+    다른 칸에 없는 것만 묻는다 — ① 예약이 필요한지 ② 나이 제한·이용 조건. 둘 다 데이터에 없으면 칸(과 목차 항목)을 만들지 않는다."""
     qa = []
     t = html_escape(title)
-    fee_s = _np_short(fee, limit=140)
-    if fee_s:
-        qa.append((f"{t}의 이용요금은 얼마인가요?", html_escape(fee_s)))
-    hrs_s = _np_short(hours, closed_hint=True, limit=140)
-    if hrs_s:
-        qa.append((f"운영시간과 쉬는 날은 어떻게 되나요?", html_escape(hrs_s)))
-    mt = month_phrase(p)
-    if mt:
-        qa.append((f"{t}에 가기 좋은 때는 언제인가요?", "연중 언제든 가기 좋아요." if mt.startswith("연중") else html_escape(mt) + "에 가기 좋아요."))
-    pk = str(p.get("parking") or "").strip()
-    pkn = str(p.get("parkingNote") or "").strip()
-    access = str((note or {}).get("access") or "").strip()
-    if pk in ("free", "paid"):
-        qa.append(("주차는 할 수 있나요?", ("주차 무료예요." if pk == "free" else "주차는 유료예요.") + (" " + html_escape(_np_short(pkn, limit=120)) if pkn else "")))
-    elif access:
-        qa.append(("가는 방법과 주차는 어떻게 하나요?", html_escape(_np_short(access, limit=140))))
-    if am_summary:
-        qa.append(("수유실·기저귀교환대·유모차 대여가 있나요?", html_escape(am_summary)))
+    if _ka is not None:
+        bk = next((x for k, x in _ka.avoid_items(p) if k == "booking"), "")
+        if bk:
+            qa.append((f"{t}{_josa(title, '은', '는')} 예약하고 가야 하나요?", html_escape(bk)))
     aw = str(p.get("ageWarning") or "").strip()
     if aw:
         qa.append(("나이 제한이나 이용 조건이 있나요?", html_escape(_np_short(aw, limit=160))))
-    if len(qa) < 2:
+    if not qa:
         return ""
     body = "".join(
         '    <div style="padding:10px 0;border-bottom:1px solid #f1f5f9">'
         '<div style="font-size:14px;font-weight:800;color:#111;line-height:1.5">Q. %s</div>'
         '<div style="font-size:14px;color:#334155;line-height:1.7;margin-top:4px;word-break:keep-all">A. %s</div></div>\n' % (q, a)
         for q, a in qa)
-    body += '    <p class="pt-mynote-sub" style="margin-top:8px">이 페이지에 정리된 정보를 질문 형태로 다시 묶었어요. 방문 전 공식 안내에서 한 번 더 확인해 주세요.</p>\n'
     return _sec_card("pt-faq", "❓ 자주 묻는 질문", body)
 
 
@@ -492,24 +478,15 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
     sents = [_pick((f"아이랑 {ko} 찾고 있다면 {topic} 어떨까요?",
                     f"이번 주말 아이랑 {ko} 고민 중이라면 {topic} 어떠세요?",
                     f"주말에 아이랑 {ko} 찾는다면 {topic} 후보에 올려 보세요."), cid, "q1")]
-    if ct == "완전무료":
-        sents.append("요금 안내 기준으로 입장료가 무료라 부담 없이 다녀올 수 있어요.")
-    elif ct.startswith("유료"):
-        sents.append("입장료가 드는 곳이라 요금은 아래 표에서 먼저 확인해 두세요.")
-    cd = _ka.closed_days(str(hours or "")) if _ka else []
-    if cd:
-        sents.append(f"{_ka.day_label(cd)}은 쉬는 날로 안내돼 있으니 그날은 피해서 가세요.")
-    elif pt == "실내":
+    # [CHG] 2026-12-07: 요금·휴관 요일·시설·'운영시간 바뀔 수 있어요' 문장은 바로 아래 핵심 표와 2·3번 칸에 있어 줄글에서 뺐다(같은 말 반복 정리).
+    if pt == "실내":
         sents.append("실내라서 비나 미세먼지가 있는 날에도 계획을 바꾸지 않아도 돼요.")
     elif pt == "실내외":
         sents.append("실내와 야외를 오가는 곳이라 날씨에 맞는 옷차림을 챙겨 가면 좋아요.")
     elif pt == "실외":
         sents.append("야외라서 날씨가 좋은 날에 맞춰 가는 편이 좋아요.")
-    if any(p.get(_k) for _k in ("nursingRoom", "diaperTable", "highChair", "stroller", "wheelchair", "foodCafe")):
-        sents.append("아이 동반에 필요한 시설은 아래 '편의시설'에 정리했어요.")
-    sents.append("운영시간과 휴관일은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요.")
     prose = ('  <div class="pq-card"><h2 class="pq-h">🌤️ 이번 주말에 여기 어떠세요?</h2>\n'
-             f'    <p class="pq-prose">{" ".join(sents[:5])}</p>\n  </div>\n')
+             f'    <p class="pq-prose">{" ".join(sents[:2])}</p>\n  </div>\n')
 
     return QUICK_STYLE + '\n<div class="pq">\n' + btns + prose + table + '</div>\n'
 
@@ -522,33 +499,10 @@ def add_leads(html_out, p, title, addr, tel, homepage, hours):
     pt = str(p.get("placeType") or "").strip()
     cd = _ka.closed_days(str(hours or "")) if _ka else []
 
-    l1 = []
-    if addr:
-        l1.append(f"{topic} {esc(addr)}에 있어요.")
-    if tel and homepage:
-        l1.append("문의는 전화나 홈페이지로 할 수 있어요.")
-    elif tel:
-        l1.append("문의는 전화로 할 수 있어요.")
-    elif homepage:
-        l1.append("자세한 안내는 홈페이지에서 볼 수 있어요.")
-    l2 = []
-    if ct == "완전무료":
-        l2.append("요금 안내 기준으로 입장료는 무료예요.")
-    elif ct.startswith("유료"):
-        l2.append("입장료가 드는 곳이라 요금을 먼저 확인하고 가면 편해요.")
-    if cd:
-        l2.append(f"{_ka.day_label(cd)}은 쉬는 날로 안내돼 있어요.")
-    if hours:
-        l2.append("운영시간은 바뀔 수 있으니 출발 전에 한 번 더 확인해 주세요.")
-    l3 = ["아이랑 가기 전에 알아두면 좋은 내용을 소개와 호호플레이가 정리한 순서로 모았어요."]
-    if pt == "실내":
-        l3.insert(0, "비 오는 날에도 갈 수 있을까요? 이곳은 실내 장소예요.")
-    elif pt == "실외":
-        l3.insert(0, "날씨가 걱정되나요? 이곳은 야외 장소라 당일 날씨를 보고 가는 게 좋아요.")
-    elif pt == "실내외":
-        l3.insert(0, "날씨가 걱정되나요? 이곳은 실내와 야외를 오가는 곳이에요.")
+    # [CHG] 2026-12-07: 1번(주소·문의)·2번(요금·휴관·'바뀔 수 있어요')·3번(실내외) 머리말은 아래 칸의 내용을 그대로 되풀이해서 뺐다.
+    #   위치 칸 머리말(지도 버튼 안내)만 남긴다.
     l5 = ["찾아가는 길은 아래 버튼으로 지도 앱에서 바로 열어 보세요."]
-    for key, lines in (("1. 기본 정보", l1), ("2. 요금·운영시간", l2), ("3. 아이랑 갈 때 알아둘 점", l3), ("5. 위치", l5)):
+    for key, lines in (("5. 위치", l5),):
         if not lines:
             continue
         h = '<h2 class="pt-h2">%s</h2>' % key
@@ -898,7 +852,8 @@ def main():
         _pk_set = str(p.get("parking") or "").strip() in ("free", "paid")   # [ADD] 2026-11-29 에디터에서 주차 무료/유료를 확인한 장소
         if not str(_cn.get("access") or "").strip() and not _pk_set:
             _items.append("<li><b>주차·교통</b> — 주차 가능 여부와 요금, 대중교통은 공식 안내나 지도 앱에서 미리 확인하세요.</li>")
-        if not str(_cn.get("rules") or "").strip():
+        _has_amen = any(p.get(_k) for _k in ("nursingRoom", "diaperTable", "highChair", "stroller", "wheelchair", "foodCafe"))   # [CHG] 2026-12-07: 편의시설을 확인해 둔 곳은 '편의시설' 칸이 있어 일반 안내를 반복하지 않는다
+        if not str(_cn.get("rules") or "").strip() and not _has_amen:
             _items.append("<li><b>아이 동반 시설</b> — 유모차 이용, 수유실, 반려동물 동반 가능 여부는 장소마다 달라요. 필요하면 미리 문의해 보세요.</li>")
         _pt = str(p.get("placeType") or "").strip()
         if _pt == "실외":
@@ -996,7 +951,7 @@ def main():
         _pk = str(p.get("parking") or "").strip()
         _pkn = str(p.get("parkingNote") or "").strip()
         if _pk in ("free", "paid"):
-            _pk_html = ('<b style="color:#15803d">🆓 주차 무료</b>' if _pk == "free" else '<b style="color:#b45309">💳 주차 유료</b>') + (" · " + html_escape(_pkn) if _pkn else "")
+            _pk_html = ('<b style="color:#15803d">🆓 주차 무료</b>' if _pk == "free" else '<b style="color:#b45309">💳 주차 유료</b>') + (" · " + html_escape(_pkn) if (_pkn and not (_ka is not None and _ka._TRIVIAL_PK.match(_pkn))) else "")   # [FIX] 2026-12-07: 메모가 '주차 무료'뿐이면 "주차 무료 · 주차 무료"가 되던 것을 한 번만
             _idx = next((i for i, (l, _t) in enumerate(_rows) if l == "주차·교통"), None)
             if _idx is not None:
                 _rows[_idx] = ("주차·교통", _pk_html)
@@ -1069,6 +1024,8 @@ def main():
             .replace("{{CONTENTID}}", html_escape(cid))
         )
 
+        # [CHG] 2026-12-07: 주소는 핵심 표(간단)와 1번 기본 정보(자세히)에 있다 — 위치 칸에서는 주소 문장을 빼고 지도 버튼만 둔다.
+        html_out = re.sub(r'(<h2 class="pt-h2">5\. 위치</h2>\s*)<p style="[^"]*">[^<]*</p>\s*', r'\1', html_out, count=1)
         html_out = add_leads(html_out, p, title, addr, tel, homepage, hours)
 
         # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
