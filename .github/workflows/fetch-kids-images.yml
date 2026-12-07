@@ -28,6 +28,11 @@ on:
         description: "이 번호 이후 장소만 사진 조회 (예: kids-0603). 비우면 사진 없는 장소 전부 조회(오래 걸림)"
         required: false
         default: "kids-0603"
+      use_gallery:
+        description: "한국관광콘텐츠랩 사진으로 사진이 부족한 장소 보충 (이용 조건을 확인한 뒤에만 체크)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -60,6 +65,13 @@ jobs:
       - name: 사진 여러 장 가져오기 (TourAPI 사진 목록)
         continue-on-error: true
         run: python3 scripts/fetch_kids_photos.py data/kids_places.json
+
+      # [ADD] 2026-12-08: 한국관광콘텐츠랩 "관광사진 갤러리"로 TourAPI 사진이 3장 미만인 장소를 보충한다(프록시 api/kids-photo-gallery.js 필요).
+      #   이용 조건(저작권)을 확인한 뒤 실행 화면에서 use_gallery 를 체크했을 때만 돈다. 기본값(체크 안 함)이면 이 단계는 건너뛴다.
+      - name: 사진 보충 (한국관광콘텐츠랩 관광사진 갤러리)
+        if: ${{ github.event.inputs.use_gallery == 'true' }}
+        continue-on-error: true
+        run: python3 scripts/fetch_kids_gallery.py data/kids_places.json
 
       - name: 상세페이지 199개 재생성
         run: python3 scripts/generate_kids_detail_pages.py data/kids_places.json festival/detail templates/kids_detail_template.html
