@@ -725,6 +725,10 @@ def main():
 
     with open(data_path, "r", encoding="utf-8") as f:
         places = json.load(f)
+    _coord_count = {}   # [ADD] 2026-12-08: 같은 좌표에 몇 곳이 있는지(3곳 이상이면 지도 핀을 넣지 않는다)
+    for _q in places:
+        _k = (str(_q.get("lat")), str(_q.get("lng")))
+        _coord_count[_k] = _coord_count.get(_k, 0) + 1
 
     with open(template_path, "r", encoding="utf-8") as f:
         template = f.read()
@@ -1028,6 +1032,14 @@ def main():
 
         # [CHG] 2026-12-07: 주소는 핵심 표(간단)와 1번 기본 정보(자세히)에 있다 — 위치 칸에서는 주소 문장을 빼고 지도 버튼만 둔다.
         html_out = re.sub(r'(<h2 class="pt-h2">5\. 위치</h2>\s*)<p style="[^"]*">[^<]*</p>\s*', r'\1', html_out, count=1)
+        # [ADD] 2026-12-08: 위치 칸에 카카오 지도(핀 1개, 이미지 지도) — festival/detail-map.js 가 화면 근처에 왔을 때만 불러와 그린다.
+        #   좌표가 없거나, 같은 좌표에 3곳 이상이 몰려 있는(구·군 중심 좌표일 수 있는) 장소는 엉뚱한 곳에 핀이 꽂힐 수 있어 지도를 넣지 않는다(버튼만).
+        if lat is not None and lng is not None and _coord_count.get((str(lat), str(lng)), 0) < 3:
+            _map_div = ('<div id="pt-map" data-lat="%s" data-lng="%s" data-title="%s" data-href="%s"></div>\n'
+                        '    <script src="/festival/detail-map.js?v=20261208" defer></script>\n    '
+                        % (html_escape(str(lat)), html_escape(str(lng)), html_escape(title), html_escape(map_url)))
+            if ("<div>" + map_link + "</div>") in html_out:
+                html_out = html_out.replace("<div>" + map_link + "</div>", _map_div + "<div>" + map_link + "</div>", 1)
         html_out = add_leads(html_out, p, title, addr, tel, homepage, hours)
 
         # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
