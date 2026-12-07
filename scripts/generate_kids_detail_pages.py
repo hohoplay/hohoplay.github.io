@@ -304,6 +304,37 @@ KTO_POLICY_LINK = ('<a href="' + KTO_COPYRIGHT_URL + '" target="_blank" rel="noo
                    'style="color:inherit;text-decoration:underline">저작권 보호정책</a>')
 
 
+def photo_credit_html(p, label):
+    """사진 출처 문구(HTML). 사진 주소로 출처를 나눈다 — visitkorea.or.kr = 한국관광공사, 한국관광콘텐츠랩(src=gallery) = 촬영자 표기,
+    그 밖(직접 올린 /data/kids-photos/… 또는 외부 주소) = 에디터의 "사진 출처·촬영자"(photoCredit) 문구, 없으면 "호호플레이 제공".
+    한국관광공사 사진이 하나라도 있으면 저작권 보호정책 링크를 붙인다. 사진이 하나도 없으면 빈 문자열."""
+    urls = []
+    if str(p.get("image") or "").strip():
+        urls.append((str(p["image"]).strip(), "gallery" if p.get("imageSrc") == "gallery" else ""))
+    for it in (p.get("images") if isinstance(p.get("images"), list) else []):
+        d = it if isinstance(it, dict) else {"url": it}
+        u = str(d.get("url") or "").strip()
+        if u:
+            urls.append((u, "gallery" if d.get("src") == "gallery" else ""))
+    if not urls:
+        return ""
+    kto = any(("visitkorea.or.kr" in u.lower()) and g != "gallery" for u, g in urls)
+    gal = any(g == "gallery" for _u, g in urls)
+    own = any(("visitkorea.or.kr" not in u.lower()) and g != "gallery" for u, g in urls)
+    parts = []
+    if kto:
+        parts.append(KTO_CREDIT)
+    if gal:
+        _by = str(p.get("imageBy") or "").strip() if p.get("imageSrc") == "gallery" else ""
+        parts.append("한국관광콘텐츠랩(한국관광공사) 갤러리" + ((" · " + html_escape(_by)) if _by else ""))
+    if own:
+        parts.append(html_escape(str(p.get("photoCredit") or "").strip()) or "호호플레이 제공")
+    out = label + ": " + " / ".join(parts)
+    if kto or gal:
+        out += " · " + KTO_POLICY_LINK
+    return out
+
+
 def _photo_key(u):
     return re.sub(r"^https?:", "", str(u or "").strip())
 
@@ -335,11 +366,10 @@ def section_photos(p, title):
         figs += ('<figure style="flex:0 0 86%%;max-width:86%%;scroll-snap-align:center;margin:0">'
                  '<img src="%s" alt="%s 사진 %d" loading="lazy" decoding="async" style="display:block;width:100%%;height:220px;object-fit:contain;border-radius:12px;background:#f1f5f9">%s</figure>'
                  % (html_escape(u), t, i + 2, cap))
-    has_gal = any(g for _u, _b, g in ph)
-    src = KTO_CREDIT + (" · 한국관광콘텐츠랩" if has_gal else "") + " · " + KTO_POLICY_LINK
+    src = photo_credit_html(p, "사진")
     body = ('    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px">'
             + figs + '</div>\n'
-            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. 사진: %s</p>\n' % src)
+            '    <p class="pt-mynote-sub" style="margin-top:8px">옆으로 넘겨 보세요. %s</p>\n' % src)
     return _sec_card("pt-photos", "📷 사진", body)
 
 
@@ -880,13 +910,11 @@ def main():
             _src_lines.append("주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI)")
         if any(str(v).strip() and "한국관광공사 공공데이터 기준" not in str(v) for v in _nv2.values()):
             _src_lines.append("우리 가족 체크: 호호플레이가 따로 정리")
-        if image:
-            # [CHG] 2026-12-08: 대표 사진을 한국관광콘텐츠랩(갤러리)에서 채운 장소(imageSrc=gallery)는 출처에 촬영자를 함께 적는다.
-            _photo_label = "사진" if (isinstance(p.get("images"), list) and p.get("images")) else "대표 사진"
-            _src_lines.append(("대표 사진: " if p.get("imageSrc") == "gallery" else "") + (("한국관광콘텐츠랩(한국관광공사)" + (" · " + str(p.get("imageBy")).strip() if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else _photo_label + ": " + KTO_CREDIT))
         _src_html = "<br>".join(html_escape(x) for x in _src_lines)
         if image:
-            _src_html += " · " + KTO_POLICY_LINK
+            # [CHG] 2026-12-08: 사진 출처는 사진 주소로 나눈다(한국관광공사 / 직접 올림·외부 = photoCredit) — photo_credit_html 참고.
+            _photo_label = "사진" if (isinstance(p.get("images"), list) and p.get("images")) else "대표 사진"
+            _src_html += "<br>" + photo_credit_html(p, _photo_label)
         checked_row += (
             '    <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">'
             + _src_html
@@ -980,7 +1008,7 @@ def main():
             source_note += "<br>주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI) 기준"
         if image:
             _pl = "사진" if (isinstance(p.get("images"), list) and p.get("images")) else "대표 사진"
-            source_note += "<br>" + ((("대표 사진: 한국관광콘텐츠랩(한국관광공사)" + (" · " + html_escape(str(p.get("imageBy")).strip()) if str(p.get("imageBy") or "").strip() else "")) if p.get("imageSrc") == "gallery" else _pl + ": " + KTO_CREDIT)) + " · " + KTO_POLICY_LINK
+            source_note += "<br>" + photo_credit_html(p, _pl)
         else:
             source_note += "<br>대표 이미지: 사진 준비 중이라 일러스트로 대신 표시합니다(실제 장소 사진이 아닙니다)"
 
