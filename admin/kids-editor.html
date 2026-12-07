@@ -92,6 +92,21 @@
   .dup{background:#FBF3EF; border:1px solid var(--terracotta); border-radius:10px; padding:8px 12px; font-size:12.5px; color:var(--terracotta-deep); margin-top:6px;}
   .dup a{color:var(--terracotta-deep); font-weight:700; cursor:pointer; text-decoration:underline;}
   .preview{margin-top:6px; max-width:200px; max-height:130px; border-radius:8px; border:1px solid var(--line); display:block;}
+  /* [ADD] 2026-12-08 사진 목록 */
+  .phm-grid{display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 8px;}
+  .phm-it{position:relative; width:132px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#f1f5f9;}
+  .phm-it.dim{opacity:.55;}
+  .phm-it img{display:block; width:100%; height:92px; object-fit:contain; background:#f1f5f9;}
+  .phm-it.noimg img{display:none;}
+  .phm-it.noimg:before{content:"불러오는 중…(올린 직후엔 1~2분 걸려요)"; display:block; height:92px; padding:10px; box-sizing:border-box; font-size:11.5px; color:var(--ink-soft); line-height:1.4;}
+  .phm-tag{position:absolute; left:5px; top:5px; background:rgba(15,23,42,.78); color:#fff; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px;}
+  .phm-tag.main{background:#e0592a;}
+  .phm-btns{display:flex; gap:3px; padding:5px; background:#fff;}
+  .phm-btns button{flex:1; border:1px solid var(--line); background:#fff; border-radius:6px; font-size:12px; padding:3px 0; cursor:pointer;}
+  .phm-btns button:hover{background:#f1f5f9;}
+  .phm-src{font-size:11px; color:var(--ink-soft); padding:0 6px 5px; background:#fff;}
+  .phm-bar{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .phm-bar .in{flex:1; min-width:180px;}
   .check{display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink);}
   .check input{width:16px; height:16px; accent-color:var(--pine);}
   .form-foot{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center;}
@@ -248,6 +263,10 @@
    - data/kids_places.json 을 읽어 목록으로 보여주고, 수정하면 화면에 바로 반영한다.
    - "저장하기"를 누르면 GitHub 저장소의 kids_places.json 을 바로 바꾼다(커밋 1번에 모아서).
      그 사이 자동화(좌표·사진 보정 등)가 같은 파일을 바꿨어도, 내가 바꾼 항목만 골라 합쳐서 저장한다.
+   - [2026-12-08] 📷 사진 칸 개편: 대표 사진 + 추가 사진을 한 목록으로 보여 주고(맨 앞 = 대표, 상세페이지에는 대표 + 4장까지 보임), 사진마다 ◀▶ 순서 · ★ 대표로 · ✕ 삭제.
+     "사진 올리기"로 내 컴퓨터 사진을 고르면 브라우저에서 긴 변 1280px JPG 로 줄여 저장소 data/kids-photos/ 에 바로 올리고(토큰 필요), 그 주소가 목록에 들어간다.
+     "주소로 추가"는 사진 주소를 붙여 넣는 방법. 사진을 만지면 imageBlocked(자동 가져오기 막기)가 자동으로 켜져 Action 이 TourAPI 사진을 덮어쓰지 않는다
+     (images 는 항상 목록으로 저장). "사진 출처·촬영자"(photoCredit)는 직접 올린·외부 사진의 출처로 상세페이지에 표시된다(한국관광공사 사진은 자동 표기).
    - [2026-12-05] 🥾 산책로(walkTrail): 번호 옆 "🥾 산책로" 체크(길·공원 칩 오른쪽, 체크=true, 해제=항목 삭제). 산책로가 있는 곳 표시 → 상세페이지 핵심 정보에 "🥾 산책로" 줄이 생긴다.
      📅 가기 좋은 달(months · anyMonth): "한 줄 설명" 바로 위의 1월~12월 체크(여러 개 가능, months:[5,6] 숫자 배열로 저장)와 "✅ 상관없음"(anyMonth:true, 연중 언제든).
      달을 하나라도 체크하면 상관없음은 자동 해제, 상관없음을 체크하면 달 체크는 모두 해제된다. 아무것도 안 체크 = 아직 안 정함(항목 없음). 상세페이지 핵심 정보·"계절별 가기 좋은 때"·자주 묻는 질문에 나온다.
@@ -273,7 +292,7 @@
 var KAKAO_KEY = '9e0536bde5120d8fcdd09c780e431ea3';           // 지도 페이지와 같은 JS 키(도메인 제한형)
 var PLACE_TYPES = ['실내','실외','실내외'];
 var COST_TAGS = ['완전무료','유료(일부 무료 조건 있음)','유료','확인 필요'];
-var OPTIONAL_STR = ['fee','hours','tel','homepage','image','overview','ageWarning','checkedAt'];
+var OPTIONAL_STR = ['fee','hours','tel','homepage','image','overview','ageWarning','checkedAt','photoCredit'];
 /* [ADD] 2026-11-28: 육아 편의시설 체크(수유실·기저귀교환대·유아의자). 확인된 곳만 true 로 저장하고, 체크를 풀면 항목 자체를 지운다(= 아직 확인 안 함). */
 var AMENITIES = [['nursingRoom','🍼','수유실'], ['diaperTable','🚼','기저귀교환대'], ['highChair','🪑','유아의자'],
   ['stroller','🛒','유모차 대여','안내데스크 무료 대여 · 신분증 맡김'], ['wheelchair','♿','휠체어 대여','1층 안내데스크 · 무료 · 예약 불가']];   // 4번째 값 = 글칸 예시
@@ -799,8 +818,9 @@ function buildForm(r){
   h += monthBlock(r);
   h += '<div class="full"><label class="f">한 줄 설명 <span class="req">*</span> <span id="dc-' + esc(id) + '" style="font-weight:400">' + String(r.desc || '').length + '자</span></label><input class="in" data-f="desc" value="' + esc(r.desc || '') + '" placeholder="지도 카드에 보이는 짧은 설명 (60자 안팎)"></div>';
   h += '<div class="full"><label class="f">상세 설명 <span style="font-weight:400">(상세페이지 본문)</span></label><textarea class="ta" data-f="overview" style="min-height:120px">' + esc(r.overview || '') + '</textarea></div>';
-  h += '<div class="full"><label class="f">대표 사진 주소</label><input class="in" data-f="image" value="' + esc(r.image || '') + '" placeholder="비워두면 TourAPI에서 자동으로 찾아요(맞는 사진이 있을 때만)">' +
-    '<img class="preview" id="pv-' + esc(id) + '" alt=""' + (hasVal(r.image) ? ' src="' + esc(r.image) + '"' : ' style="display:none"') + ' onerror="this.style.display=\'none\'" onload="this.style.display=\'block\'"></div>';
+  h += '<div class="full"><label class="f">📷 사진 <span style="font-weight:400">(맨 앞이 대표 사진 · 상세페이지에는 대표 + 4장까지 보여요 · 비워 두고 저장하면 사진 없음)</span></label>' +
+    '<div class="phbox" id="phb-' + esc(id) + '">' + photoBoxInner(r) + '</div></div>';
+  h += fld('사진 출처·촬영자', 'photoCredit', r.photoCredit, { full: true, ph: '직접 올린·다른 곳 사진일 때만 (예: 직접 촬영 / ○○키즈카페 제공) — 한국관광공사 사진은 자동으로 표기돼요' });
   h += fld('연령 주의', 'ageWarning', r.ageWarning, { full: true, ph: '예: 영유아 비권장 / 12세 이상 (필요할 때만)' });
   h += fld('정보 확인 시기', 'checkedAt', r.checkedAt, { ph: '예: 2026-11' });
   h += '<div class="full"><label class="f">👶 육아·이동 편의시설 <span style="font-weight:400">(있는 것을 확인한 곳만 체크 · 체크 안 함 = 아직 확인 안 함 · 칸에 글을 쓰면 자동으로 체크돼요)</span></label>' +
@@ -822,6 +842,152 @@ function buildForm(r){
     '<span class="ro">입력하는 대로 위 목록에 바로 반영돼요. 아래 "저장하기"를 누르면 한꺼번에 저장돼요.</span></div>';
   return h;
 }
+/* ---------- [ADD] 2026-12-08 사진 목록·올리기 ---------- */
+var PH_DIR = 'data/kids-photos/';
+var PH_MAX = 8, PH_SHOWN = 5;                 // 목록 최대 8장, 상세페이지에는 대표 + 4장 = 5장까지 보인다
+var PH_LOCAL = {};                            // 방금 올린 사진의 미리보기(사이트에 배포되기 전에도 보이게)
+function phKey(u){ return String(u || '').replace(/^https?:/, ''); }
+function phIsKto(u){ return /visitkorea\.or\.kr/i.test(u || ''); }
+function photoItems(r){
+  var out = [], seen = {};
+  function add(u, m){ u = String(u || '').trim(); if (!u || seen[phKey(u)]) return; seen[phKey(u)] = 1; out.push({ u: u, m: m || null }); }
+  if (hasVal(r.image)) add(r.image, r.imageSrc === 'gallery' ? { url: String(r.image).trim(), by: r.imageBy || '', src: 'gallery' } : null);
+  (Array.isArray(r.images) ? r.images : []).forEach(function (x) {
+    if (x && typeof x === 'object') add(x.url, x); else add(x, null);
+  });
+  return out;
+}
+function photoApply(r, items){
+  var old = String(r.image || '');
+  var hero = items[0];
+  if (hero) r.image = hero.u; else delete r.image;
+  r.images = items.slice(1).map(function (i) { return i.m ? i.m : i.u; });      // 비어 있어도 목록으로 저장 → 자동 가져오기가 다시 채우지 않는다
+  if (String(r.image || '') !== old) {
+    delete r.imageSrc; delete r.imageBy;
+    if (hero && hero.m && hero.m.src === 'gallery') { r.imageSrc = 'gallery'; if (hero.m.by) r.imageBy = hero.m.by; }
+  }
+  r.imageBlocked = true;                                                          // 직접 만진 장소는 자동 사진 가져오기를 막는다
+}
+function photoBoxInner(r){
+  var items = photoItems(r), id = r.contentid, h = '';
+  h += '<div class="phm-grid">';
+  if (!items.length) h += '<div class="inline-note" style="margin:6px 0">아직 사진이 없어요. 아래에서 올리거나 주소를 붙여 넣어 주세요.</div>';
+  items.forEach(function (it, i) {
+    var kto = phIsKto(it.u), src = PH_LOCAL[it.u] || it.u;
+    h += '<div class="phm-it' + (i >= PH_SHOWN ? ' dim' : '') + '" data-pi="' + i + '">' +
+      '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'noimg\')">' +
+      '<div class="phm-tag' + (i === 0 ? ' main' : '') + '">' + (i === 0 ? '대표' : (i >= PH_SHOWN ? '안 보임' : (i + 1) + '번')) + '</div>' +
+      '<div class="phm-btns">' +
+        (i > 0 ? '<button type="button" data-ph="left" title="앞으로">◀</button>' : '') +
+        (i < items.length - 1 ? '<button type="button" data-ph="right" title="뒤로">▶</button>' : '') +
+        (i > 0 ? '<button type="button" data-ph="main" title="대표 사진으로">★</button>' : '') +
+        '<button type="button" data-ph="del" title="삭제">✕</button></div>' +
+      '<div class="phm-src">' + (kto ? '한국관광공사' : (it.u.charAt(0) === '/' ? '직접 올림' : '외부 주소')) + '</div></div>';
+  });
+  h += '</div>';
+  h += '<div class="phm-bar"><label class="icon-btn" style="cursor:pointer">📁 사진 올리기<input type="file" accept="image/*" multiple data-phfile style="display:none"></label>' +
+    '<input class="in" data-phurl placeholder="사진 주소(https://…)를 붙여 넣고 Enter 또는 오른쪽 버튼">' +
+    '<button class="icon-btn" type="button" data-ph="url">주소로 추가</button></div>';
+  h += '<div class="inline-note" id="phmsg-' + esc(id) + '">직접 찍었거나 사용 허락을 받은 사진만 올려 주세요(다른 사이트 사진을 그대로 올리면 저작권 문제가 생길 수 있어요). 올린 사진은 긴 변 1280px로 줄여 저장돼요.</div>';
+  return h;
+}
+function photoRefresh(id){
+  var r = recById(id), box = $('#phb-' + id);
+  if (r && box) box.innerHTML = photoBoxInner(r);
+  var wrap = box && box.closest('.formwrap'), cb = wrap && wrap.querySelector('input[data-f="imageBlocked"]');
+  if (cb && r) cb.checked = !!r.imageBlocked;
+  refreshRow(id); scheduleDraft();
+}
+function photoMsg(id, msg, warn){ var el = $('#phmsg-' + id); if (el) { el.textContent = msg; el.className = 'inline-note' + (warn ? ' warn' : ''); } }
+function phResize(file){
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, MAX = 1280, k = Math.min(1, MAX / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) { if (b) resolve(b); else reject(new Error('사진을 변환하지 못했어요')); }, 'image/jpeg', 0.82);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('이 파일은 사진으로 읽을 수 없어요(아이폰 HEIC 사진은 JPG로 바꿔 주세요)')); };
+    img.src = url;
+  });
+}
+function phToB64(blob){
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = function () { reject(new Error('파일을 읽지 못했어요')); };
+    fr.readAsDataURL(blob);
+  });
+}
+var phBusy = false;
+async function phUpload(id, files){
+  if (phBusy) { toast('올리는 중이에요. 잠시만요', 1800); return; }
+  if (!canPush) { toast('사진을 올리려면 설정(⚙️)에서 GitHub 토큰을 넣어 주세요', 4200); return; }
+  var list = [].slice.call(files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif)$/i.test(f.name); });
+  if (!list.length) { photoMsg(id, '사진 파일을 골라 주세요(JPG·PNG·WEBP).', true); return; }
+  phBusy = true;
+  var ok = 0, lastErr = '';
+  try {
+    for (var i = 0; i < list.length; i++) {
+      var r = recById(id); if (!r) break;
+      if (photoItems(r).length >= PH_MAX) { lastErr = '사진은 한 장소에 ' + PH_MAX + '장까지예요.'; break; }
+      photoMsg(id, '올리는 중… ' + (i + 1) + '/' + list.length);
+      try {
+        var blob = await phResize(list[i]);
+        var name = id + '-' + Date.now().toString(36) + i + '.jpg', path = PH_DIR + name;
+        var body = { message: '장소 에디터: ' + id + ' 사진 올리기', content: await phToB64(blob) };
+        if (cfg.branch) body.branch = cfg.branch;
+        var res = await gh(contentsPath(path), { method: 'PUT', body: body });
+        if (!res.ok) throw new Error(ghErr(res, '사진 올리기'));
+        var u = '/' + path;
+        PH_LOCAL[u] = URL.createObjectURL(blob);
+        r = recById(id); if (!r) break;
+        var items = photoItems(r); items.push({ u: u, m: null }); photoApply(r, items);
+        photoRefresh(id); ok++;
+      } catch (e) { lastErr = (list[i].name || '사진') + ': ' + e.message; }
+    }
+  } finally { phBusy = false; }
+  photoMsg(id, (ok ? ok + '장 올렸어요. 1~2분 뒤부터 사이트에서 보이고, 아래 "저장하기"를 눌러야 이 장소에 반영돼요.' : '') + (lastErr ? ' ' + lastErr : ''), !!lastErr);
+}
+function phClick(e){
+  var b = e.target.closest('[data-ph]'); if (!b) return;
+  var wrap = b.closest('.formwrap'); if (!wrap) return;
+  var id = wrap.getAttribute('data-form'), r = recById(id); if (!r) return;
+  var act = b.getAttribute('data-ph'), items = photoItems(r);
+  if (act === 'url') {
+    var inp = wrap.querySelector('[data-phurl]'), u = inp ? inp.value.trim() : '';
+    if (!u) { photoMsg(id, '사진 주소를 먼저 붙여 넣어 주세요.', true); return; }
+    if (!/^https?:\/\//i.test(u) && u.charAt(0) !== '/') { photoMsg(id, '주소는 https:// 로 시작해야 해요.', true); return; }
+    if (items.length >= PH_MAX) { photoMsg(id, '사진은 한 장소에 ' + PH_MAX + '장까지예요.', true); return; }
+    if (items.some(function (x) { return phKey(x.u) === phKey(u); })) { photoMsg(id, '이미 있는 사진이에요.', true); return; }
+    items.push({ u: u, m: null }); photoApply(r, items); photoRefresh(id);
+    photoMsg(id, phIsKto(u) ? '추가했어요.' : '추가했어요. 다른 사이트 사진은 저작권을 꼭 확인하고, 아래 "사진 출처·촬영자"에 출처를 적어 주세요.', !phIsKto(u));
+    return;
+  }
+  var it = b.closest('.phm-it'); if (!it) return;
+  var i = parseInt(it.getAttribute('data-pi'), 10); if (isNaN(i) || !items[i]) return;
+  if (act === 'del') items.splice(i, 1);
+  else if (act === 'left' && i > 0) { var t1 = items[i - 1]; items[i - 1] = items[i]; items[i] = t1; }
+  else if (act === 'right' && i < items.length - 1) { var t2 = items[i + 1]; items[i + 1] = items[i]; items[i] = t2; }
+  else if (act === 'main' && i > 0) { var m0 = items.splice(i, 1)[0]; items.unshift(m0); }
+  else return;
+  photoApply(r, items); photoRefresh(id);
+}
+$('#list').addEventListener('click', phClick);
+$('#list').addEventListener('change', function (e) {
+  var f = e.target; if (!f.matches || !f.matches('input[data-phfile]')) return;
+  var wrap = f.closest('.formwrap'); if (!wrap) return;
+  var files = f.files; var id = wrap.getAttribute('data-form');
+  phUpload(id, files).then(function () { try { f.value = ''; } catch (x) {} });
+});
+$('#list').addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('input[data-phurl]')) return;
+  e.preventDefault();
+  var b = e.target.closest('.phm-bar').querySelector('[data-ph="url"]'); if (b) b.click();
+});
+
 function setField(r, key, el){
   var id = r.contentid;
   if (key === 'lat' || key === 'lng') {
