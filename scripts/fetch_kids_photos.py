@@ -24,6 +24,7 @@ import os
 import re
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -36,6 +37,34 @@ IMAGES_URL = os.environ.get("KIDS_IMAGES_PROXY_URL", "") or re.sub(r"kids-image-
 ALLOWED_TYPES = ("Type1", "Type3")   # 공공누리 1유형(출처표시)·3유형(출처표시+변경금지) — 사진을 고치지 않고 출처와 함께 보여 주므로 쓸 수 있다
 MAX_STORE = 6
 FORCE = os.environ.get("FORCE", "") == "1"
+RECHECK_DAYS = 60        # [ADD] 2026-12-08: TourAPI 에 없던 장소("tourChecked")는 이 기간 안에는 다시 검색하지 않는다(실행 시간·API 호출 절약)
+
+
+def _recently_checked(p):
+    """"tourChecked": "YYYY-MM-DD" — 검색이 정상으로 끝났는데 맞는 TourAPI 장소가 없던 날짜. 60일이 지나면 다시 찾아본다(새로 등록됐을 수 있어서)."""
+    v = str(p.get("tourChecked") or "").strip()
+    try:
+        d = date.fromisoformat(v)
+    except ValueError:
+        return False
+    return date.today() - d < timedelta(days=RECHECK_DAYS)
+
+
+def search_strict(keyword):
+    """키워드 검색. 성공하면 리스트(비어 있어도 성공), 실패(네트워크·프록시 오류)하면 None — "없음"과 "실패"를 구분하려고 따로 만들었다."""
+    for attempt in (1, 2):
+        try:
+            res = requests.get(SEARCH_URL, params={"keyword": keyword}, timeout=10)
+            try:
+                data = res.json()
+            except ValueError:
+                data = None
+            if res.ok and isinstance(data, dict) and "error" not in data:
+                return data.get("items", [])
+        except requests.exceptions.RequestException:
+            pass
+        time.sleep(2 * attempt)
+    return None
 
 
 def _norm(u):
@@ -102,6 +131,7 @@ def main():
     todo = [p for p in places
             if p.get("title") and not p.get("hidden") and not p.get("imageBlocked")
             and (FORCE or not isinstance(p.get("images"), list))
+            and (FORCE or isinstance(p.get("images"), list) or not _recently_checked(p))
             and not (from_id and str(p.get("contentid", "")) < from_id)]
     print(f"사진 목록 조회 대상 {len(todo)}곳 (전체 {len(places)}곳)")
 
@@ -111,11 +141,15 @@ def main():
             tour_id = str(p.get("tourId") or "").strip()
             if not tour_id:
                 clean = re.sub(r"\s*\([^)]*\)\s*$", "", title).strip() or title
-                items = search_keyword(clean)
-                best = pick_best_match(items, addr, title) if items else None
+                items = search_strict(clean)
                 time.sleep(0.3)
+                if items is None:
+                    stat["fail"] += 1          # 검색 자체가 실패 → 표시하지 않고 다음 실행 때 다시 시도
+                    continue
+                best = pick_best_match(items, addr, title) if items else None
                 if not best:
-                    stat["no_match"] += 1      # 검색 실패와 구분이 안 되므로 표시하지 않고 다음 실행 때 다시 본다
+                    p["tourChecked"] = date.today().isoformat()    # 검색은 정상인데 맞는 장소가 없음 → 표시해 두고 60일 동안 다시 찾지 않는다
+                    stat["no_match"] += 1
                     continue
                 ok_region = (not region_tokens(addr)) or bool(region_tokens(best.get("addr1", "")) & region_tokens(addr))
                 if not (_title_ok(title, best.get("title")) and ok_region and best.get("contentid")):
@@ -167,7 +201,7 @@ def main():
 
     save(data_path, places)
     print(f"\n완료: 처리 {stat['done']}곳 · 새로 담은 사진 {stat['photos']}장 · 사진 없음 {stat['no_photo']}곳 · 대표 사진 채움 {stat['hero_filled']}곳")
-    print(f"      건너뜀: 이름·지역 불일치 {stat['mismatch']}곳, 검색 결과 없음 {stat['no_match']}곳, 조회 실패 {stat['fail']}곳, 이용조건(공공누리) 제외 사진 {stat['skipped_type']}장")
+    print(f"      건너뜀: 이름·지역 불일치 {stat['mismatch']}곳, 검색 결과 없음 {stat['no_match']}곳(60일 동안 다시 찾지 않음), 조회 실패 {stat['fail']}곳, 이용조건(공공누리) 제외 사진 {stat['skipped_type']}장")
 
 
 if __name__ == "__main__":

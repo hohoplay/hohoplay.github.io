@@ -38,6 +38,7 @@ import os
 import re
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -159,6 +160,14 @@ def main():
         if p.get("imageBlocked"):
             print(f"[{i}/{len(places)}] {title} — imageBlocked, 건너뜀")
             continue
+        # [ADD] 2026-12-08: fetch_kids_photos.py 가 "TourAPI 에 맞는 장소 없음"으로 표시해 둔 장소(tourChecked, 60일 안)는 다시 검색하지 않는다.
+        #   FORCE=1 로 실행하면 그래도 다시 찾는다.
+        if p.get("tourChecked") and os.environ.get("FORCE", "") != "1":
+            try:
+                if date.today() - date.fromisoformat(str(p["tourChecked"]).strip()) < timedelta(days=60):
+                    continue
+            except ValueError:
+                pass
 
         print(f"[{i}/{len(places)}] {title} 검색 중...", flush=True)
         # "(세종)" 같은 지역 구분 괄호가 섞여 있으면 검색이 안 될 수 있어 괄호를 뗀 이름으로 검색.
