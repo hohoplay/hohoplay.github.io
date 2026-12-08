@@ -1,6 +1,9 @@
 /*
  * 지도 위 "🚑 응급실 · 🏥 달빛어린이병원 · 🎟️ 혜택(폰)" 링크 칩 (festival/emergency-links.js)
  *
+ * [CHG] 2026-12-08: 폰에서도 🚑 응급실·🅿️ 주차장 칩이 카카오맵 앱으로 나가지 않고 이 지도 위에 바로 표시된다(PC와 같음 — "모바일도 지도에 나오면 좋겠다"는 의견 반영).
+ *   지도 위 표시가 안 될 때(지도 미준비 등)만 예전처럼 카카오맵 앱으로 넘어간다. 🎟️ 혜택은 계속 카카오맵 앱으로 연다.
+ *
  * [ADD] 2026-12-05: PC·넓은 창(폰이 아닌 기기)에서는 🚑 응급실·🅿️ 주차장 칩이 카카오맵 사이트로 나가지 않고, 이 지도 위에 바로 표시한다(festival/explore-map.js 의 KMAP.poi).
  *   다시 누르면 꺼지고, 켜져 있는 칩은 색이 바뀐다('hhpoi' 이벤트). 폰이거나 지도가 아직 준비되지 않았으면 예전 그대로 카카오맵(앱·새 탭)으로 연다. 🎟️ 혜택 칩은 변함없음.
  *
@@ -39,8 +42,8 @@
         return (la != null && lo != null && isFinite(+la) && isFinite(+lo)) ? { la: +la, lo: +lo } : null;
     }
     function open(kw) {
-        /* 폰이 아니면 먼저 이 지도 위에 표시를 시도한다. 켜기·끄기에 성공하면 true — 실패(지도 미준비 등)면 아래 카카오맵 링크로 넘어간다 */
-        if (!isPhone() && kw !== '혜택 모아보기' && window.KMAP && typeof window.KMAP.poi === 'function') {
+        /* [CHG 2026-12-08] 폰도 먼저 이 지도 위에 표시를 시도한다(PC와 같게). 켜기·끄기에 성공하면 true — 실패(지도 미준비·카카오 SDK 없음)면 아래 카카오맵(폰은 앱) 링크로 넘어간다 */
+        if (kw !== '혜택 모아보기' && window.KMAP && typeof window.KMAP.poi === 'function') {
             var shown = false;
             try { shown = window.KMAP.poi(kw) === true; } catch (e0) { shown = false; }
             if (shown) return;
