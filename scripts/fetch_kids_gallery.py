@@ -36,10 +36,15 @@ GALLERY_URL = os.environ.get("KIDS_GALLERY_PROXY_URL", "") or re.sub(r"kids-imag
 MAX_STORE = 6
 NEED_BELOW = 3          # images 가 이만큼 미만인 장소만 보충
 FORCE = os.environ.get("FORCE", "") == "1"
+FAIL_STREAK_MAX = 8     # 연달아 이만큼 실패하면 API 쪽 문제(일일 제한·활용신청 미승인 등)로 보고 중단한다
 SIDO_SUFFIX = ("특별시", "광역시", "특별자치시", "특별자치도", "도")
 
 
 class ProxyMissing(Exception):
+    pass
+
+
+class ApiDown(Exception):
     pass
 
 
@@ -63,8 +68,17 @@ def call(params):
         except requests.exceptions.RequestException as e:
             last = e
         time.sleep(2 * attempt)
-    print(f"  [실패] {params} 조회 오류: {last}")
+    _log_fail(params, last)
     return None
+
+
+_FAILS = []
+
+
+def _log_fail(params, why):
+    _FAILS.append(str(why))
+    if len(_FAILS) <= 3:                      # 같은 오류가 수백 줄 나오지 않게 처음 3건만 보여 준다
+        print(f"  [실패] {params} 조회 오류: {why}")
 
 
 def _clean(title):
@@ -134,6 +148,7 @@ def main():
             and len(p.get("images") or []) < NEED_BELOW]
     print(f"갤러리 보충 대상 {len(todo)}곳 (전체 {len(places)}곳)")
 
+    streak = 0
     try:
         for n, p in enumerate(todo, 1):
             title, addr = p["title"], p.get("addr", "")
@@ -141,7 +156,11 @@ def main():
             time.sleep(0.3)
             if found is None:
                 stat["fail"] += 1
+                streak += 1
+                if streak >= FAIL_STREAK_MAX:
+                    raise ApiDown()
                 continue
+            streak = 0
             stat["checked"] += 1
 
             cands = []
@@ -161,7 +180,11 @@ def main():
             time.sleep(0.3)
             if photos is None:
                 stat["fail"] += 1
+                streak += 1
+                if streak >= FAIL_STREAK_MAX:
+                    raise ApiDown()
                 continue
+            streak = 0
 
             have = {_key(x) for x in (p.get("images") or [])} | {_key(p.get("image") or "")}
             new = []
@@ -187,6 +210,9 @@ def main():
             print(f"[{n}/{len(todo)}] {title} ← 갤러리 '{gal_title}' 사진 {len(new)}장 추가")
             if n % 50 == 0:
                 save(data_path, places)
+    except ApiDown:
+        print(f"\n연달아 {FAIL_STREAK_MAX}번 실패해서 중단합니다. 마지막 오류: {_FAILS[-1] if _FAILS else '알 수 없음'}")
+        print("  → '(22)'·'LIMITED NUMBER' 면 일일 요청 제한(내일 0시 이후 재시도), '등록되지 않은'·'SERVICE KEY' 계열이면 관광사진정보 활용신청 확인이 필요합니다.")
     except ProxyMissing:
         print("프록시에 api/kids-photo-gallery 가 아직 배포되지 않았습니다(404). 이번에는 아무것도 바꾸지 않고 끝냅니다.")
         return
