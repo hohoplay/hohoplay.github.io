@@ -423,7 +423,7 @@
          응급실: 키워드 "응급실"·"응급의료센터" → 병원(HP8)만, 동물병원 제외, 가까운 순.  반경: 지역을 고르지 않았으면 10km, 지역을 골랐으면 20km(카카오 최대).
          주차장: 카테고리 PK6, 지도 중심 반경 3km. 지도를 동네 크기(레벨 7 이하)로 확대했을 때만 찾는다.
      - 표시: 번호 마커 + 검색 범위 점선 원 + 왼쪽 아래 목록(거리순) + 마커를 누르면 이름·주소·전화·카카오맵 상세·길찾기.
-     - 폰은 카카오맵 앱으로 바로 넘기는 편이 길안내·전화가 되어 더 편해서 이 기능을 쓰지 않는다(emergency-links.js 가 가른다).
+     - [CHG 2026-12-08] 폰에서도 이 기능을 쓴다(PC와 같게). 폰은 목록 패널이 아래쪽에 깔리고, 전화번호는 눌러 걸 수 있고, "카카오맵에서 더 보기"는 앱으로 열린다. 지도 위 표시가 안 될 때만 emergency-links.js 가 카카오맵 앱으로 넘긴다.
      - 지역을 바꾸면(K.region) 이 표시는 꺼진다. 응답이 늦게 온 옛 검색은 seq 로 버린다. 카카오 SDK(services)가 없으면 false 를 돌려줘 옛 방식(카카오맵 새 탭)으로 넘어간다. */
   var POI_DEF = {
     '응급실': { cls: 'er', icon: '🚑', color: '#dc2626', note: '방문 전 전화로 진료 가능 여부를 꼭 확인하세요. 위급하면 119' },
@@ -477,7 +477,12 @@
   function poiKakaoUrl(kw) {
     var sel = document.getElementById('pcsel'), rg = '';
     if (sel && sel.value) { var o = sel.options[sel.selectedIndex]; rg = o ? String(o.textContent || '').trim() : ''; }
-    return 'https://map.kakao.com/?q=' + encodeURIComponent((rg ? rg + ' ' : '') + kw);
+    var q = encodeURIComponent((rg ? rg + ' ' : '') + kw);
+    return isPhoneUA() ? 'https://m.map.kakao.com/scheme/search?q=' + q : 'https://map.kakao.com/?q=' + q;   /* 폰은 카카오맵 앱 */
+  }
+  function isPhoneUA() {
+    var u = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
   }
   /* 장소 검색 한 묶음(최대 maxPages 쪽, 한 쪽 15곳). job = ['k', 키워드] | ['c', 카테고리코드] */
   function poiFetch(job, opt, maxPages, cb) {
@@ -567,7 +572,7 @@
     var detail = String(it.place_url || '').replace(/^http:/, 'https:');
     var w = document.createElement('div'); w.className = 'mpop poipop';
     w.innerHTML = '<button type="button" class="x" aria-label="닫기">✕</button><b>' + esc(it.place_name) + '</b><span>' + d.icon + ' ' + poiFmtDist(it._m) + (cat ? ' · ' + esc(cat) : '') + '</span>' +
-      '<p class="md">' + esc(it.road_address_name || it.address_name || '') + (it.phone ? '<br>☎ ' + esc(it.phone) : '') + '</p>' +
+      '<p class="md">' + esc(it.road_address_name || it.address_name || '') + (it.phone ? '<br>☎ ' + (/^[0-9+\-() ]{5,}$/.test(it.phone) ? '<a href="tel:' + esc(String(it.phone).replace(/[^0-9+]/g, '')) + '" style="color:inherit;font-weight:800;text-decoration:underline">' + esc(it.phone) + '</a>' : esc(it.phone)) : '') + '</p>' +
       '<div class="bt">' + (detail ? '<a href="' + esc(detail) + '" target="_blank" rel="noopener">카카오맵 상세</a>' : '') +
       '<a class="p" href="https://map.kakao.com/link/to/' + encodeURIComponent(nm) + ',' + it._la + ',' + it._ln + '" target="_blank" rel="noopener">길찾기</a></div>';
     w.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); poiHidePop(); });
@@ -585,6 +590,7 @@
     var seq = ++poi.seq;
     poiClearLayer();
     poi.kind = kw; poiEmit();
+    if (!isPC()) hideCard();   /* 폰: 아래 장소 카드와 응급실·주차장 목록이 겹치지 않게 카드를 닫는다 */
     var rad = kw === '응급실' ? (hasRg ? 20000 : 10000) : 3000;
     var c = map.getCenter();
     poiPanelRender(kw, 'load', rad);
@@ -612,7 +618,7 @@
         if (its.length === 1) { map.setLevel(4); map.setCenter(ll(its[0]._la, its[0]._ln)); }
         else if (its.length > 1) {
           var b = new kakao.maps.LatLngBounds(); its.forEach(function (it) { b.extend(ll(it._la, it._ln)); });
-          map.setBounds(b, 100, 70, 70, (host.clientWidth >= 1024 ? 380 : 70));   /* 위·오른쪽·아래·왼쪽 여백(왼쪽 아래 목록 패널을 피한다) */
+          map.setBounds(b, 100, 70, (host.clientWidth >= 1024 ? 70 : 230), (host.clientWidth >= 1024 ? 380 : 70));   /* 위·오른쪽·아래·왼쪽 여백(PC는 왼쪽 아래, 폰은 아래쪽 목록 패널을 피한다) */
         }
       });
     });
