@@ -1,6 +1,7 @@
 /*
  * 지도 위 "🚑 응급실 · 🏥 달빛어린이병원 · 🎟️ 혜택(폰)" 링크 칩 (festival/emergency-links.js)
  *
+ * [CHG] 2026-12-08: 🎟️ 혜택 칩을 지도(폰)에서 뺐다 — PC에는 없는 기능이라 폰 지도에서도 없애고, 🎟️ 카카오맵 혜택 링크는 일정표(festival/camp-plan.js)에만 남긴다.
  * [CHG] 2026-12-08: 폰에서도 🚑 응급실·🅿️ 주차장 칩이 카카오맵 앱으로 나가지 않고 이 지도 위에 바로 표시된다(PC와 같음 — "모바일도 지도에 나오면 좋겠다"는 의견 반영).
  *   지도 위 표시가 안 될 때(지도 미준비 등)만 예전처럼 카카오맵 앱으로 넘어간다. 🎟️ 혜택은 계속 카카오맵 앱으로 연다.
  *
@@ -76,8 +77,7 @@
         }
         var d = document.createElement('div'); d.id = 'hhEm';
         d.innerHTML = '<button type="button" data-k="응급실" aria-label="근처 응급실 보기">🚑 응급실</button>' +
-            '<button type="button" data-k="주차장" aria-label="근처 주차장 보기">🅿️ 주차장</button>' +
-            (isPhone() ? '<button type="button" data-k="혜택 모아보기" aria-label="카카오맵 혜택(앱)">🎟️ 혜택</button>' : '');
+            '<button type="button" data-k="주차장" aria-label="근처 주차장 보기">🅿️ 주차장</button>';   /* [CHG 2026-12-08] 🎟️ 혜택 칩은 지도에서 뺐다(일정표에만 있음) */
         d.addEventListener('click', function (e) {
             var b = e.target.closest ? e.target.closest('button[data-k]') : null;
             if (!b) return;
