@@ -2026,6 +2026,12 @@ const maxHp = 5;
 let hasShield = false;
 let boostTimer = 0;
 const MAX_BOOST_TIME = 600;
+// [FIX] 터보가 끝나는 순간 속도·이동·차량 수가 한꺼번에 뚝 떨어져 '갑자기 느려진' 느낌이 나던 문제:
+//       터보 마지막 90프레임(약 1.5초) 동안 서서히 평소 값으로 되돌림. 1이면 터보 최대, 0이면 평소.
+const BOOST_FADE_FRAMES = 90;
+function boostPower() {
+  return boostTimer <= 0 ? 0 : Math.min(1, boostTimer / BOOST_FADE_FRAMES);
+}
 let shakeTimer = 0;
 let player = null;
 let objects = [];
@@ -2238,7 +2244,7 @@ GameObject.prototype.update = function() {
     return;
   }
   if (this.type === 'player') {
-    const moveSpeed = boostTimer > 0 ? 22 : 15;
+    const moveSpeed = 15 + 7 * boostPower();
     if (keys.left) this.targetX -= moveSpeed;
     if (keys.right) this.targetX += moveSpeed;
     this.targetX = Math.max(-20, Math.min(cW() - this.width + 20, this.targetX));
@@ -2348,7 +2354,11 @@ function spawn() {
   // ── spawnRate: 차선 수에 따라 하한 조정 (4차선+ 여유 확보) ──
   const minRate = currentLanes >= 5 ? 38 : currentLanes >= 4 ? 30 : 20;
   let spawnRate = Math.max(minRate, 75 - Math.floor(score/1500));
-  if (boostTimer > 0) spawnRate = Math.max(minRate, 28);
+  if (boostTimer > 0) {
+    // 터보 중엔 28프레임 간격, 끝나기 전 1.5초 동안 평소 간격으로 서서히 돌아옴
+    var _bp = boostPower();
+    spawnRate = Math.max(minRate, Math.round(28 * _bp + spawnRate * (1 - _bp)));
+  }
 
   if (frameCount % spawnRate === 0) {
     // ── 같은 차선 연속 스폰 방지 ──
@@ -2605,6 +2615,7 @@ function drawStatusIcons() {
 let _lastFeverState = false;
 let _lastShakeVal = '';
 let _lastFeverBarW = '';
+let _lastFeverBarOpacity = '1';
 let _lastHp = -1;
 let _lastScore = -1;
 let _lastScoreStr = '';
@@ -2652,13 +2663,17 @@ function update(timestamp) {
   let tSpeed = baseSpeed + (score / 35000);
   if (isFever) {
     boostTimer--;
-    tSpeed *= 1.8;
+    tSpeed *= 1 + 0.8 * boostPower(); // 마지막 1.5초 동안 1.8배 → 1.0배로 서서히
     // ── fever 클래스: 상태 바뀔 때만 ──
     if (!_lastFeverState) { document.body.classList.add('fever-active'); _lastFeverState = true; }
     const fw = (boostTimer / MAX_BOOST_TIME * 100).toFixed(1) + '%';
     if (fw !== _lastFeverBarW) { feverBarFill.style.width = fw; _lastFeverBarW = fw; }
+    // 끝나기 2초 전부터 터보 막대를 깜빡여 곧 끝난다고 알려 줌
+    var _bo = (boostTimer <= 120 && Math.floor(boostTimer / 8) % 2 === 0) ? '0.3' : '1';
+    if (_bo !== _lastFeverBarOpacity) { feverBarFill.style.opacity = _bo; _lastFeverBarOpacity = _bo; }
   } else {
     if (_lastFeverState) { document.body.classList.remove('fever-active'); _lastFeverState = false; }
+    if (_lastFeverBarOpacity !== '1') { feverBarFill.style.opacity = '1'; _lastFeverBarOpacity = '1'; }
   }
   currentSpeed += (tSpeed - currentSpeed) * 0.1;
 
@@ -2887,7 +2902,7 @@ function initGame() {
       if (animationId) cancelAnimationFrame(animationId);
       stopBGM(); objects=[]; warnings=[]; activeTruckCount=0;
       score=0; hp=3; hasShield=false; boostTimer=0;
-      frameCount=0; currentLanes=3; feverBarFill.style.width='0%';
+      frameCount=0; currentLanes=3; feverBarFill.style.width='0%'; feverBarFill.style.opacity='1'; _lastFeverBarOpacity='1';
       particles=[]; screenFlash=null; notifQueue=[]; currentNotif=null;
       _prevLanes=3; _prevRoadMode=ROAD_MODES.STRAIGHT; isNewRecord=false; _lastSpawnLane=-1; _lastScore=-1; _lastScoreStr='';
       gameOverScreen.classList.add('hidden');
@@ -2950,7 +2965,7 @@ function startGame() {
   frameCount = 0;
   currentLanes = 3;
   activeTruckCount = 0;
-  feverBarFill.style.width = '0%';
+  feverBarFill.style.width = '0%'; feverBarFill.style.opacity = '1'; _lastFeverBarOpacity = '1';
   objects = [];
   warnings = [];
   // 파티클 / 플래시 / 알림 초기화
@@ -3231,7 +3246,7 @@ if(document.readyState==='loading'){
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-emerald-500">전체 이용가</p></div>
 </div>
 <p class="text-sm text-slate-400 mt-6">hohoplay에서 직접 기획·제작·운영하는 웹게임입니다.</p>
-<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-09</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">브라우저 창 크기를 바꾸거나 모바일 주소창이 오르내린 뒤 왼쪽 위 하트와 오른쪽 위 점수가 아주 작게 보이던 문제를 고쳤어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 A D, 모바일은 화면 좌우 절반 누르기)을 넣었어요.</li></ul></div>
+<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-09</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">브라우저 창 크기를 바꾸거나 모바일 주소창이 오르내린 뒤 왼쪽 위 하트와 오른쪽 위 점수가 아주 작게 보이던 문제를 고쳤어요.</li><li style="margin:0 0 4px">터보가 끝날 때 속도·좌우 이동·차 수가 갑자기 줄어 느려진 것처럼 느껴지던 부분을 고쳤어요. 끝나기 전 1.5초 동안 서서히 평소로 돌아오고, 2초 전부터 터보 막대가 깜빡여요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 A D, 모바일은 화면 좌우 절반 누르기)을 넣었어요.</li></ul></div>
                 </div>
             </div>
             <script>
