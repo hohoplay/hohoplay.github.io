@@ -21,6 +21,22 @@
 (function () {
     'use strict';
 
+    // [ADD] 2026-12-09: 댓글 목록을 입력란 "위"로 옮긴다(대표님 요청: 쓴 댓글이 입력란 아래로 밀려 보이는 게 불편).
+    //  이미 만들어진 상세페이지 약 680곳은 입력란이 먼저 나오게 되어 있어서, 페이지를 열 때 순서만 바꾼다(다시 만들 필요 없음).
+    //  새로 만드는 페이지는 템플릿이 처음부터 목록이 위라서 아무 일도 하지 않는다. 실패해도 댓글은 그대로 동작한다.
+    try {
+        var cl = document.getElementById('cmt-list');
+        var cn = document.getElementById('cmt-nickname');
+        var cf = cn && cn.parentNode;
+        if (cl && cf && cl.parentNode === cf.parentNode && (cl.compareDocumentPosition(cf) & 4) === 0) {
+            cl.parentNode.insertBefore(cl, cf);
+            cl.style.marginBottom = '16px';
+            cl.style.maxHeight = '460px';
+            cl.style.overflowY = 'auto';
+            cf.style.marginBottom = '0';
+        }
+    } catch (e) { /* 순서 변경에 실패해도 댓글은 그대로 동작 */ }
+
     var root = document.getElementById('nearby-fest');
     if (!root) return;
 
