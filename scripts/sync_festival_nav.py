@@ -6,7 +6,7 @@
   대상: festival/worldcup.html · camping-worldcup.html · pick.html · roulette.html · poster.html
   추가(2026-11-12): festival/index.html(아이랑 나들이 지도)에는 상단 메뉴(①)만 넣는다. 도구 탭·리모콘은 지도 화면과 겹쳐 넣지 않는다.
 
-  ① 상단 헤더(HOHO PLAY · 플레이하기 · 소통·정보 · 약관·정책 · 🔍 검색 돋보기)
+  ① 상단 헤더(HOHO PLAY · 아이랑 · 플레이하기 · 약관·정책 · 🔍 검색 돋보기 — 그룹은 index.html 을 따라감)
        원본 = 메인 페이지 index.html 의 <nav>. 이걸 읽어서 대상 페이지의 <!-- HN_START --> ~ <!-- HN_END --> 구간에 다시 써 넣는다.
        메인 페이지는 메뉴를 버튼+자바스크립트(navigateTo 등)로 열지만 festival 페이지에는 그 함수가 없으므로,
        버튼은 같은 주소로 가는 일반 링크(<a href>)로 바꿔서 넣는다(모양·항목·순서는 그대로).
