@@ -6847,6 +6847,73 @@ ${info.usage}`;
         return { empathy: empathy, deep: deep, mbtiLink: mbtiLink, alert: alert, action: action };
     }
 
+    // ══════════════════════════════════════════════
+    //  [ADD] 2026-12-11 MBTI+꿈해몽 웹툰형 결과 화면 — 밤 침실 → 구름 세계 → 저녁 도시 → 안개 길 → 아침 침실 (5컷)
+    //  풀이 문장(5단계)·키워드·MBTI는 기존 계산 결과를 그대로 쓰고 화면만 바꾼다. 실패하면 기존 화면 그대로.
+    //  이미지: /data/fortune-webtoon/dream-*.webp + 기존 캐릭터 png (말풍선 도우미는 타로 웹툰과 공통)
+    // ══════════════════════════════════════════════
+    function _dmChip(text, bg, fg, extra){
+      return '<div style="display:inline-block;padding:6px 13px;border-radius:999px;background:'+bg+';color:'+fg+';font-size:12.5px;font-weight:800;line-height:1.35;box-shadow:0 2px 6px rgba(30,20,70,.28);'+(extra||'')+'">'+text+'</div>';
+    }
+    function _dmCut(o){
+      const body = '<div style="position:absolute;left:12px;right:12px;top:'+(o.bubTop || 50)+'%;display:flex;flex-direction:column;gap:8px">'+_ttBubble(o.cat,false)+_ttBubble(o.me,true)+'</div>';
+      return '<div style="position:relative;width:100%;max-width:400px;margin:0 auto;aspect-ratio:756/1344;border-radius:16px;overflow:hidden;background:'+o.fallback+' url('+TT_DIR+o.bg+') center/cover no-repeat">'
+        + _ttPill(o.label, o.sub || '')
+        + (o.overlay || '')
+        + body
+        + '<img src="'+TT_DIR+o.catPose+'.png" alt="상담사 고양이" loading="lazy" decoding="async" style="position:absolute;left:2%;bottom:2%;height:24%;width:auto">'
+        + '<img src="'+TT_DIR+o.mePose+'.png" alt="나" loading="lazy" decoding="async" style="position:absolute;left:68%;bottom:2%;height:18%;width:auto">'
+        + '</div>';
+    }
+    function buildDreamWebtoon(c){
+      const kw = _ttEsc(c.kw), mbti = _ttEsc(c.mbti), st = c.stages || {};
+      const seedPick = function(arr, k){ return arr[(String(c.kw).length * 5 + String(c.mbti).length * 3 + k * 7) % arr.length]; };
+      const strip = function(t){ return String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); };
+      const short = function(t, n){ return _ttEsc(_ttShort(strip(t), n)); };
+      const posW = String(c.positive || '').replace(/·/g, ', '), negW = String(c.negative || '').replace(/·/g, ', ');
+      const empathy = st.empathy || ('"' + c.kw + '" 꿈, 무의식이 강한 신호를 보내고 있어요.');
+      const deep = st.deep || (posW ? posW + '의 가능성을 품은 꿈이에요.' : '');
+      const link = st.mbtiLink || '';
+      const alertTxt = st.alert ? ('다만 ' + strip(st.alert)) : (negW ? negW + '에 대한 무의식의 경고도 함께 담겨 있어요.' : '');
+      const act = strip(st.action).replace(/^오늘[은,\s]+/, '').replace(/해보세요\.$/, '해봐요.');
+      const cuts = [];
+      // 1) 공감 — 밤 침실, 꿈 구름
+      cuts.push(_dmCut({bg:'dream-night.webp', fallback:'#5B5C95', label:'꿈해몽', sub:kw,
+        overlay: '<div style="position:absolute;left:5%;top:9%;width:52%;text-align:center;padding:14px 8px 12px;border-radius:48% 52% 50% 50%/56% 56% 44% 44%;background:rgba(255,255,255,.93);box-shadow:0 3px 12px rgba(20,14,60,.35)">'
+          + '<div style="font-size:46px;line-height:1.15">'+_ttEsc(c.emoji || '🌙')+'</div><div style="font-size:13px;font-weight:800;color:#3B22B8;margin-top:2px">'+kw+' 꿈</div></div>'
+          + '<span style="position:absolute;left:49%;top:25.5%;width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.9)"></span>'
+          + '<span style="position:absolute;left:53%;top:28.5%;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.85)"></span>',
+        cat: short(empathy, 72), me: seedPick(['앗, 그 꿈이에요!', '신기해요…', '어젯밤에 꿨어요'], 1), catPose:'cat_explain', mePose:'me_stand'}));
+      // 2) 꿈의 깊은 의미 — 구름 세계 + 긍정/부정 상징
+      cuts.push(_dmCut({bg:'dream-clouds.webp', fallback:'#B9BFE8', label:'꿈의 의미', sub:kw,
+        overlay: '<div style="position:absolute;left:12px;right:12px;top:41%;display:flex;flex-direction:column;align-items:center;gap:6px">'
+          + (posW ? _dmChip('✅ '+_ttEsc(posW), 'rgba(255,255,255,.94)', '#17703F') : '')
+          + (negW ? _dmChip('⚠️ '+_ttEsc(negW), 'rgba(255,255,255,.94)', '#B42318') : '') + '</div>',
+        cat: short(deep, 72), me: seedPick(['그런 뜻이었군요', '오, 궁금했어요!'], 2), bubTop:55, catPose:'cat_card', mePose:'me_stand'}));
+      // 3) MBTI 연결 — 저녁 도시
+      if(link){
+        cuts.push(_dmCut({bg:'dream-town.webp', fallback:'#8E8FC8', label:'성향 연결', sub:mbti,
+          overlay: '<div style="position:absolute;left:0;right:0;top:15%;text-align:center">'+_dmChip(_ttEsc((c.mbtiEmoji || '🧠')+' '+c.mbti+(c.coreTrait ? ' · '+c.coreTrait : '')), 'rgba(255,255,255,.94)', '#3B22B8', 'font-size:13.5px;padding:8px 16px')+'</div>',
+          cat: short(link, 72), me: seedPick(['맞아요, 저 그래요!', '어, 찔리는데요?'], 3), catPose:'cat_explain', mePose:'me_think'}));
+      }
+      // 4) 주의할 점 — 안개 길
+      if(alertTxt){
+        cuts.push(_dmCut({bg:'dream-fog.webp', fallback:'#C9C6E4', label:'주의할 점', sub:'',
+          overlay: '<div style="position:absolute;left:0;right:0;top:16%;text-align:center">'+_dmChip('⚠️ 이 점은 조심해요', 'rgba(255,255,255,.94)', '#B42318', 'font-size:13px;padding:7px 15px')+'</div>',
+          cat: short(alertTxt, 72), me: seedPick(['조심해야겠어요', '명심할게요'], 4), catPose:'cat_card', mePose:'me_think'}));
+      }
+      // 5) 오늘의 행동 — 아침 침실
+      if(act){
+        cuts.push(_dmCut({bg:'dream-morning.webp', fallback:'#BDB6D6', label:'오늘의 행동', sub:'',
+          overlay: '<div style="position:absolute;left:0;right:0;top:44%;text-align:center">'+_dmChip('🌿 오늘만큼은', 'rgba(255,255,255,.94)', '#17703F', 'font-size:13px;padding:7px 15px')+'</div>',
+          cat: short(act, 72), me: seedPick(['해볼게요!', '오늘 실천할래요!'], 5), catPose:'cat_cheer', mePose:'me_cheer'}));
+      }
+      return '<div style="margin-top:.5rem">'
+        + '<div style="font-size:12px;font-weight:700;color:#c9a84c;letter-spacing:.08em;margin-bottom:6px">🌙 꿈 이야기</div>'
+        + '<p style="margin:2px 0 12px;font-size:13px;line-height:1.6;color:#b7a9d6">고양이 상담사와 함께 ‘'+kw+'’ 꿈을 하나씩 풀어 봐요.</p>'
+        + '<div style="display:flex;flex-direction:column;gap:8px">' + cuts.join('') + '</div></div>';
+    }
+
     async function _mbtiDreamInterpretCore() {
         if(!_mbtiDreamMbti || !_mbtiDreamKeyword) return;
         var resultDiv = document.getElementById('mbti-dream-result');
@@ -7087,14 +7154,23 @@ ${info.usage}`;
             dreamProse = '<div style="font-size:.88rem;color:#e8e0f0;line-height:2;padding:.5rem .1rem">' + mbtiText + '</div>';
         }
 
+        // [ADD] 2026-12-11 웹툰형 화면 (실패하면 기존 화면 그대로)
+        var _dmWt = '';
+        try{
+            if(stages) _dmWt = buildDreamWebtoon({kw:_mbtiDreamKeyword, emoji:emoji, positive:positive, negative:negative, mbti:_mbtiDreamMbti, mbtiEmoji:mbtiEmoji, coreTrait:coreTrait, stages:stages});
+        }catch(e){ _dmWt = ''; }
+        var _dmOpen = _dmWt ? '<details style="margin-top:16px;border:1px solid rgba(201,168,76,.35);border-radius:14px;padding:12px 16px;background:rgba(255,255,255,.04)"><summary style="cursor:pointer;font-size:14px;font-weight:700;color:#e8c96a">글로 자세히 읽기</summary><div style="margin-top:12px">' : '';
+        var _dmClose = _dmWt ? '</div></details>' : '';
+
         // ── 최종 렌더 ──
         resultDiv.innerHTML = ''
             + '<div style="background:rgba(255,255,255,.02);border-radius:16px;padding:16px">'
             + '<div style="font-size:12px;font-weight:700;color:#c9a84c;letter-spacing:.08em;margin-bottom:14px">STEP 3 — 꿈해몽 분석 결과</div>'
-            + headerCard
+            + _dmWt + _dmOpen + headerCard
             + '<div style="font-size:11px;font-weight:700;color:#7c5cbf;letter-spacing:.06em;margin-bottom:10px;padding-left:2px">'
             + '🧠 ' + _mbtiDreamMbti + ' × ' + _mbtiDreamKeyword + ' 꿈 해석</div>'
             + dreamProse
+            + _dmClose
             + '<button onclick="mbtiDreamReset()" '
             + 'style="width:100%;margin-top:10px;padding:11px;background:rgba(255,255,255,.06);color:#9b8fb0;'
             + 'border:1px solid rgba(255,255,255,.13);border-radius:10px;font-weight:700;cursor:pointer;font-size:13px">'
