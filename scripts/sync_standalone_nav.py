@@ -106,7 +106,7 @@ def render_nav(groups):
         '<a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none">'
         '<span style="width:32px;height:32px;background:#4f46e5;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:900;letter-spacing:-0.5px;line-height:1.1;text-align:center;box-shadow:0 4px 10px rgba(79,70,229,0.3)">HOHO<br>PLAY</span>'
         '<span style="font-size:1.125rem;font-weight:900;letter-spacing:-0.03em;text-transform:uppercase"><span style="color:#4f46e5">HOHO</span><span style="color:#8b5cf6"> PLAY</span></span></a>'
-        '<div id="hn-desktop" style="display:none;align-items:center;gap:2px">' + desk + '</div>'
+        '<div id="hn-desktop" style="display:none;align-items:center;gap:8px">' + desk + '</div>'
         '<button type="button" id="hn-burger" aria-label="메뉴 열기" onclick="hnToggle()" style="display:flex;flex-direction:column;justify-content:center;align-items:center;width:36px;height:36px;gap:6px;border-radius:12px;background:none;border:none;cursor:pointer">'
         '<span id="hnbar1" style="display:block;width:20px;height:2px;background:#334155;transition:.3s"></span>'
         '<span id="hnbar2" style="display:block;width:20px;height:2px;background:#334155;transition:.3s"></span>'

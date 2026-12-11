@@ -69,7 +69,7 @@ A_M2 = 'display:block;padding:12px 16px;border-radius:12px;font-weight:700;color
 def render_inline(groups, dd, desk_id, mob_id, widths):
     last = len(groups) - 1
     hov = "this.querySelector('.%s').style.opacity='%%s';this.querySelector('.%s').style.visibility='%%s'" % (dd, dd)
-    d = '<div id="%s" style="display:none;align-items:center;gap:2px">\n' % desk_id
+    d = '<div id="%s" style="display:none;align-items:center;gap:8px">\n' % desk_id
     for gi, (name, items) in enumerate(groups):
         d += '                    <div style="position:relative" onmouseenter="%s" onmouseleave="%s">\n' % (hov % ('1', 'visible'), hov % ('0', 'hidden'))
         d += '                        <button style="color:%s;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:none;border:none;cursor:pointer">%s %s</button>\n' % ('#94a3b8' if gi == last else '#64748b', q(name), CHEV)
