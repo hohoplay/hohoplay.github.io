@@ -47,7 +47,8 @@ def process(text):
         new = convert(ln.rstrip('\r'))
         if new is None:
             continue
-        nxt = lines[i + 1] if i + 1 < len(lines) else ''
+        # [FIX] 2026-12-12: 바로 아랫줄만 보면 항목 사이에 다른 항목이 끼어든 뒤 다시 실행할 때 중복으로 들어간다 → 아래 8줄 안에 있으면 건너뜀
+        nxt = '\n'.join(lines[i + 1:i + 9])
         if NEW_HREF in nxt:
             continue
         out.append(new + ('\r' if ln.endswith('\r') else ''))
