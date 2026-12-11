@@ -201,6 +201,36 @@ def sync_footer(t, groups):
     return t, 'updated' if changed else 'same'
 
 
+# ───────────────────────── ④ 상단 줄(header) 크기 통일 ─────────────────────────
+# [ADD] 2026-12-12: 게임·코스 등 작은 상단 줄(h-14, 로고 w-8, 글자 text-lg, 페이지 이름 알약)을
+#   홈·운세와 같은 큰 줄(h-20, 로고 w-12, text-2xl, 알약 없음)로 맞춘다. 여러 번 돌려도 결과가 같다(멱등).
+#   Tailwind 가 일부만 들어간 페이지(hoya-typing-rpg.html)를 위해 크기는 style 속성으로도 함께 준다.
+def normalize_header(t):
+    i = t.find('id="g-nav-desktop"')
+    if i < 0:
+        return t, 'none'
+    j = t.rfind('<nav', 0, i)
+    if j < 0 or 'h-14 items-center' not in t[j:i]:
+        return t, 'none' if j < 0 else 'same'
+    seg = t[j:i]
+    new = seg
+    new = new.replace('class="bg-white/90 backdrop-blur-md border-b sticky', 'class="bg-white/80 backdrop-blur-md border-b sticky', 1)
+    new = new.replace('<div class="flex justify-between h-14 items-center">', '<div class="flex justify-between h-20 items-center" style="height:80px">', 1)
+    new = re.sub(r'class="flex items-center gap-2 cursor-pointer"', 'class="flex items-center gap-3 cursor-pointer"', new, count=1)
+    new = re.sub(r'class="w-8 h-8 ([^"]*?)rounded-xl([^"]*?)shadow-md"', r'class="w-12 h-12 \1rounded-2xl\2shadow-xl"', new, count=1)
+    new = re.sub(r'class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-black shadow-md"', 'class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black shadow-xl"', new, count=1)
+    new = new.replace('font-size:9px;letter-spacing:-0.5px;line-height:1.1', 'font-size:13px;letter-spacing:-0.5px;line-height:1;width:48px;height:48px', 1)
+    new = new.replace('<span class="text-lg font-black tracking-tighter uppercase">', '<span class="text-2xl font-black tracking-tighter uppercase">', 1)
+    new = re.sub(r'\s*<span class="hidden sm:inline-flex items-center px-2 py-0\.5 rounded-full text-xs font-bold bg-[a-z]+-\d+ text-[a-z]+-\d+ ml-1">[^<]*</span>', '', new, count=1)
+    new = re.sub(r'\s*<span class="hidden sm:inline-flex items-center px-2 py-0\.5 rounded-full"[^>]*>[^<]*</span>', '', new, count=1)
+    if new == seg:
+        return t, 'same'
+    t = t[:j] + new + t[i:]
+    # 페이지 안에서 예전 상단 높이(56px)에 맞춰 붙어 있던 고정 탭 줄도 새 높이(80px)에 맞춘다
+    t = t.replace('style="position:sticky;top:56px;', 'style="position:sticky;top:80px;')
+    return t, 'updated'
+
+
 # ───────────────────────── 실행 ─────────────────────────
 def iter_files():
     for dp, dns, fns in os.walk(ROOT):
@@ -220,7 +250,8 @@ def process(rel, t, groups, idx_html):
     for fn in (lambda x: sync_inline(x, groups, 'g-nav-desktop', 'game-mobile-menu', 'g-dd-menu', [176, 160, 176, 176]),
                lambda x: sync_inline(x, groups, 'fa-nav-desktop', 'fa-mobile-menu', 'fa-dd-menu', [208, 160, 176, 176]),
                lambda x: sync_tailwind(x, groups, idx_html),
-               lambda x: apply_block(x, render_nav(groups))):
+               lambda x: apply_block(x, render_nav(groups)),
+               normalize_header):
         t, s = fn(t)
         st.append(s)
     st = [s for s in st if s not in ('none', 'nomarker')]

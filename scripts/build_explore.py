@@ -190,7 +190,7 @@ def head(root, title, desc, canon):
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{canon}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="아이랑 나들이 지도 · 코스 추천">
+<meta property="og:title" content="아이랑 나들이 지도 2.0 · 코스 추천">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{canon}">
 <meta property="og:image" content="{DOMAIN}/data/festival-og-banner.png">
@@ -231,7 +231,7 @@ def post(s, root, work):
     nfest = len(re.findall(r'"t":"f"', s))
 
     # 1) 머리말 교체 ----------------------------------------------------------------------------
-    title = '아이랑 나들이 지도 · 코스 추천 | HOHO PLAY'
+    title = '아이랑 나들이 지도 2.0 · 코스 추천 | HOHO PLAY'
     # [CHANGE] 2026-11-30: 네이버 서치어드바이저 권고(설명 80자 이내)에 맞춰 줄였다(숫자가 세 자리여도 70자 안팎).
     desc = (f'전국 아이랑 갈만한 곳 {n}곳과 지금 열리는 축제를 지역·날짜·실내외·요금으로 골라 보세요. '
             f'하루 코스 {ncourse}개도 있어요.')
