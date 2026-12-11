@@ -45,7 +45,8 @@ def process(text):
     for i, ln in enumerate(lines):
         new = convert(ln.rstrip('\r'))
         if new is not None:
-            prev = lines[i - 1] if i > 0 else ''
+            # [FIX] 2026-12-12: 바로 윗줄만 보면 항목 사이에 다른 항목이 끼어든 뒤 다시 실행할 때 중복으로 들어간다 → 위 8줄 안에 있으면 건너뜀
+            prev = '\n'.join(lines[max(0, i - 8):i])
             if NEW_HREF not in prev:
                 out.append(new + ('\r' if ln.endswith('\r') else ''))
                 added += 1
