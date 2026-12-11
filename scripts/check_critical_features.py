@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (파일 경로, 마커 문자열, 설명) — 마커가 파일에 없으면 실패 처리된다.
 CHECKS = [
-    ("index.html", 'href="/dream/"', "꿈해몽 사전 메뉴 링크"),
+    ("index.html", 'href="/dream/"', "꿈해몽 사전 링크(본문 안내 글 — 2026-12-12 메뉴에서는 운세 화면 탭으로 옮김)"),
     ("index.html", 'href="/vote/"', "익명투표 메뉴 링크"),
     ("index.html", 'href="/quiz/"', "상식테스트 메뉴 링크"),
     ("index.html", 'href="/festival/"', "아이랑 나들이 지도 메뉴 링크"),
@@ -43,9 +43,9 @@ CHECKS = [
     # 오탐(false positive)하고 있었다. 지금 실제로 같은 역할을 하는 #remoteCourseBtn으로
     # 마커를 바꾼다.
     # [ADD] 2026-11-18: 상단 메뉴 "아이랑" 항목이 통째로 비는 사고(11월 12일 수동 업로드)를 잡기 위한 체크.
-    ("game/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목"),
-    ("blog/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목"),
-    ("blog/magazine/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목"),
+    ("game/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
+    ("blog/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
+    ("blog/magazine/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
     ("contact/index.html", 'id="hn-nav"', "상단 메뉴(문의하기)"),
     ("festival/list.html", 'id="hn-nav"', "상단 메뉴(축제 목록)"),
     ("festival/map.html", 'id="remoteCourseBtn"', "지역별 추천 코스 보기 버튼(리모컨 메뉴)"),
