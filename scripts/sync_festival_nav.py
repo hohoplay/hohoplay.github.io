@@ -70,6 +70,11 @@ PAGES = [
     ('poster.html',           '🎪', '축제 포스터',            'pz'),
 ]
 DIR = 'festival'
+# [ADD] 2026-12-12: 도구 탭 줄에 들어갈 전체 목록 — 어느 페이지에서 봐도 똑같이 (도구 모음 + 도구 5개 + 일정표 만들기).
+#   예전에는 도구 5개만 만들어서, 도구 모음 페이지에만 있던 '도구 모음'·'일정표 만들기' 탭이 다른 페이지에선 사라졌다.
+TAB_ITEMS = [('tools.html', '🧰', '도구 모음')] + [(f, ic, nm) for f, ic, nm, _k in PAGES] + [('plan-guide.html', '🗓️', '일정표 만들기')]
+# 도구 탭 줄(FZ_NAV)만 맞춰 주는 페이지(헤더·리모콘은 각 페이지가 따로 가짐)
+TAB_ONLY_PAGES = ['tools.html', 'plan-guide.html']
 
 HN_CSS = r'''<!-- HN_CSS_START -->
 <style>
@@ -228,7 +233,7 @@ def load_source():
 
 def fz_nav(cur):
     t = []
-    for f, ic, nm, _ in PAGES:
+    for f, ic, nm in TAB_ITEMS:
         a = ' aria-current="page"' if f == cur else ''
         t.append('<a class="fz-tab" href="/festival/%s"%s>%s %s</a>' % (f, a, ic, html.escape(nm)))
     return ('<!-- FZ_NAV_START -->\n<nav class="fz-nav" aria-label="나들이 도구 메뉴">\n'
@@ -366,6 +371,24 @@ def main():
                 write(mpath, new)
         else:
             print('  %s: 이미 최신' % MAP_PAGE)
+    # 도구 모음·일정표 만들기 페이지: 도구 탭 줄(FZ_NAV)만 같은 내용으로 맞춘다
+    pat_mark = re.compile(r'<!-- FZ_NAV_START -->[\s\S]*?<!-- FZ_NAV_END -->')
+    for fname in TAB_ONLY_PAGES:
+        tpath = os.path.join(ROOT, DIR, fname)
+        if not os.path.exists(tpath):
+            continue
+        old = read(tpath)
+        if not pat_mark.search(old):
+            print('  %s: 도구 탭 자리(FZ_NAV)를 찾지 못해 건너뜀' % fname)
+            continue
+        new = pat_mark.sub(lambda m: fz_nav(fname), old, count=1)
+        if new != old:
+            changed += 1
+            print('  %s: 도구 탭 동기화' % fname)
+            if not dry:
+                write(tpath, new)
+        else:
+            print('  %s: 이미 최신' % fname)
     fix_home_anchor(dry)
     print('대상 %d개 중 %d개 수정, %d개 건너뜀%s' % (len(PAGES) + 1, changed, skipped, ' (dry-run: 실제로는 고치지 않음)' if dry else ''))
 
