@@ -28,6 +28,8 @@ concurrency:
 jobs:
   sync-nav:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"   # [FIX] 2026-12-11: 파이썬 캐시(.pyc)가 새로 만들어져 의미 없는 커밋이 생기지 않게 한다
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -49,6 +51,12 @@ jobs:
             echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
           else
             git commit -m "chore: 전체 페이지 상단 메뉴·푸터 동기화(메인 메뉴 기준)"
-            git pull --rebase
-            git push
+            # [FIX] 2026-12-11: 다른 자동 작업이 같은 시각에 main 에 먼저 올리면 push 가 거절돼 작업 전체가 실패했다.
+            #   거절되면 최신 상태를 받아 다시 올리는 것을 최대 3번 반복한다.
+            ok=0
+            for i in 1 2 3; do
+              if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
+              echo "push 재시도 $i/3"; sleep $((i * 5))
+            done
+            if [ "$ok" != "1" ]; then echo "push 3번 모두 실패"; exit 1; fi
           fi
