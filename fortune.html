@@ -7602,6 +7602,116 @@ ${info.usage}`;
       '세계':'하나의 여정이 완성되는 성취와 통합의 카드예요.',
     };
 
+    // ══════════════════════════════════════════════
+    //  [ADD] 2026-12-11 타로 결과 웹툰형 화면 — 테이블 위에 카드 3장을 펼쳐 놓고 고양이 상담사가 말풍선으로 설명
+    //  컷 5장: 전체 펼침 / 과거 / 현재 / 미래 (같은 테이블 배경) + 종합 (밤하늘 배경)
+    //  카드 이름·방향·문장은 기존 계산 결과를 그대로 쓰고 화면만 바꾼다. 실패하면 기존 화면 그대로.
+    //  이미지: /data/fortune-webtoon/tarot-table.webp, tarot-sky.webp + 기존 캐릭터 png
+    // ══════════════════════════════════════════════
+    const TT_DIR = '/data/fortune-webtoon/';
+    function _ttEsc(s){
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+    }
+    function _ttShort(t, max){
+      t = String(t || '');
+      if(t.length <= max) return t;
+      const cut = t.slice(0, max);
+      const p = Math.max(cut.lastIndexOf('요.'), cut.lastIndexOf('요!'), cut.lastIndexOf('. '));
+      return p > 20 ? cut.slice(0, p + 1) : cut.replace(/\s+\S*$/, '') + '…';
+    }
+    function _ttSparkle(x, y, size){
+      return '<svg viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'px;height:'+size+'px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFD66B" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+    }
+    function _ttBubble(text, mine){
+      if(mine){
+        return '<div style="position:relative;align-self:flex-end;margin-right:6%;max-width:62%;padding:7px 12px;border-radius:14px;background:#E7E7EC;box-shadow:0 2px 6px rgba(10,8,30,.35);font-size:12.5px;line-height:1.5;font-weight:500;color:#2E2A4D">'+text+'<span style="position:absolute;left:34px;bottom:-5px;width:11px;height:11px;background:#E7E7EC;transform:rotate(45deg);border-radius:0 0 3px 0"></span></div>';
+      }
+      return '<div style="position:relative;align-self:flex-start;max-width:90%;padding:11px 14px;border-radius:16px;background:#FFFFFF;box-shadow:0 2px 6px rgba(10,8,30,.35);font-size:13.5px;line-height:1.6;font-weight:500;color:#1E1B3A">'+text+'<span style="position:absolute;left:44px;bottom:-6px;width:14px;height:14px;background:#FFFFFF;transform:rotate(45deg);border-radius:0 0 4px 0"></span></div>';
+    }
+    // 카드 한 장 (테이블 위). focus: 강조 / dim: 흐리게
+    function _ttCard(card, i, wPct, state){
+      const rev = !!card.isReversed;
+      const trans = state === 'focus' ? 'transform:translateY(-3%) scale(1.13);z-index:2;box-shadow:0 0 18px 4px rgba(255,214,107,.55),0 4px 10px rgba(0,0,0,.5);' : 'box-shadow:0 3px 8px rgba(0,0,0,.45);';
+      const dim = state === 'dim' ? 'opacity:.42;filter:saturate(.6);' : '';
+      const pos = T_POS[i];
+      return '<div style="position:relative;width:'+wPct+'%;flex:none">'
+        + '<div style="position:relative;width:100%;aspect-ratio:2/3.1;border-radius:7px;border:2px solid #C9A84C;background:linear-gradient(160deg,#3A2468,#16112F);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6% 3% 5%;box-sizing:border-box;overflow:hidden;'+trans+dim+'">'
+        + '<div style="font-size:min(30px,7.4vw);line-height:1.1;'+(rev?'transform:rotate(180deg);':'')+'">'+(card.emoji||'🃏')+'</div>'
+        + '<div style="text-align:center;line-height:1.25;width:100%">'
+        + '<div style="font-size:11px;font-weight:800;color:#F0DFA8;word-break:keep-all">'+_ttEsc(card.card_name_ko)+'</div>'
+        + '<div style="font-size:7.5px;color:#B7A9D6;margin-top:1px">'+_ttEsc(card.card_name)+'</div>'
+        + '<div style="font-size:8.5px;font-weight:700;margin-top:3px;color:'+(rev?'#C9B8FF':'#FFD66B')+'">'+(rev?'🔄 역방향':'✨ 정방향')+'</div>'
+        + '</div></div>'
+        + '<div style="text-align:center;font-size:11.5px;font-weight:800;color:'+(state==='dim'?'#8F82B5':'#F0DFA8')+';margin-top:7px;text-shadow:0 1px 3px rgba(0,0,0,.8)">'+pos.labelKo+'</div>'
+        + (state === 'focus' && !rev ? _ttSparkle(78, -9, 18) + _ttSparkle(-6, 8, 13) : '')
+        + '</div>';
+    }
+    function _ttPill(label, sub){
+      return '<div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(10,8,30,.35)">'
+        + '<span style="width:26px;height:26px;border-radius:50%;background:#EDE5FF;display:flex;align-items:center;justify-content:center;font-size:14px;color:#5A33D6">✦</span>'
+        + '<span style="font-size:13px;font-weight:700;color:#1E1B3A">'+label+'</span>'
+        + (sub ? '<span style="font-size:12px;font-weight:800;color:#5A33D6">'+sub+'</span>' : '')
+        + '</div>';
+    }
+    // 컷 1장. bg: 'table'|'sky', focus: -1(전체)|0|1|2, wPct: 카드 폭, topPct: 카드 줄 위치, ratio: 컷 비율
+    function _ttCut(o){
+      const isTable = o.bg === 'table';
+      const ratio = '832/1708';
+      const bgImg = TT_DIR + (isTable ? 'tarot-table.webp' : 'tarot-sky.webp');
+      const cards = tDrawnCards.map(function(c, i){
+        const st = o.focus < 0 ? '' : (i === o.focus ? 'focus' : 'dim');
+        return _ttCard(c, i, o.wPct, st);
+      }).join('');
+      const catH = 21, meH = 15.5;
+      return '<div style="position:relative;width:100%;max-width:400px;margin:0 auto;aspect-ratio:'+ratio+';border-radius:16px;overflow:hidden;background:#2A1A4A url('+bgImg+') center/cover no-repeat">'
+        + _ttPill(o.label, o.sub || '')
+        + '<div style="position:absolute;left:0;right:0;top:'+o.topPct+'%;display:flex;justify-content:center;gap:3.5%">'+cards+'</div>'
+        + '<div style="position:absolute;left:12px;right:12px;top:'+o.bubTop+'%;display:flex;flex-direction:column;gap:8px">'+_ttBubble(o.cat,false)+_ttBubble(o.me,true)+'</div>'
+        + '<img src="'+TT_DIR+o.catPose+'.png" alt="상담사 고양이" loading="lazy" decoding="async" style="position:absolute;left:2%;bottom:2%;height:'+catH+'%;width:auto">'
+        + '<img src="'+TT_DIR+o.mePose+'.png" alt="나" loading="lazy" decoding="async" style="position:absolute;left:68%;bottom:2%;height:'+meH+'%;width:auto">'
+        + '</div>';
+    }
+    function buildTarotWebtoon(intros){
+      const q = _ttEsc(_ttShort(tQuestion || '', 22));
+      const seedPick = function(arr, k){ return arr[(tDrawnCards.reduce(function(a, c){ return a + (c.card_name_ko || '').length + (c.isReversed ? 3 : 1); }, k * 7)) % arr.length]; };
+      const meUp  = ['오, 좋은 흐름인데요!', '마음에 와닿아요!', '기대돼요!'];
+      const meRev = ['음… 천천히 생각해 볼게요', '조급해하지 않을래요', '숨 고르는 시간이군요'];
+      const meLines = tDrawnCards.map(function(c, i){ return seedPick(c.isReversed ? meRev : meUp, i + 1); });
+      const getSuit = function(card){
+        const n = (card.card_name || '').toLowerCase();
+        return n.includes('wand') ? 'wands' : n.includes('cup') ? 'cups' : n.includes('sword') ? 'swords' : n.includes('pentacle') ? 'pentacles' : 'major';
+      };
+      const ACT = {
+        major:'직감이 이끄는 방향을 한 번 믿어봐요.', wands:'가장 마음이 끌리는 방향으로 작게 한 발짝 움직여봐요.',
+        cups:'소중한 사람에게 먼저 다가가거나, 감정을 솔직하게 꺼내봐요.', swords:'머릿속 복잡한 생각 중 하나를 정리하는 데만 집중해봐요.',
+        pentacles:'잘 되고 있는 현실적인 부분 하나를 먼저 확인하고 다음 걸음을 내딛어봐요.'
+      };
+      const CON = {
+        major:'지금 이 흐름 안에 이미 답이 있을 거예요.', wands:'앞으로의 흐름을 믿고 한 걸음씩 나아가면 돼요.',
+        cups:'마음이 가는 방향이 가장 정직한 나침반이에요.', swords:'생각을 정리하고 나면 길이 훨씬 선명해질 거예요.',
+        pentacles:'지금 쌓아온 것들이 단단한 기반이 되어줄 거예요.'
+      };
+      const advice = ACT[getSuit(tDrawnCards[1])] + ' ' + CON[getSuit(tDrawnCards[2])];
+      const revN = tDrawnCards.filter(function(c){ return c.isReversed; }).length;
+      const sumLead = revN >= 2 ? '세 장을 이어 보면 에너지가 안으로 모이는 흐름이에요. ' : revN === 1 ? '세 장을 이어 보면 하나의 전환점이 보여요. ' : '세 장을 이어 보면 흐름이 선명하게 열려 있어요. ';
+      const names = ['과거', '현재', '미래'];
+      const cuts = [];
+      cuts.push(_ttCut({bg:'table', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'카드 펼치기', sub:'',
+        cat: '「'+q+'」에 대한 카드 세 장을 펼쳤어요. 과거에서 미래까지 하나씩 같이 읽어 볼까요?',
+        me: seedPick(['두근두근…', '기대돼요!', '잘 부탁해요!'], 0), catPose:'cat_explain', mePose:'me_stand'}));
+      tDrawnCards.forEach(function(c, i){
+        cuts.push(_ttCut({bg:'table', focus:i, wPct:22, topPct:39, bubTop:62.5, label:names[i], sub:_ttEsc(c.card_name_ko),
+          cat: _ttEsc(_ttShort(intros[i] || '', 110)) + '', me: meLines[i],
+          catPose:'cat_card', mePose: c.isReversed ? 'me_think' : 'me_stand'}));
+      });
+      cuts.push(_ttCut({bg:'sky', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'종합', sub:'',
+        cat: _ttEsc(sumLead + advice), me: seedPick(['고마워요! 참고할게요', '오늘 하루 힘이 나요!'], 5), catPose:'cat_cheer', mePose:'me_cheer'}));
+      return '<div style="margin-top:.5rem">'
+        + '<div class="tarot-section-title">🔮 타로 이야기</div>'
+        + '<p style="margin:2px 0 12px;font-size:13px;line-height:1.6;color:#b7a9d6;text-align:center">고양이 상담사가 테이블 위에 펼친 카드 세 장을 하나씩 읽어 드려요.</p>'
+        + '<div style="display:flex;flex-direction:column;gap:8px">' + cuts.join('') + '</div></div>';
+    }
+
     async function tShowInterpretation() {
       const area = document.getElementById('tarot-result-area');
       if(!area) return;
@@ -7618,6 +7728,7 @@ ${info.usage}`;
         '지금 이 에너지가 안으로 향하고 있어요. 겉보다 내면에서 크게 움직이고 있는 시기예요.',
         '아직 완전히 열리지 않은 가능성이에요. 억지로 끌어당기지 않아도 때가 되면 자연스럽게 펼쳐져요.',
       ];
+      const _ttIntros = [];
       const cardDetailHTML = tDrawnCards.map((card,i) => {
         const ph = posHints[i];
         const meaning = card.isReversed ? card.reversed_meaning : card.upright_meaning;
@@ -7631,6 +7742,7 @@ ${info.usage}`;
         var _isH=_cc>=0xAC00&&_cc<=0xD7A3,_eunNeun=_isH&&(_cc-0xAC00)%28!==0?'은':'는';
         var _fbi=`${_nk}${_eunNeun} ${(meaning||'').split(' ')[0]}의 에너지를 담은 카드예요.`;
         const intro=(_rdFirst&&_rdFirst.length>5&&_rdFirst.length<120)?_rdFirst:(T_CARD_INTRO[card.card_name_ko]||_fbi);
+        _ttIntros[i]=intro;
         const readingText=(_rdFirst&&_rdFirst.length>=120)?_rdFirst:getTarotReading(card.card_name_ko,tQuestion,card.isReversed,i);
         const revNote = card.isReversed ? revPosNotes[i] : '';
         return `
@@ -7651,7 +7763,11 @@ ${info.usage}`;
       // ── 통합 해석 ──
       const integrated = tLocalInterpretation();
 
-      area.innerHTML = `
+      let _ttWt = '';
+      try{ _ttWt = buildTarotWebtoon(_ttIntros); }catch(e){ _ttWt = ''; }
+      const _ttDetOpen = _ttWt ? '<details style="margin-top:16px;border:1px solid rgba(201,168,76,.35);border-radius:14px;padding:12px 16px;background:rgba(255,255,255,.04)"><summary style="cursor:pointer;font-size:14px;font-weight:700;color:#e8c96a">글로 자세히 읽기</summary>' : '';
+      const _ttDetClose = _ttWt ? '</details>' : '';
+      area.innerHTML = _ttWt + _ttDetOpen + `
         <div style="margin-top:.5rem">
           <div class="tarot-section-title">🌙 카드별 해석</div>
           ${cardDetailHTML}
@@ -7660,6 +7776,7 @@ ${info.usage}`;
           <div class="tarot-section-title">✨ 통합 해석</div>
           <div class="tarot-integrated">${integrated}</div>
         </div>
+        ${_ttDetClose}
         <button class="tarot-reset-btn" onclick="tReset()">🔄 다시 뽑기</button>
         <div class="tarot-guide-box">
           <div class="tarot-guide-title">∴ 타로 리딩 안내 ∴</div>
