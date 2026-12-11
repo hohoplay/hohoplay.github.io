@@ -10,7 +10,7 @@
   ② Tailwind 메뉴(id="mobile-menu") — about·blog·magazine·약관류 등 (현재 보고 있는 페이지의 강조 표시는 그대로 유지)
   ③ fortune-adventure.html (fa- 메뉴)
   ④ 단독 페이지 메뉴 블록(HN_NAV_START~END) — contact/index.html, festival/list.html
-  ⑤ footer.html 의 메뉴 그룹별 목록(현재 아이랑 / 플레이하기 — PC 칸 + 모바일 접이식). 마지막 그룹(약관·정책)은 제외
+  ⑤ footer.html 의 메뉴 그룹별 목록(현재 아이랑 / 플레이하기 / 약관·정책 — PC 칸 + 모바일 접이식)
 
 건드리지 않는 곳: index.html(기준), festival/ 도구 5페이지(sync_festival_nav.py 가 따로 맞춤), festival/detail/, 메뉴가 없는 페이지.
 이미 같으면 아무것도 바꾸지 않고(커밋 없음), 여러 번 실행해도 결과는 같습니다.
@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'.git', 'node_modules', '.github', 'scripts', os.path.join('festival', 'detail')}
 SKIP_FILES = {'index.html', 'festival/worldcup.html', 'festival/camping-worldcup.html',
               'festival/pick.html', 'festival/roulette.html', 'festival/poster.html'}
-REV = {'/blog/': 'blog', '/partner/': 'partner'}       # 푸터에서 footerNav() 를 쓰는 항목
+REV = {'/blog/': 'blog', '/partner/': 'partner', '/terms/': 'terms', '/privacy/': 'privacy', '/copyright/': 'copyright', '/guide/': 'guide'}       # 푸터에서 footerNav() 를 쓰는 항목
 
 q = lambda s: _html.escape(s, quote=True)
 def norm(s):
@@ -187,7 +187,7 @@ def sync_footer(t, groups):
             o += '%s<li><a href="%s"%s>%s</a></li>\n' % (ind, q(h), oc, q(l))
         return o
     changed = False
-    for name, items in groups[:-1]:        # 마지막 그룹(약관·정책)은 푸터 하단 링크 줄에 따로 있으므로 제외
+    for name, items in groups:             # 2026-12-12: 약관·정책 그룹도 푸터 칸으로 맞춘다
         bare = re.sub(r'^[^\w가-힣]+', '', name).strip()
         for pat, ind in ((r'(<h4 class="hpf-h">%s</h4>\s*<ul>\n)(.*?)(\s*</ul>)', ' ' * 20),
                          (r'(<summary>%s</summary>\s*<ul>\n)(.*?)(\s*</ul>)', ' ' * 20)):
