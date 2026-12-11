@@ -232,7 +232,7 @@ def fz_nav(cur):
         a = ' aria-current="page"' if f == cur else ''
         t.append('<a class="fz-tab" href="/festival/%s"%s>%s %s</a>' % (f, a, ic, html.escape(nm)))
     return ('<!-- FZ_NAV_START -->\n<nav class="fz-nav" aria-label="나들이 도구 메뉴">\n'
-            '  <div class="fz-row"><a href="/festival/">← 아이랑 나들이 지도</a><a href="/">🏠 홈</a></div>\n'
+            # [REMOVE] 2026-12-12: '← 아이랑 나들이 지도 / 🏠 홈' 줄 삭제 — 상단 메뉴·하단 탭바·우하단 리모콘에 같은 이동이 있어 중복
             '  <div class="fz-tabs">' + ''.join(t) + '</div>\n</nav>\n'
             '<script>(function(){try{var a=document.querySelector(".fz-tab[aria-current]");if(a&&a.parentNode){a.parentNode.scrollLeft=Math.max(0,a.offsetLeft-16);}}catch(e){}})();</script>\n'
             '<!-- FZ_NAV_END -->')

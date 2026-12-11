@@ -50,20 +50,8 @@ def _recently_checked(p):
     return date.today() - d < timedelta(days=RECHECK_DAYS)
 
 
-FAIL_STREAK_MAX = 8      # [ADD] 2026-12-08: 검색·사진 조회가 이만큼 연달아 실패하면(API 호출 한도 초과·프록시 장애 등) 남은 장소를 붙잡고 있지 않고 멈춘다
-_fail_logged = [0]
-
-
-def _log_fail(what, reason):
-    """실패 이유를 처음 3번만 찍는다(원인 파악용 — 장소마다 찍으면 로그가 너무 길어진다)."""
-    if _fail_logged[0] < 3:
-        _fail_logged[0] += 1
-        print(f"  [실패] {what}: {str(reason)[:300]}")
-
-
 def search_strict(keyword):
     """키워드 검색. 성공하면 리스트(비어 있어도 성공), 실패(네트워크·프록시 오류)하면 None — "없음"과 "실패"를 구분하려고 따로 만들었다."""
-    last = None
     for attempt in (1, 2):
         try:
             res = requests.get(SEARCH_URL, params={"keyword": keyword}, timeout=10)
@@ -73,11 +61,9 @@ def search_strict(keyword):
                 data = None
             if res.ok and isinstance(data, dict) and "error" not in data:
                 return data.get("items", [])
-            last = f"HTTP {res.status_code} {(data or {}).get('error') or res.text[:200]}"
-        except requests.exceptions.RequestException as e:
-            last = e
+        except requests.exceptions.RequestException:
+            pass
         time.sleep(2 * attempt)
-    _log_fail(f"'{keyword}' 키워드 검색", last)
     return None
 
 
@@ -120,7 +106,7 @@ def fetch_images(content_id):
         except requests.exceptions.RequestException as e:
             last = e
         time.sleep(2 * attempt)
-    _log_fail(f"contentId={content_id} 사진 조회", last)
+    print(f"  [실패] contentId={content_id} 사진 조회 오류: {last}")
     return None
 
 
@@ -149,13 +135,8 @@ def main():
             and not (from_id and str(p.get("contentid", "")) < from_id)]
     print(f"사진 목록 조회 대상 {len(todo)}곳 (전체 {len(places)}곳)")
 
-    streak = 0
-    aborted = False
     try:
         for n, p in enumerate(todo, 1):
-            if streak >= FAIL_STREAK_MAX:
-                aborted = True
-                break
             title, addr = p["title"], p.get("addr", "")
             tour_id = str(p.get("tourId") or "").strip()
             if not tour_id:
@@ -164,9 +145,7 @@ def main():
                 time.sleep(0.3)
                 if items is None:
                     stat["fail"] += 1          # 검색 자체가 실패 → 표시하지 않고 다음 실행 때 다시 시도
-                    streak += 1
                     continue
-                streak = 0
                 best = pick_best_match(items, addr, title) if items else None
                 if not best:
                     p["tourChecked"] = date.today().isoformat()    # 검색은 정상인데 맞는 장소가 없음 → 표시해 두고 60일 동안 다시 찾지 않는다
@@ -187,9 +166,7 @@ def main():
             time.sleep(0.3)
             if items is None:
                 stat["fail"] += 1
-                streak += 1
                 continue
-            streak = 0
 
             urls = []
             for it in items:
@@ -223,9 +200,6 @@ def main():
         pass
 
     save(data_path, places)
-    if aborted:
-        print(f"\n[중단] 검색·사진 조회가 {FAIL_STREAK_MAX}번 연달아 실패해서 남은 장소는 건너뛰고 끝냅니다(이미 받은 결과는 저장했어요).")
-        print("       위의 [실패] 이유를 확인하세요. 'LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR' 이면 TourAPI 하루 호출 한도를 넘은 것이라 내일 다시 실행하면 됩니다.")
     print(f"\n완료: 처리 {stat['done']}곳 · 새로 담은 사진 {stat['photos']}장 · 사진 없음 {stat['no_photo']}곳 · 대표 사진 채움 {stat['hero_filled']}곳")
     print(f"      건너뜀: 이름·지역 불일치 {stat['mismatch']}곳, 검색 결과 없음 {stat['no_match']}곳(60일 동안 다시 찾지 않음), 조회 실패 {stat['fail']}곳, 이용조건(공공누리) 제외 사진 {stat['skipped_type']}장")
 
