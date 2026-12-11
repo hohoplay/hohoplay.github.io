@@ -2039,6 +2039,193 @@ ${info.usage}`;
             if (!d.value) d.value = t.getDate();
         }
 
+        // ═══════════════════════════════════════════════════════════
+        //  [ADD] 2026-12-11 오늘의 운세 웹툰형 결과 화면
+        //  "한눈에 보기"(히어로·총운·6개 운 점수) + "오늘의 이야기"(고양이 상담사 8컷)
+        //  점수·문장 계산(rawScoresLocal, sections)은 기존 로직 그대로 쓰고 화면만 바꿈.
+        //  이미지: /data/fortune-webtoon/ (배경 webp 8장, 캐릭터 png 6장)
+        // ═══════════════════════════════════════════════════════════
+        const WT_DIR = '/data/fortune-webtoon/';
+        const WT_PATHS = {
+            heart:'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+            wallet:'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+            work:'M16 20V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v15M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z',
+            book:'M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+            pulse:'M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2',
+            users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+            star:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'
+        };
+        function _wtIcon(name, size, color){
+            return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+WT_PATHS[name]+'"/></svg>';
+        }
+        // 운 6가지 + 컷 설정 (카드 색·아이콘·배경·캐릭터 포즈는 시안 그대로)
+        const WT_KINDS = [
+            {key:'love',     label:'애정운',      icon:'heart',  fg:'#B4235A', bg:'#FDE7EF', img:'bg-love.webp',     cat:'cat_card',    me:'me_stand'},
+            {key:'money',    label:'금전운',      icon:'wallet', fg:'#8A5A00', bg:'#FFF1CC', img:'bg-money.webp',    cat:'cat_explain', me:'me_think'},
+            {key:'work',     label:'직장운',      icon:'work',   fg:'#1F4FBF', bg:'#E1ECFF', img:'bg-work.webp',     cat:'cat_card',    me:'me_cheer'},
+            {key:'study',    label:'학업·성적운', icon:'book',   fg:'#17703F', bg:'#DFF4E8', img:'bg-study.webp',    cat:'cat_explain', me:'me_stand'},
+            {key:'health',   label:'건강운',      icon:'pulse',  fg:'#0B6B63', bg:'#D9F3F0', img:'bg-health.webp',   cat:'cat_explain', me:'me_think'},
+            {key:'relation', label:'인간관계운',  icon:'users',  fg:'#5A33D6', bg:'#EDE5FF', img:'bg-relation.webp', cat:'cat_cheer',   me:'me_cheer'}
+        ];
+        // 대사(해요체). 점수 3구간(hi 4~5점 / mid 3점 / lo 1~2점)별로 상담사 2가지·본인 2가지 중 시드로 하나씩 뽑는다.
+        const WT_LINES = {
+            intro: {
+                hi:  ['어서 와요! 오늘 운세를 같이 볼까요? 오늘은 전반적으로 긍정적인 기운이 감돌아요.'],
+                mid: ['어서 와요! 오늘 운세를 같이 볼까요? 오늘은 차분하게 흘러가는 기운이에요.'],
+                lo:  ['어서 와요! 오늘 운세를 같이 볼까요? 오늘은 천천히 쉬어 가면 좋은 기운이에요.'],
+                me:  ['잘 부탁해요!', '기대돼요!']
+            },
+            love: {
+                hi:  ['오늘은 마음을 솔직하게 표현하면 좋은 반응이 돌아와요. 먼저 다정한 말 한마디를 건네 보세요.', '따뜻한 인연의 기운이 흐르는 날이에요. 소중한 사람에게 마음을 전해 보세요.'],
+                mid: ['서두르지 않는 마음이 오늘은 더 잘 통해요. 자연스러운 대화 속에서 가까워질 수 있어요.', '큰 변화는 없지만 편안한 흐름이에요. 평소처럼 다정하게 지내면 충분해요.'],
+                lo:  ['오늘은 오해가 생기기 쉬운 날이에요. 말을 한 번 더 고르고 전하면 좋아요.', '마음이 앞서기보다 한 걸음 쉬어 가는 날이에요. 조급해하지 않아도 괜찮아요.'],
+                meHi: ['두근두근…', '설레는데요!'], meMid: ['천천히 가 볼게요', '편하게 지내야겠어요'], meLo: ['말조심해야겠어요', '여유를 가져 볼게요']
+            },
+            money: {
+                hi:  ['재물 흐름이 가벼운 날이에요. 계획해 둔 지출이나 저축을 정리하기 좋아요.', '작은 이득이 생길 수 있는 날이에요. 들어오는 것과 나가는 것을 함께 살펴보세요.'],
+                mid: ['작은 절약이 큰 차이를 만들 수 있어요. 무심코 나가는 지출을 한 번 점검해 보세요.', '큰 변화는 없는 날이에요. 이미 정한 계획대로 차근차근 가면 돼요.'],
+                lo:  ['충동적인 소비는 잠시 미뤄 두세요. 사기 전에 하루만 더 생각하면 마음이 편해져요.', '오늘은 지갑을 단단히 챙기는 날이에요. 꼭 필요한 곳에만 쓰면 충분해요.'],
+                meHi: ['기분 좋은데요!', '좋아요, 정리해 볼게요'], meMid: ['음… 점검해 볼게요', '계획대로 가 볼게요'], meLo: ['한 번 더 생각해야겠어요', '아껴 볼게요']
+            },
+            work: {
+                hi:  ['업무 흐름이 원활해요. 막혀 있던 일도 자연스럽게 풀려요. 계획한 일들을 차근차근 진행해 보세요.', '제안이나 의견을 내기 좋은 날이에요. 준비해 둔 것을 자신 있게 보여 주세요.'],
+                mid: ['무난하게 흘러가는 하루예요. 급한 일부터 하나씩 끝내 보세요.', '꾸준함이 힘이 되는 날이에요. 맡은 일을 차분히 마무리해 보세요.'],
+                lo:  ['서두르면 실수가 나기 쉬워요. 중요한 일은 한 번 더 확인하고 넘어가요.', '오늘은 새로운 일을 벌이기보다 정리하는 날이에요. 미뤄 둔 일을 차근차근 챙겨 보세요.'],
+                meHi: ['좋아요, 해볼게요!', '자신 있게 해볼게요!'], meMid: ['하나씩 해볼게요', '차분히 해야겠어요'], meLo: ['꼼꼼히 확인할게요', '정리부터 해볼게요']
+            },
+            study: {
+                hi:  ['집중력이 높아지는 날이에요. 어렵던 내용도 오늘은 잘 이해될 거예요. 꾸준한 노력이 좋은 결과로 돌아와요.', '새로운 것을 배우기 좋은 날이에요. 궁금했던 주제를 하나 골라 보세요.'],
+                mid: ['평소 페이스를 지키면 충분한 날이에요. 짧게 나눠서 공부하면 더 잘 남아요.', '조금씩 쌓이는 날이에요. 어제 배운 내용을 복습해 보면 도움이 돼요.'],
+                lo:  ['집중이 흩어지기 쉬운 날이에요. 짧게 쉬면서 해도 괜찮아요.', '욕심내지 말고 쉬운 것부터 시작해요. 시작이 가장 큰 힘이에요.'],
+                meHi: ['오늘은 공부가 잘되겠어요!', '재밌겠는데요!'], meMid: ['복습부터 해볼게요', '조금씩 해볼게요'], meLo: ['쉬엄쉬엄 해볼게요', '쉬운 것부터 해볼게요']
+            },
+            health: {
+                hi:  ['몸이 가벼운 날이에요. 가볍게 걷거나 스트레칭을 해 보면 기분이 더 좋아져요.', '컨디션이 좋은 날이에요. 그래도 물은 틈틈이 챙겨 드세요.'],
+                mid: ['오늘은 몸의 신호에 귀를 기울이는 날이에요. 작은 불편함도 무시하지 말고 살펴보세요.', '무난한 컨디션이에요. 규칙적인 식사와 충분한 휴식을 챙겨 보세요.'],
+                lo:  ['조금 피곤할 수 있는 날이에요. 일찍 쉬고 따뜻한 물을 챙겨 보세요.', '무리한 일정은 줄이는 게 좋아요. 몸이 보내는 신호를 먼저 들어 보세요.'],
+                meHi: ['가볍게 걸어 볼까요?', '컨디션 좋아요!'], meMid: ['무리하지 말아야겠어요', '잘 챙겨 먹어야겠어요'], meLo: ['오늘은 푹 쉴게요', '일찍 자야겠어요']
+            },
+            relation: {
+                hi:  ['주변 사람들과 좋은 흐름이 이어져요. 오랫동안 소원했던 사람과도 가까워질 수 있어요. 먼저 안부를 전하는 작은 용기가 좋은 인연이 돼요.', '대화가 잘 통하는 날이에요. 고마운 사람에게 인사를 전해 보세요.'],
+                mid: ['평범하지만 편안한 관계의 날이에요. 안부 한 줄이면 충분해요.', '무리해서 맞추기보다 있는 그대로가 편한 날이에요.'],
+                lo:  ['말 한마디가 다르게 들릴 수 있는 날이에요. 천천히 말하고 잘 들어 주세요.', '혼자만의 시간이 도움이 되는 날이에요. 약속은 가볍게 잡아도 괜찮아요.'],
+                meHi: ['먼저 연락해 볼까요?', '고마운 사람이 떠올라요'], meMid: ['안부 보내 볼게요', '편하게 지낼게요'], meLo: ['조심해서 말해야겠어요', '혼자 쉬어도 좋겠어요']
+            },
+            closing: { cat: ['오늘 운세는 여기까지예요. 좋은 하루 보내요!'], me: ['고마워요!'] }
+        };
+        // 점수(55~94) → 2.0~5.0 (소수 첫째 자리). 기존 점수 구간(55 이상 '보통')에 맞춰 최저를 2점으로 둠
+        function _wtScore(pct){
+            const v = 2 + (Math.min(94, Math.max(55, pct)) - 55) / 39 * 3;
+            return Math.round(v * 10) / 10;
+        }
+        function _wtStarSvg(filled){
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="'+(filled?'#FFD66B':'none')+'" stroke="#FFD66B" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="'+WT_PATHS.star+'"/></svg>';
+        }
+        function _wtSparkle(x, y, size){
+            return '<svg viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'px;height:'+size+'px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+        }
+        function _wtHeart(x, y, size){
+            return '<svg viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'px;height:'+size+'px"><path d="'+WT_PATHS.heart+'" fill="#FF5C8A" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+        }
+        function _wtSweat(x, y, size){
+            return '<svg viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:'+x+'%;top:'+y+'%;width:'+size+'px;height:'+size+'px"><path d="M12 2c3.5 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.4 6-11z" fill="#7CC8F5" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+        }
+        // 감정 효과: 5점 하트+반짝이, 4점 반짝이, 3점 이하 땀방울
+        function _wtFx(score){
+            if(score >= 4.5) return _wtHeart(78, 51.7, 26) + _wtSparkle(51, 54, 20);
+            if(score >= 3.5) return _wtSparkle(78, 51.7, 24);
+            return _wtSweat(78, 52, 22);
+        }
+        function _wtBubble(text, mine){
+            if(mine){
+                return '<div style="position:relative;align-self:flex-end;margin-right:8%;max-width:70%;padding:7px 12px;border-radius:14px;background:#E7E7EC;box-shadow:0 2px 6px rgba(30,27,58,.2);font-size:12.5px;line-height:1.5;font-weight:500;color:#2E2A4D">'+text+'<span style="position:absolute;left:36px;bottom:-5px;width:11px;height:11px;background:#E7E7EC;transform:rotate(45deg);border-radius:0 0 3px 0"></span></div>';
+            }
+            return '<div style="position:relative;align-self:flex-start;max-width:84%;padding:12px 14px;border-radius:16px;background:#FFFFFF;box-shadow:0 2px 6px rgba(30,27,58,.2);font-size:14px;line-height:1.6;font-weight:500;color:#1E1B3A">'+text+'<span style="position:absolute;left:44px;bottom:-6px;width:14px;height:14px;background:#FFFFFF;transform:rotate(45deg);border-radius:0 0 4px 0"></span></div>';
+        }
+        // 컷 1장. head: 위쪽 알약 {icon,fg,bg,label,score}, fx: 효과 SVG 문자열
+        function _wtCut(img, head, catLine, meLine, catPose, mePose, fx){
+            const meCheer = mePose === 'me_cheer';
+            const pill = '<div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 4px rgba(30,27,58,.18)">'
+                + '<span style="width:26px;height:26px;border-radius:50%;background:'+head.bg+';display:flex;align-items:center;justify-content:center">'+_wtIcon(head.icon,15,head.fg)+'</span>'
+                + '<span style="font-size:13px;font-weight:700;color:#1E1B3A">'+head.label+'</span>'
+                + (head.score ? '<span style="font-size:13px;font-weight:900;color:'+head.fg+'">'+head.score+'</span>' : '')
+                + '</div>';
+            return '<div style="position:relative;width:100%;max-width:400px;margin:0 auto;aspect-ratio:358/540;border-radius:16px;overflow:hidden;background:#DDD8F0 url('+WT_DIR+img+') center/cover no-repeat">'
+                + pill
+                + '<div style="position:absolute;left:12px;right:12px;top:56px;display:flex;flex-direction:column;gap:14px">'+_wtBubble(catLine,false)+_wtBubble(meLine,true)+'</div>'
+                + '<img src="'+WT_DIR+catPose+'.png" alt="상담사 고양이" loading="lazy" decoding="async" style="position:absolute;left:1.7%;bottom:13%;height:31.9%;width:auto">'
+                + '<img src="'+WT_DIR+mePose+'.png" alt="나" loading="lazy" decoding="async" style="position:absolute;left:'+(meCheer?52:54.2)+'%;bottom:13%;height:'+(meCheer?29.6:34.3)+'%;width:auto">'
+                + (fx||'')
+                + '</div>';
+        }
+        // 오늘 탭 결과 전체. v: {year,month,day,age,gender,calType,lunarNote,userName,chinese,zodiac,time,timeMsg,scores,totalText,sections,S,withStory}
+        function buildTodayWebtoon(v){
+            const sc = v.scores; // {total,love,money,work,study,health,relation} (55~94)
+            const star = {}; Object.keys(sc).forEach(function(k){ star[k] = _wtScore(sc[k]); });
+            // 히어로 점수: 위쪽 탭 배지(오늘 N점)와 같은 기준 = 총운·애정·금전·직장·학업·건강 6개의 평균
+            star.avg = _wtScore(Math.round((sc.total + sc.love + sc.money + sc.work + sc.study + sc.health) / 6));
+            const tier = function(s){ return s >= 3.5 ? 'hi' : (s >= 2.5 ? 'mid' : 'lo'); };
+            const pickLine = function(arr, key){ return seededRnd(arr, v.S(key)); };
+            // 가장 좋은 운
+            let best = WT_KINDS[0];
+            WT_KINDS.forEach(function(k){ if(sc[k.key] > sc[best.key]) best = k; });
+            // ── 한눈에 보기 (저장 이미지가 되는 카드) ──
+            const stars = [1,2,3,4,5].map(function(i){ return _wtStarSvg(i <= Math.round(star.avg)); }).join('');
+            const tiles = WT_KINDS.map(function(k){
+                const s = Math.round(star[k.key]);
+                return '<div style="background:#FFFFFF;border:1px solid #E6E2F5;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">'
+                    + '<div style="display:flex;align-items:center;justify-content:space-between">'
+                    + '<div style="width:34px;height:34px;border-radius:11px;background:'+k.bg+';display:flex;align-items:center;justify-content:center">'+_wtIcon(k.icon,19,k.fg)+'</div>'
+                    + '<span style="font-size:20px;font-weight:900;color:#1E1B3A">'+s+'<span style="font-size:12px;font-weight:500;color:#5B5878">/5</span></span></div>'
+                    + '<span style="font-size:14px;font-weight:700;color:#1E1B3A">'+k.label+'</span>'
+                    + '<div style="height:7px;border-radius:999px;background:#ECE9F7"><div style="height:7px;border-radius:999px;width:'+(s*20)+'%;background:'+k.fg+'"></div></div></div>';
+            }).join('');
+            const ageLine = v.calType + ' · ' + v.year + '년 ' + v.month + '월 ' + v.day + '일 · 만 ' + v.age + '세 · ' + v.gender + '성';
+            const timeLabel = (v.time && v.time !== '모름') ? (v.time + ' 기운') : '오늘의 기운';
+            const summary = '<div id="'+v.cardId+'" style="background:#F5F3FF;border-radius:20px;padding:16px;color:#1E1B3A;display:flex;flex-direction:column;gap:14px;font-family:inherit">'
+                + '<div style="background:#4B2EDB;border-radius:24px;padding:24px 22px;color:#FFFFFF;display:flex;flex-direction:column;gap:16px">'
+                + (v.userName ? '<div style="font-size:15px;font-weight:900">'+v.userName+'</div>' : '')
+                + '<div style="font-size:13px;color:#E2DCFF">'+ageLine+(v.lunarNote ? '<br><span style="font-size:11px;opacity:.8">'+v.lunarNote+'</span>' : '')+'</div>'
+                + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+                + '<span style="padding:6px 14px;border-radius:999px;background:#FFFFFF;color:#3B22B8;font-weight:700;font-size:15px;line-height:1.3">'+v.chinese.name+'</span>'
+                + '<span style="padding:6px 14px;border-radius:999px;background:#FFFFFF;color:#3B22B8;font-weight:700;font-size:15px;line-height:1.3">'+v.zodiac.name+'</span></div>'
+                + '<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px"><div>'
+                + '<div style="margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em">오늘의 운세</div>'
+                + '<div role="img" aria-label="5점 만점에 '+star.avg.toFixed(1)+'점" style="margin-top:10px;display:flex;gap:2px">'+stars+'</div></div>'
+                + '<div style="text-align:right"><div style="font-size:56px;font-weight:900;line-height:1.1">'+star.avg.toFixed(1)+'</div><div style="font-size:13px;color:#E2DCFF;margin-top:8px">5점 만점</div></div></div>'
+                + '<div style="height:1px;background:rgba(255,255,255,.25)"></div>'
+                + '<div><div style="font-size:13px;font-weight:700;color:#FFD66B">'+timeLabel+'</div><p style="margin:6px 0 0;font-size:16px;line-height:1.7">'+v.timeMsg+'</p></div></div>'
+                + '<div style="background:#EAE3FF;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">'
+                + '<div><div style="font-size:13px;font-weight:700;color:#3B22B8">총운</div><p style="margin:6px 0 0;font-size:16px;font-weight:500;line-height:1.7">'+v.totalText+'</p></div>'
+                + '<div style="align-self:flex-start;padding:8px 14px;border-radius:999px;background:#FFFFFF;color:#3B22B8;font-size:13px;font-weight:700;line-height:1.4">오늘 가장 좋은 운 · '+best.label+'</div></div>'
+                + '<div style="font-size:18px;font-weight:700">한눈에 보기</div>'
+                + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+tiles+'</div></div>';
+            const _wrapO = '<div style="max-width:480px;margin:0 auto">', _wrapC = '</div>';
+            if(!v.withStory) return _wrapO + summary + _wrapC;
+            // ── 오늘의 이야기: 8컷 ──
+            const cuts = [];
+            const ti = tier(star.avg);
+            cuts.push(_wtCut('bg-intro.webp', {icon:'star', fg:'#5A33D6', bg:'#EDE5FF', label:'오늘의 이야기', score:star.avg.toFixed(1)},
+                pickLine(WT_LINES.intro[ti],'wt-intro'), pickLine(WT_LINES.intro.me,'wt-intro-me'), 'cat_explain', 'me_stand', ''));
+            WT_KINDS.forEach(function(k){
+                const s = star[k.key], t = tier(s), L = WT_LINES[k.key];
+                const meArr = t === 'hi' ? L.meHi : (t === 'mid' ? L.meMid : L.meLo);
+                cuts.push(_wtCut(k.img, {icon:k.icon, fg:k.fg, bg:k.bg, label:k.label, score:Math.round(s)+'/5'},
+                    pickLine(L[t],'wt-'+k.key), pickLine(meArr,'wt-'+k.key+'-me'), k.cat, k.me, _wtFx(s)));
+            });
+            cuts.push(_wtCut('bg-closing.webp', {icon:'star', fg:'#8A5A00', bg:'#FFF1CC', label:'마무리', score:''},
+                WT_LINES.closing.cat[0], WT_LINES.closing.me[0], 'cat_cheer', 'me_stand', _wtSparkle(78, 51.7, 26)));
+            const story = '<div style="margin-top:18px"><h2 style="margin:0;font-size:18px;font-weight:700;color:#1E1B3A">오늘의 이야기</h2>'
+                + '<p style="margin:6px 0 12px;font-size:13px;line-height:1.6;color:#5B5878">고양이 상담사와 함께 오늘의 운세를 자세히 들어봐요.</p>'
+                + '<div style="display:flex;flex-direction:column;gap:8px">'+cuts.join('')+'</div></div>';
+            // ── 글로 자세히 읽기: 기존 문장을 그대로 접어서 보관 ──
+            const more = v.sections.slice(1).map(function(s){
+                return '<div style="background:#F5F3FF;border-radius:12px;padding:14px;margin-bottom:10px"><div style="font-size:12px;color:#5B5878;margin-bottom:6px;font-weight:700">'+s.icon+' '+s.label+'</div><div style="font-size:14px;line-height:1.85;color:#1E1B3A">'+s.text+'</div></div>';
+            }).join('');
+            const details = '<details style="margin-top:16px;border:1px solid #E6E2F5;border-radius:16px;padding:14px 16px;background:#FFFFFF"><summary style="cursor:pointer;font-size:14px;font-weight:700;color:#3B22B8">글로 자세히 읽기</summary><div style="margin-top:12px">'+more+'</div></details>';
+            return _wrapO + summary + story + details + _wrapC;
+        }
+
         function showFortuneTab(tab, data, targetId){
             targetId = targetId || 'fortune-tab-content';
             // ── 탭 전환 로딩 ──
@@ -2174,8 +2361,23 @@ ${info.usage}`;
             const _cardId = _isSample ? targetId + '-card' : 'today-card';
             const _genderVal = inp.gender || _gender;
 
+            // [ADD] 2026-12-11 오늘 탭: 웹툰형 결과 화면(실패하면 기존 화면 그대로)
+            let _wtHtml = '';
+            if(tab==='today'){
+                try{
+                    _wtHtml = buildTodayWebtoon({
+                        cardId:_cardId, year:year, month:month, day:day, age:age, gender:_genderVal, calType:_calType,
+                        lunarNote:lunarNote, userName:userName, chinese:chinese, zodiac:zodiac, time:time, timeMsg:timeMsg,
+                        scores:{total:rawScoresLocal.total, love:rawScoresLocal.love, money:rawScoresLocal.money, work:rawScoresLocal.work,
+                                health:rawScoresLocal.health, study:_seededInt(S('학업'),40)+55, relation:_seededInt(S('인간관계'),40)+55},
+                        totalText:sections[0].text, sections:sections, S:S, withStory:!_isSample
+                    });
+                }catch(e){ _wtHtml = ''; }
+            }
+
             document.getElementById(targetId).innerHTML = `
                 <div class="fcard" style="padding:0">
+                    ${_wtHtml ? _wtHtml : `
                     <div id="${_cardId}" style="background:#fff;border-radius:20px;padding:24px;color:#1f2937;border:1px solid #e0e7ff">
                         <div style="text-align:center;margin-bottom:16px">
                             ${userName ? `<div style="font-size:18px;font-weight:900;margin-bottom:4px">${userName}</div>` : ''}
@@ -2189,6 +2391,7 @@ ${info.usage}`;
                         ${sectionHtml}
 
                     </div>
+                    `}
                     ${_isSample ? '' : `
                     <div style="display:flex;gap:10px;margin-top:12px;justify-content:center;flex-wrap:wrap">
                         <button onclick="saveCard('today-card','운세_${year}${month}${day}_${tab}')"
