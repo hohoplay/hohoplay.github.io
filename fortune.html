@@ -6286,6 +6286,7 @@ ${info.usage}`;
         ];
 
         var cardReadings = [];
+        var _wtCardsM = [];
         var cardsHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">';
         cards.forEach(function(item, i) {
             var c = item.card;
@@ -6305,6 +6306,7 @@ ${info.usage}`;
                 '아직 완전히 열리지 않은 가능성이에요. 서두르지 않아도 때가 되면 자연스럽게 펼쳐질 거예요.'
             ][i] : '';
 
+            _wtCardsM.push({ card_name_ko: nameKo, card_name: nameEn, emoji: emoji, isReversed: isRev });
             cardReadings.push({ nameKo: nameKo, card_name: nameEn, isRev: isRev, keyword: getCardKeyword(c, isRev), reading: baseReading, upright_meaning: c.upright_meaning || '', reversed_meaning: c.reversed_meaning || '' });
 
             cardsHtml += '<div>'
@@ -6576,6 +6578,20 @@ ${info.usage}`;
             + (affinity ? '<p style="font-size:11px;color:#9b8fb0;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)">🃏 ' + mbti + '와 친화력 높은 카드: ' + affinity + '</p>' : '')
             + '</div>';
 
+        // [ADD] 2026-12-11 MBTI+타로 웹툰형 화면 (실패하면 기존 화면 그대로)
+        var _wtMbtiHtml = '';
+        try{
+            var _wtIntros = cardReadings.map(function(cr){
+                var rd = String(cr.reading || '').replace(/<[^>]*>/g, '').replace(/\s*(정방향|역방향)\s*[—–-]+\s*/, ', ').replace(/\s+/g, ' ').trim();
+                var first = rd ? (rd.split(/(?<=[요죠])[.!?]?\s+/)[0] || rd) : '';
+                if(first.length > 5) return /나요$/.test(first) ? first + '?' : first;
+                return T_CARD_INTRO[cr.nameKo] || (cr.nameKo + '의 에너지가 이 자리에서 ' + (cr.isRev ? '내면을 향해 조용히 흐르고 있어요.' : '선명하게 드러나고 있어요.'));
+            });
+            _wtMbtiHtml = buildTarotWebtoon(_wtIntros, {cards:_wtCardsM, mbti:mbti, coreTrait:coreTrait, question:q});
+        }catch(e){ _wtMbtiHtml = ''; }
+        var _wtDetOpen = _wtMbtiHtml ? '<details style="margin-top:16px;border:1px solid rgba(201,168,76,.35);border-radius:14px;padding:12px 16px;background:rgba(255,255,255,.04)"><summary style="cursor:pointer;font-size:14px;font-weight:700;color:#e8c96a">글로 자세히 읽기</summary><div style="margin-top:10px">' : '';
+        var _wtDetClose = _wtMbtiHtml ? '</div></details>' : '';
+
         var mbtiGuideBlock = '<div class="tarot-guide-box" style="margin-top:1rem">'
             + '<div class="tarot-guide-title">∴ 타로 리딩 안내 ∴</div>'
             + '<ul class="tarot-guide-list">'
@@ -6591,9 +6607,11 @@ ${info.usage}`;
             + '<div style="font-size:13px;font-weight:700;color:#c9a84c;margin-bottom:12px">STEP 3 — 카드가 공개됩니다</div>'
             + cardsHtml
             + '<div id="mbti-tarot-synth-area" style="display:none">'
+            + _wtMbtiHtml + _wtDetOpen
             + mbtiCardDetailBlock
             + '<div style="font-size:12px;color:#c9a84c;font-weight:700;margin:14px 0 10px;letter-spacing:.05em">✦ MBTI × 타로 종합</div>'
             + synthBlock
+            + _wtDetClose
             + mbtiGuideBlock
             + '<button onclick="mbtiTarotReset()" '
             + 'style="width:100%;margin-top:10px;padding:10px;background:rgba(255,255,255,.07);color:#9b8fb0;'
@@ -7658,7 +7676,7 @@ ${info.usage}`;
       const isTable = o.bg === 'table';
       const ratio = '832/1708';
       const bgImg = TT_DIR + (isTable ? 'tarot-table.webp' : 'tarot-sky.webp');
-      const cards = tDrawnCards.map(function(c, i){
+      const cards = o.cards.map(function(c, i){
         const st = o.focus < 0 ? '' : (i === o.focus ? 'focus' : 'dim');
         return _ttCard(c, i, o.wPct, st);
       }).join('');
@@ -7671,12 +7689,15 @@ ${info.usage}`;
         + '<img src="'+TT_DIR+o.mePose+'.png" alt="나" loading="lazy" decoding="async" style="position:absolute;left:68%;bottom:2%;height:'+meH+'%;width:auto">'
         + '</div>';
     }
-    function buildTarotWebtoon(intros){
-      const q = _ttEsc(_ttShort(tQuestion || '', 22));
-      const seedPick = function(arr, k){ return arr[(tDrawnCards.reduce(function(a, c){ return a + (c.card_name_ko || '').length + (c.isReversed ? 3 : 1); }, k * 7)) % arr.length]; };
+    function buildTarotWebtoon(intros, opt){
+      opt = opt || {};
+      const cardsA = opt.cards || tDrawnCards;
+      const mbtiTag = opt.mbti ? _ttEsc(opt.mbti) : '';
+      const q = _ttEsc(_ttShort(opt.question != null ? opt.question : (tQuestion || ''), 22));
+      const seedPick = function(arr, k){ return arr[(cardsA.reduce(function(a, c){ return a + (c.card_name_ko || '').length + (c.isReversed ? 3 : 1); }, k * 7)) % arr.length]; };
       const meUp  = ['오, 좋은 흐름인데요!', '마음에 와닿아요!', '기대돼요!'];
       const meRev = ['음… 천천히 생각해 볼게요', '조급해하지 않을래요', '숨 고르는 시간이군요'];
-      const meLines = tDrawnCards.map(function(c, i){ return seedPick(c.isReversed ? meRev : meUp, i + 1); });
+      const meLines = cardsA.map(function(c, i){ return seedPick(c.isReversed ? meRev : meUp, i + 1); });
       const getSuit = function(card){
         const n = (card.card_name || '').toLowerCase();
         return n.includes('wand') ? 'wands' : n.includes('cup') ? 'cups' : n.includes('sword') ? 'swords' : n.includes('pentacle') ? 'pentacles' : 'major';
@@ -7691,23 +7712,23 @@ ${info.usage}`;
         cups:'마음이 가는 방향이 가장 정직한 나침반이에요.', swords:'생각을 정리하고 나면 길이 훨씬 선명해질 거예요.',
         pentacles:'지금 쌓아온 것들이 단단한 기반이 되어줄 거예요.'
       };
-      const advice = ACT[getSuit(tDrawnCards[1])] + ' ' + CON[getSuit(tDrawnCards[2])];
-      const revN = tDrawnCards.filter(function(c){ return c.isReversed; }).length;
+      const advice = ACT[getSuit(cardsA[1])] + ' ' + CON[getSuit(cardsA[2])];
+      const revN = cardsA.filter(function(c){ return c.isReversed; }).length;
       const sumLead = revN >= 2 ? '세 장을 이어 보면 에너지가 안으로 모이는 흐름이에요. ' : revN === 1 ? '세 장을 이어 보면 하나의 전환점이 보여요. ' : '세 장을 이어 보면 흐름이 선명하게 열려 있어요. ';
       const names = ['과거', '현재', '미래'];
       const cuts = [];
-      cuts.push(_ttCut({bg:'table', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'카드 펼치기', sub:'',
-        cat: '「'+q+'」에 대한 카드 세 장을 펼쳤어요. 과거에서 미래까지 하나씩 같이 읽어 볼까요?',
+      cuts.push(_ttCut({cards:cardsA, bg:'table', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'카드 펼치기', sub:mbtiTag,
+        cat: (mbtiTag ? mbtiTag+' 성향으로 ' : '') + '「'+q+'」에 대한 카드 세 장을 펼쳤어요. 과거에서 미래까지 하나씩 같이 읽어 볼까요?',
         me: seedPick(['두근두근…', '기대돼요!', '잘 부탁해요!'], 0), catPose:'cat_explain', mePose:'me_stand'}));
-      tDrawnCards.forEach(function(c, i){
-        cuts.push(_ttCut({bg:'table', focus:i, wPct:22, topPct:39, bubTop:62.5, label:names[i], sub:_ttEsc(c.card_name_ko),
+      cardsA.forEach(function(c, i){
+        cuts.push(_ttCut({cards:cardsA, bg:'table', focus:i, wPct:22, topPct:39, bubTop:62.5, label:names[i], sub:_ttEsc(c.card_name_ko),
           cat: _ttEsc(_ttShort(intros[i] || '', 110)) + '', me: meLines[i],
           catPose:'cat_card', mePose: c.isReversed ? 'me_think' : 'me_stand'}));
       });
-      cuts.push(_ttCut({bg:'sky', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'종합', sub:'',
-        cat: _ttEsc(sumLead + advice), me: seedPick(['고마워요! 참고할게요', '오늘 하루 힘이 나요!'], 5), catPose:'cat_cheer', mePose:'me_cheer'}));
+      cuts.push(_ttCut({cards:cardsA, bg:'sky', focus:-1, wPct:22, topPct:39, bubTop:62.5, label:'종합', sub:'',
+        cat: _ttEsc((opt.mbti ? opt.mbti + (opt.coreTrait && opt.coreTrait.length <= 12 ? '(' + opt.coreTrait + ')' : '') + '인 당신, ' : '') + (opt.mbti ? advice : sumLead + advice)), me: seedPick(['고마워요! 참고할게요', '오늘 하루 힘이 나요!'], 5), catPose:'cat_cheer', mePose:'me_cheer'}));
       return '<div style="margin-top:.5rem">'
-        + '<div class="tarot-section-title">🔮 타로 이야기</div>'
+        + '<div class="tarot-section-title">'+(mbtiTag ? '🔮 MBTI 타로 이야기' : '🔮 타로 이야기')+'</div>'
         + '<p style="margin:2px 0 12px;font-size:13px;line-height:1.6;color:#b7a9d6;text-align:center">고양이 상담사가 테이블 위에 펼친 카드 세 장을 하나씩 읽어 드려요.</p>'
         + '<div style="display:flex;flex-direction:column;gap:8px">' + cuts.join('') + '</div></div>';
     }
