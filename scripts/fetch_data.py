@@ -1433,6 +1433,21 @@ def _kids_sitemap_entries():
     vis = [p for p in visible_kids(places) if p.get('contentid') and p.get('hasDetail', True)]
     if len(vis) < 20:
         return None
+    # [ADD] 2026-12-11: 확인 시기(checkedAt)도 없고 가족 체크 글(data/kids_notes.json)도 없는 얇은 페이지는
+    # noindex 로 돌렸으므로(scripts/generate_kids_detail_pages.py) 사이트맵에서도 뺀다.
+    # kids_notes.json 을 못 읽으면 뺄 대상을 알 수 없으니 기존대로 전부 등록한다.
+    notes_ids = None
+    try:
+        with open(os.path.join('data', 'kids_notes.json'), 'r', encoding='utf-8') as f:
+            _n = json.load(f)
+        if isinstance(_n, dict):
+            notes_ids = set(str(k) for k in _n)
+    except (OSError, ValueError):
+        notes_ids = None
+    if notes_ids is not None:
+        vis = [p for p in vis if p.get('checkedAt') or str(p['contentid']) in notes_ids]
+        if len(vis) < 20:
+            return None
     out = []
     for p in sorted(vis, key=lambda x: str(x['contentid'])):
         cid = html.escape(str(p['contentid']))

@@ -1179,7 +1179,11 @@ def main():
 
         # [FIX] 2026-11-26: 지도에서 숨긴 장소(hidden)의 상세 페이지는 색인되지 않게 noindex 를 넣는다.
         #   (페이지를 다시 만들 때마다 noindex 가 사라지지 않도록 생성기에서 직접 넣음)
-        if p.get("hidden"):
+        # [ADD] 2026-12-11: 확인 시기(checkedAt)도 없고 "우리 가족 체크"(kids_notes.json) 글도 없는 장소는
+        #   공공데이터를 옮긴 얇은 페이지라 색인 대상에서 뺀다. 확인 시기나 가족 체크 글이 생기면 다음 생성 때 자동으로 풀린다.
+        #   (같은 조건이 scripts/fetch_data.py 의 사이트맵 등록에도 쓰인다)
+        _thin = (not p.get("checkedAt")) and (str(p.get("contentid")) not in notes)
+        if p.get("hidden") or _thin:
             canon_tag = f'<link rel="canonical" href="{canonical_url}">'
             if canon_tag in html_out and 'name="robots"' not in html_out:
                 html_out = html_out.replace(canon_tag, canon_tag + '\n<meta name="robots" content="noindex,follow">', 1)
