@@ -10,7 +10,7 @@
   ② Tailwind 메뉴(id="mobile-menu") — about·blog·magazine·약관류 등 (현재 보고 있는 페이지의 강조 표시는 그대로 유지)
   ③ fortune-adventure.html (fa- 메뉴)
   ④ 단독 페이지 메뉴 블록(HN_NAV_START~END) — contact/index.html, festival/list.html
-  ⑤ footer.html 의 아이랑 / 플레이하기 / 소통·정보 목록(PC 3칸 + 모바일 접이식 3개)
+  ⑤ footer.html 의 아이랑 / 플레이하기 / 읽을거리(구 소통·정보) 목록(PC 3칸 + 모바일 접이식 3개)
 
 건드리지 않는 곳: index.html(기준), festival/ 도구 5페이지(sync_festival_nav.py 가 따로 맞춤), festival/detail/, 메뉴가 없는 페이지.
 이미 같으면 아무것도 바꾸지 않고(커밋 없음), 여러 번 실행해도 결과는 같습니다.
@@ -242,7 +242,8 @@ def main():
         path = os.path.join(ROOT, rel)
         with open(path, encoding='utf-8', newline='') as fp:
             t = fp.read()
-        if '소통·정보' not in t and 'HN_NAV_START' not in t:
+        # [FIX] 2026-12-12: 그룹 이름이 '소통·정보' → '읽을거리' 로 바뀌어도 페이지를 계속 인식하도록 (옛/새 이름 모두 허용)
+        if not any(k in t for k in ('소통·정보', '📰 읽을거리', 'hpf-h">읽을거리', '<summary>읽을거리', 'HN_NAV_START')):
             n_none += 1
             continue
         new, st = process(rel, t, groups, idx_html)
