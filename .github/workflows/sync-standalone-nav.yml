@@ -46,17 +46,26 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
-          else
+          # [FIX] 2026-12-12: "Sync Site Nav" 와 "Sync Festival Nav" 가 동시에 돌면서 둘 다 festival/map.html 을 고쳐
+          #   push 가 거절되고, 이어진 pull --rebase 도 같은 파일 충돌로 실패했다(재시도도 소용없었다).
+          #   그래서 거절되면 충돌을 풀려고 하지 않고, 최신 main 으로 되돌린 뒤 메뉴 동기화를 처음부터 다시 계산해서
+          #   다시 올린다. 동기화는 여러 번 돌려도 결과가 같게 만들어져 있어 이 방식이 가장 안전하다(최대 4번).
+          for i in 1 2 3 4; do
+            git add -A
+            if git diff --cached --quiet; then
+              echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+              exit 0
+            fi
             git commit -m "chore: 전체 페이지 상단 메뉴·푸터 동기화(메인 메뉴 기준)"
-            # [FIX] 2026-12-11: 다른 자동 작업이 같은 시각에 main 에 먼저 올리면 push 가 거절돼 작업 전체가 실패했다.
-            #   거절되면 최신 상태를 받아 다시 올리는 것을 최대 3번 반복한다.
-            ok=0
-            for i in 1 2 3; do
-              if git pull --rebase origin main && git push origin HEAD:main; then ok=1; break; fi
-              echo "push 재시도 $i/3"; sleep $((i * 5))
-            done
-            if [ "$ok" != "1" ]; then echo "push 3번 모두 실패"; exit 1; fi
-          fi
+            if git push origin HEAD:main; then
+              echo "push 성공"
+              exit 0
+            fi
+            echo "push 거절 — 최신 main 으로 맞춘 뒤 메뉴 동기화를 다시 계산합니다 ($i/4)"
+            git fetch origin main
+            git reset --hard origin/main
+            python3 scripts/sync_site_nav.py
+            sleep $((i * 5))
+          done
+          echo "push 4번 모두 실패"
+          exit 1
