@@ -193,7 +193,7 @@ def sync_footer(t, groups):
                          (r'(<summary>%s</summary>\s*<ul>\n)(.*?)(\s*</ul>)', ' ' * 20)):
             m = re.search(pat % re.escape(bare), t, re.S)
             if not m:
-                return t, 'fail:푸터에서 "%s" 목록을 못 찾음' % bare
+                continue          # 2026-12-12: 푸터에서 아이랑·플레이하기 칸을 뺐다 — 푸터에 없는 그룹은 건너뛴다(약관·정책 칸만 맞춤)
             new = lis(items, ind).rstrip('\n')
             if norm(m.group(2)) != norm(new):
                 t = t[:m.start(2)] + new + t[m.end(2):]
