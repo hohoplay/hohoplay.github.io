@@ -27,7 +27,9 @@ for f in sorted(glob.glob('blog/kids-course/*.html')):
 # [ADD] 코스 글에 담기지 않은 장소를 같은 시·군의 가까운 곳끼리 묶어 자동 코스로 채운다(모든 지역에 코스가 나오도록).
 _RKS=[('seoul',('서울',)),('daejeon',('대전',)),('daegu',('대구',)),('busan',('부산',)),('incheon',('인천',)),('gyeonggi',('경기',)),('sejong',('세종',)),('gangwon',('강원',)),('chungbuk',('충청북도','충북')),('gyeongbuk',('경상북도','경북')),('gyeongnam',('경상남도','경남')),('chungnam',('충청남도','충남')),('jeonbuk',('전북','전라북도')),('jeonnam',('전라남도','전남')),('gwangju',('광주','전남광주')),('ulsan',('울산',)),('jeju',('제주',))]
 def _rk0(a):
-    t=(a or ' ').split()[0]
+    _w=(a or ' ').split()
+    t=_w[0]
+    if t.startswith('전남광주') and len(_w)>1 and _w[1].endswith('구'): return 'gwangju'   # [FIX] 2026-12-12 광주 구는 광주로
     for k,ps in _RKS:
         if any(t.startswith(x) for x in ps): return k
     return ''
@@ -39,13 +41,17 @@ for _p in P:
     if _k: _unc.setdefault(_k,[]).append(_p)
 def _sgg(p):
     t=p['addr'].split()
+    if t and t[0].startswith('세종'): return '세종시'   # [FIX] 세종은 도로명(다솜3로 등)이 구 자리에 와서 '세종시' 하나로 묶는다
     return t[1] if len(t)>1 else t[0]
 for _k,_ps in _unc.items():
     _rem=sorted(_ps,key=lambda p:(_sgg(p),p['title']));_n=0
     while _rem:
         _seed=_rem.pop(0);_grp=[_seed]
-        for _lim in (6,12,25):
-            _cand=sorted([q for q in _rem if d(_seed,q)<=_lim],key=lambda q:d(_seed,q))
+        # [FIX] 2026-12-12: 자동 코스는 같은 시·군·구 안의 장소끼리만 묶는다(예전엔 25km 안이면 다른 구·군 장소도 섞여
+        #       "노원구 코스에 성동구 장소", "경남 고성군 코스에 남해 장소"처럼 라벨과 실제 장소가 어긋났다). 같은 구·군에서
+        #       짝을 못 찾은 1곳은 코스를 만들지 않는다(전체 목록에는 그대로 보인다).
+        for _lim in (6,12,25,50):
+            _cand=sorted([q for q in _rem if _sgg(q)==_sgg(_seed) and d(_seed,q)<=_lim],key=lambda q:d(_seed,q))
             for q in _cand:
                 if len(_grp)>=4: break
                 if q not in _grp: _grp.append(q)
