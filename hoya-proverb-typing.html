@@ -96,15 +96,14 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
-    <nav class="bg-white/90 backdrop-blur-md border-b sticky top-0 z-50 shadow-sm">
+    <nav class="bg-white/80 backdrop-blur-md border-b sticky top-0 z-50 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-14 items-center">
-                <a href="/" onclick="stopAllGameAudio();return true;" class="flex items-center gap-2 cursor-pointer">
-                    <div class="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black shadow-indigo-200 shadow-md" style="font-size:9px;letter-spacing:-0.5px;line-height:1.1">HOHO<br>PLAY</div>
-                    <span class="text-lg font-black tracking-tighter uppercase"><span class="text-indigo-600">HOHO</span><span class="text-violet-500"> PLAY</span></span>
-                    <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-600 ml-1">호호속담</span>
+            <div class="flex justify-between h-20 items-center" style="height:80px">
+                <a href="/" onclick="stopAllGameAudio();return true;" class="flex items-center gap-3 cursor-pointer">
+                    <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black shadow-indigo-200 shadow-xl" style="font-size:13px;letter-spacing:-0.5px;line-height:1;width:48px;height:48px">HOHO<br>PLAY</div>
+                    <span class="text-2xl font-black tracking-tighter uppercase"><span class="text-indigo-600">HOHO</span><span class="text-violet-500"> PLAY</span></span>
                 </a>
-                <div id="g-nav-desktop" style="display:none;align-items:center;gap:2px">
+                <div id="g-nav-desktop" style="display:none;align-items:center;gap:8px">
                     <div style="position:relative" onmouseenter="this.querySelector('.g-dd-menu').style.opacity='1';this.querySelector('.g-dd-menu').style.visibility='visible'" onmouseleave="this.querySelector('.g-dd-menu').style.opacity='0';this.querySelector('.g-dd-menu').style.visibility='hidden'">
                         <button style="color:#64748b;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:none;border:none;cursor:pointer">🗺️ 아이랑 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
                         <div class="g-dd-menu" style="position:absolute;left:0;top:100%;margin-top:8px;width:176px;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">
@@ -246,7 +245,7 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="bg-indigo-600 text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg shadow-indigo-100">타이핑</span>
-                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.3</span>
+                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.4</span>
                     <span class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full font-bold text-sm flex items-center gap-1">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span id="view-count-display">-</span>
@@ -268,246 +267,102 @@
             </div>
 
 
-            <!-- 게임 요약 + 팁 (게임 위) -->
-            <div id="game-summary" style="margin-top:1.25rem;background:#eef2ff;border:1px solid #c7d2fe;border-radius:18px;padding:16px 20px">
-                <p style="margin:0 0 10px;color:#1e293b;font-size:15px;line-height:1.7;font-weight:700">화면에 뜨는 한국 속담을 제한 시간 안에 그대로 타이핑하는 무료 속담 타자 게임입니다. 200개의 속담 중 무작위 10문제가 나오고, 뒤로 갈수록 속담이 길어져요.</p>
-                <ul style="margin:0;padding:0;list-style:none;color:#4338ca;font-size:14px;line-height:1.7;font-weight:700">
-<li>💡 띄어쓰기까지 똑같이 입력하고 반드시 Enter를 눌러야 제출됩니다.</li>
-<li>💡 입력하는 동안 맞은 글자와 틀린 글자가 바로 색으로 표시돼요. 틀린 글자가 보이면 바로 고치세요.</li>
-<li>💡 정답은 빠를수록 보너스 점수를 받고, 연속으로 맞히면 콤보 점수가 더해집니다.</li>
-                </ul>
-            <div id="game-skip" style="margin-top:12px"><button type="button" onclick="return gameNavScroll('play-game')" style="display:inline-flex;align-items:center;gap:6px;background:#4f46e5;color:#fff;font-weight:900;font-size:14px;padding:10px 18px;border:0;border-radius:999px;cursor:pointer">▶ 설명 건너뛰고 바로 게임하기</button></div>
-            </div>
-
-            <!-- 탭 구조 -->
-            <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100" id="game-text" style="margin:1.5rem 0 3rem">
-                <!-- 탭 버튼 -->
-                <div class="flex border-b border-slate-100" style="position:sticky;top:56px;background:#fff;z-index:10"><a href="#desc" onclick="return gameNavScroll('desc')" class="flex-1 py-4 text-center font-black text-sm text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition" style="text-decoration:none">📖 게임 설명</a><a href="#guide" onclick="return gameNavScroll('guide')" class="flex-1 py-4 text-center font-black text-sm text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition" style="text-decoration:none">🎮 조작 가이드</a><a href="#tips" onclick="return gameNavScroll('tips')" class="flex-1 py-4 text-center font-black text-sm text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition" style="text-decoration:none">💡 공략 & FAQ</a><a href="#info" onclick="return gameNavScroll('info')" class="flex-1 py-4 text-center font-black text-sm text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition" style="text-decoration:none">ℹ️ 시스템 정보</a></div>
-            <!-- HPTOC_START --><div id="hp-toc"><p class="t">📌 이 페이지 바로가기</p><div class="r"><span class="g">📖 설명</span><div class="c"><a href="#hp-s1" onclick="return gameNavScroll('hp-s1')">📝 에디터 노트 – 만든 이유</a><a href="#hp-s2" onclick="return gameNavScroll('hp-s2')">🎮 어떤 게임인가</a><a href="#hp-s3" onclick="return gameNavScroll('hp-s3')">📈 라운드 구성</a><a href="#hp-s4" onclick="return gameNavScroll('hp-s4')">⏱️ 제한 시간과 점수</a><a href="#hp-s5" onclick="return gameNavScroll('hp-s5')">🏅 결과 화면</a><a href="#hp-s6" onclick="return gameNavScroll('hp-s6')">📊 호호속담 한눈에 보기</a><a href="#hp-s7" onclick="return gameNavScroll('hp-s7')">🎯 이런 분에게 추천해요</a></div></div><div class="r"><span class="g">🎮 조작</span><div class="c"><a href="#hp-s8" onclick="return gameNavScroll('hp-s8')">🕹️ 조작법</a><a href="#hp-s9" onclick="return gameNavScroll('hp-s9')">🧭 이렇게 해 보세요</a><a href="#hp-s10" onclick="return gameNavScroll('hp-s10')">👀 화면 보는 법</a></div></div><div class="r"><span class="g">💡 공략·FAQ</span><div class="c"><a href="#hp-s11" onclick="return gameNavScroll('hp-s11')">📸 실제 플레이 화면</a><a href="#hp-s12" onclick="return gameNavScroll('hp-s12')">⚡ 점수를 올리는 요령</a><a href="#hp-s13" onclick="return gameNavScroll('hp-s13')">❓ 자주 묻는 질문</a><a href="#hp-s14" onclick="return gameNavScroll('hp-s14')">📚 더 알아보기</a></div></div></div><!-- HPTOC_END -->
-<div id="desc" class="p-6 md:p-10" style="scroll-margin-top:70px;">
-<div class="space-y-8">
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s1">📝 에디터 노트 – 만든 이유</h2>
-<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:18px 20px">
-<p style="color:#78716c;font-size:15px;line-height:1.85;margin:0 0 12px">타자 연습을 하다 보면 어느 정도 긴 글을 치는 연습도 필요하다고 느꼈어요. 그런데 소설책 같은 글은 무료로 가져다 쓰기가 어려웠습니다.</p>
-<p style="color:#78716c;font-size:15px;line-height:1.85;margin:0 0 12px">그래서 우리나라 속담을 쓰기로 했습니다. 속담은 짧은 것부터 스무 자가 넘는 긴 것까지 길이가 다양해서 연습용 문장으로 쓰기 좋다고 생각했어요.</p>
-<p style="color:#78716c;font-size:15px;line-height:1.85;margin:0 0 0">이렇게 모은 속담은 호호타자RPG의 비석 퀴즈에도 추가했습니다. 호호속담에서는 이동도 스킬도 없이 속담과 타이핑에만 집중하면 됩니다.</p>
-</div>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s2">🎮 어떤 게임인가</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium" style="margin-bottom:.85em">호호속담은 화면에 나타나는 한국 속담을 제한 시간 안에 그대로 입력하는 타자 게임입니다. 한 판은 10라운드이고, 200개의 속담 중에서 무작위로 10개가 나옵니다.</p>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">이동이나 아이템 같은 요소 없이 속담과 타이핑 속도, 정확도만으로 점수가 결정됩니다. 로그인 없이 바로 시작할 수 있고, PC 전용으로 막혀 있지 않아 모바일 브라우저에서도 열 수 있어요.</p>
-</div>
-<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;padding:16px 20px">
-<div style="font-weight:800;color:#4338ca;font-size:14px;margin-bottom:8px">🎯 기본 규칙</div>
-<ul style="color:#475569;font-size:15px;line-height:1.8;list-style:disc;padding-left:1.2em;margin:0">
-<li>속담이 화면에 크게 표시되고, 바로 아래에 속담의 뜻을 짧게 풀어 준 힌트(💡)가 함께 나옵니다. 속담을 몰라도 보고 따라 칠 수 있어요.</li>
-<li>입력창에 속담을 똑같이 입력하고 Enter를 누르면 채점됩니다. 띄어쓰기까지 정확해야 정답이에요.</li>
-<li>입력하는 동안 속담의 각 글자가 맞으면 맞은 색으로, 틀리면 틀린 색으로 바뀝니다. 다만 틀렸다고 바로 실패하지는 않고, Enter를 눌렀을 때 전체가 일치해야 정답입니다.</li>
-<li>오답이거나 시간이 끝나면 그 라운드는 점수 없이 넘어가고 콤보가 0으로 돌아갑니다. 게임이 중간에 끝나지는 않고 10라운드를 모두 진행해요.</li>
-</ul>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s3">📈 라운드 구성</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mb-4">속담은 길이에 따라 세 묶음으로 나누어 나옵니다. 앞쪽 라운드는 짧게 시작하고, 뒤로 갈수록 긴 속담이 나오도록 짜여 있어요.</p>
-<div style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;font-size:14px;line-height:1.6">
-<div style="display:flex;background:#f1f5f9;font-weight:800;color:#334155"><div style="flex:0 0 38%;padding:10px 14px">라운드</div><div style="flex:1;padding:10px 14px">출제되는 속담</div></div>
-<div style="display:flex;border-top:1px solid #e2e8f0;color:#475569"><div style="flex:0 0 38%;padding:10px 14px;font-weight:700">1 ~ 3라운드</div><div style="flex:1;padding:10px 14px">10자 이하의 짧은 속담 (예: 시작이 반이다)</div></div>
-<div style="display:flex;border-top:1px solid #e2e8f0;color:#475569"><div style="flex:0 0 38%;padding:10px 14px;font-weight:700">4 ~ 7라운드</div><div style="flex:1;padding:10px 14px">11~20자의 중간 길이 속담</div></div>
-<div style="display:flex;border-top:1px solid #e2e8f0;color:#475569"><div style="flex:0 0 38%;padding:10px 14px;font-weight:700">8 ~ 10라운드</div><div style="flex:1;padding:10px 14px">21자 이상의 긴 속담 (예: 열 길 물속은 알아도 한 길 사람 속은 모른다)</div></div>
-</div>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">한 판 안에서는 같은 속담이 두 번 나오지 않습니다.</p>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s4">⏱️ 제한 시간과 점수</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mb-4">제한 시간은 속담의 글자 수(공백 포함)에 따라 달라집니다. 기본 5초에 글자당 0.45초가 더해져요. 예를 들어 10자 속담은 9.5초, 20자 속담은 14초입니다. 화면의 시간 막대가 줄어드는 모습으로 남은 시간을 볼 수 있고, 막대는 파랑에서 노랑, 빨강으로 바뀝니다.</p>
-<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:16px 20px">
-<div style="font-weight:800;color:#b45309;font-size:14px;margin-bottom:8px">🧮 정답 점수 계산</div>
-<ul style="color:#475569;font-size:15px;line-height:1.8;list-style:disc;padding-left:1.2em;margin:0">
-<li>기본 100점</li>
-<li>콤보 점수 : 연속 정답 횟수 × 10점 (3연속이면 30점)</li>
-<li>속도 보너스 : 100점에서 걸린 시간(초) × 10점을 뺀 만큼, 0~100점. 10초가 넘으면 0점입니다.</li>
-<li>예) 5초 만에 첫 정답이면 100 + 10 + 50 = 160점</li>
-<li>예) 10문제를 모두 5초씩 걸려 연속으로 맞히면 합계 2,050점</li>
-</ul>
-</div>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s5">🏅 결과 화면</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">10라운드가 끝나면 최종 점수, 정확도, 최대 콤보, 평균 속도(문제당 걸린 시간)가 표시됩니다. 정확도에 따라 아이콘이 달라져요. 90% 이상이면 🏆, 70% 이상이면 🥇, 40% 이상이면 🥈, 그보다 낮으면 🥉입니다. 최고 점수는 지금 쓰는 브라우저에 저장되어 다음 판에서 Best로 보여요.</p>
-</div>
-<!-- GAME_OVERVIEW_START -->
-<div id="overview">
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s6">📊 호호속담 한눈에 보기</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium" style="margin-bottom:.85em">한국콘텐츠진흥원이 2025년 12월 발간한 「2025 게임이용자 실태조사」에서 모바일 게임이 가장 높은 이용률을 보인 것처럼, 틈틈이 짧게 즐기는 게임은 일상에서 큰 비중을 차지하고 있어요.</p>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mb-2">호호속담은 설치나 가입 없이 브라우저에서 바로 시작하는 무료 웹게임이에요. 10라운드로 끝나는 속담 타자 게임의 규칙과 점수 계산을 표로 정리했어요.</p>
-<p style="margin:0 0 6px;font-size:12px;color:#94a3b8">출처: 한국콘텐츠진흥원 「2025 게임이용자 실태조사」(2025.12 발간)</p>
-<div style="font-weight:800;color:#334155;font-size:15px;margin:18px 0 8px">호호속담과 일반적인 타자 연습 비교</div>
-<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;font-size:14px;line-height:1.6"><thead><tr><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">비교 항목</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">일반적인 타자 연습</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">호호속담</th></tr></thead><tbody><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">문장</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">단어나 짧은 글 위주</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">200개 속담 중 무작위 10개 (10자 이하 → 21자 이상으로 길어짐)</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">힌트</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">없는 경우가 많음</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">속담 아래에 뜻풀이 힌트(💡) 표시</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">점수</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">속도 위주</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">기본 100점 + 콤보 점수 + 속도 보너스(최대 100점)</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">실패</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">중간에 끝나는 경우도 있음</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">오답·시간 초과는 그 라운드만 0점, 10라운드는 끝까지 진행</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">플랫폼</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">PC 위주</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">PC 전용이 아니라 모바일 브라우저에서도 열림</td></tr></tbody></table></div>
-<div style="font-weight:800;color:#334155;font-size:15px;margin:18px 0 8px">상황별로 이렇게 즐겨 보세요</div>
-<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;font-size:14px;line-height:1.6"><thead><tr><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">이럴 땐</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">이렇게 해 보세요</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">참고 포인트</th></tr></thead><tbody><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">속담을 잘 모를 때</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">속담 아래 💡 뜻풀이를 읽고 따라 치기</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">뜻을 알면 놓치는 곳이 줄어요</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">긴 속담이 나올 때</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">띄어쓰기 단위로 끊어 읽으며 입력</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">글자당 0.45초가 추가돼 시간이 늘어요</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">점수를 높이고 싶을 때</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">짧은 속담은 빠르게, 정확도 먼저</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">10초가 넘으면 속도 보너스는 0점</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">글자가 안 맞을 때</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">한/영 키로 한글 모드 확인</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">Esc 대신 Backspace로 고쳐요</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">타자RPG를 준비할 때</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">비석 퀴즈용으로 연습</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">같은 속담이 호호타자RPG에도 나와요</td></tr></tbody></table></div>
-<div style="font-weight:800;color:#334155;font-size:15px;margin:18px 0 8px">한 판의 진행 흐름</div>
-<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;font-size:14px;line-height:1.6"><thead><tr><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">단계</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">하는 일</th><th style="padding:10px 12px;text-align:left;background:#f1f5f9;color:#334155;font-weight:800;border:1px solid #e2e8f0;vertical-align:top">확인할 점</th></tr></thead><tbody><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">1. 시작</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">‘게임 시작’ 누르기</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">무작위 10문제 출제</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">2. 입력</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">화면의 속담을 입력창에 그대로 입력</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">맞은 글자는 초록, 틀린 글자는 빨강</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">3. 제출</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">Enter로 채점</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">‘✓ 정답!’ 또는 ‘✗ 오타!’ 표시</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">4. 반복</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">라운드 1~10 진행</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">시간 막대가 파랑→노랑→빨강으로 변함</td></tr><tr><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;font-weight:700;color:#334155">5. 결과</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">점수·정확도·최대 콤보·평균 속도 확인</td><td style="padding:10px 12px;border:1px solid #e2e8f0;color:#475569;vertical-align:top;">최고 점수는 이 브라우저에 저장</td></tr></tbody></table></div>
-</div>
-<!-- GAME_OVERVIEW_END -->
-
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s7">🎯 이런 분에게 추천해요</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">짧게 몇 판만 가볍게 하고 싶은 분, 액션 없이 순수한 타자 실력과 정확도를 확인하고 싶은 분에게 맞습니다. 속담을 타이핑으로 익히고 싶은 분에게도 좋고, 호호타자RPG에 나오는 비석 퀴즈를 미리 연습해 보는 용도로도 쓸 수 있어요.</p>
-</div>
-</div>
-</div>
-                <div id="guide" class="p-6 md:p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
-<div class="space-y-8">
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s8">🕹️ 조작법</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mb-5">조작은 입력창에 속담을 치고 Enter를 누르는 것이 전부입니다. 이동이나 스킬은 없습니다.</p>
-<div class="space-y-3">
-<div class="flex flex-wrap justify-between items-center gap-3 p-5 bg-slate-50 rounded-2xl border border-slate-100">
-<span class="font-black text-lg text-slate-800">속담 입력</span>
-<span class="font-bold text-slate-600">화면의 속담을 그대로 타이핑</span>
-</div>
-<div class="flex flex-wrap justify-between items-center gap-3 p-5 bg-slate-50 rounded-2xl border border-slate-100">
-<span class="font-black text-lg text-slate-800">정답 제출</span>
-<div class="flex items-center gap-2 flex-wrap"><kbd class="min-w-[2.5rem] h-10 px-2 bg-indigo-600 text-white rounded-lg font-black shadow inline-flex items-center justify-center">Enter</kbd></div>
-</div>
-<div class="flex flex-wrap justify-between items-center gap-3 p-5 bg-slate-50 rounded-2xl border border-slate-100">
-<span class="font-black text-lg text-slate-800">틀린 글자 지우기</span>
-<div class="flex items-center gap-2 flex-wrap"><kbd class="min-w-[2.5rem] h-10 px-2 bg-indigo-600 text-white rounded-lg font-black shadow inline-flex items-center justify-center">Backspace</kbd></div>
-</div>
-</div>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s9">🧭 이렇게 해 보세요</h2>
-<ul class="text-slate-600 text-base md:text-lg leading-relaxed font-medium list-disc list-inside space-y-2">
-<li>게임이 시작되면 입력창이 자동으로 활성화됩니다. 화면 아무 곳이나 눌러도 입력창으로 돌아와요.</li>
-<li>입력은 한글로 해야 합니다. 영어 상태에서는 글자가 맞지 않으니 한/영 키로 바꾸세요.</li>
-<li>Enter를 누르지 않으면 제출되지 않습니다. 입력을 끝내면 바로 Enter를 누르세요.</li>
-<li>입력을 한 번에 지우는 Esc 키는 없습니다. 틀린 부분은 Backspace로 고쳐 주세요.</li>
-</ul>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s10">👀 화면 보는 법</h2>
-<ul class="text-slate-600 text-base md:text-lg leading-relaxed font-medium list-disc list-inside space-y-2">
-<li><b>Score</b> : 지금까지 얻은 점수입니다.</li>
-<li><b>ROUND</b> : 현재 라운드와 전체 10라운드 중 몇 번째인지 보여 줍니다.</li>
-<li><b>Combo</b> : 연속으로 맞힌 횟수입니다. 2회부터 색이 바뀌고 4회, 7회에서 한 번 더 바뀝니다.</li>
-<li><b>Acc</b> : 지금까지의 정답 비율입니다.</li>
-<li><b>Best</b> : 이 브라우저에 저장된 최고 점수입니다.</li>
-<li><b>🔊 버튼</b> : 효과음을 켜고 끌 수 있습니다.</li>
-</ul>
-</div>
-</div>
-</div>
-                <div id="tips" class="p-6 md:p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
-<div class="space-y-8">
-<div id="screenshots">
+<!-- 게임 소개 (샵콜 스타일 랜딩, 게임은 아래) -->
+            <div id="gp-landing" class="space-y-12">
 <style>
-.hp-shots{display:grid;gap:18px;grid-template-columns:1fr}
-.hp-shots figure{margin:0}
-.hp-shots img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid #e2e8f0;background:#f1f5f9}
-.hp-shots figcaption{margin-top:8px;font-size:13.5px;line-height:1.65;color:#475569}
-.hp-shots figcaption b{color:#1e293b}
-@media(min-width:640px){.hp-shots-land{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hp-shots-port{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.hp-shots-port figcaption{font-size:12.5px;line-height:1.6}
-@media(min-width:900px){.hp-shots-port{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#gp-landing{color:#1e293b;container-type:inline-size;width:100%}
+#gp-landing *{box-sizing:border-box}
+#gp-landing .gp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.08em;color:#4f46e5;margin-bottom:14px}
+#gp-landing .gp-eyebrow:before{content:'';width:16px;height:2px;background:#4f46e5}
+#gp-landing .gp-sec{border-radius:2rem;padding:56px 40px;background:#fff;border:1px solid #e2e8f0}
+#gp-landing .gp-sec.alt{background:#eef2ff;border-color:#e0e7ff}
+@container(max-width:720px){#gp-landing .gp-sec{padding:36px 20px;border-radius:1.5rem}}
+#gp-landing .gp-head{max-width:640px;margin-bottom:36px}
+#gp-landing .gp-head h2{font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.32;letter-spacing:-.01em;color:#0f172a;margin:0}
+#gp-landing .gp-head p{color:#64748b;font-size:15px;margin:12px 0 0;line-height:1.7}
+#gp-landing .gp-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:56px 40px;border-radius:2rem;border:1px solid #e0e7ff;background:radial-gradient(ellipse at top right,rgba(99,102,241,.14),transparent 55%),radial-gradient(ellipse at bottom left,rgba(139,92,246,.10),transparent 50%),#fff}
+@container(max-width:900px){#gp-landing .gp-hero{grid-template-columns:1fr;gap:36px;padding:36px 20px}}
+#gp-landing .gp-hero h2{font-size:clamp(28px,4.4vw,46px);line-height:1.28;font-weight:900;letter-spacing:-.01em;margin:0 0 20px;color:#0f172a}
+#gp-landing .gp-hero h2 .hl{color:#4f46e5}
+#gp-landing .gp-lead{font-size:16.5px;line-height:1.75;color:#475569;margin:0 0 28px;max-width:480px}
+#gp-landing .gp-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px}
+#gp-landing .gp-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:999px;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer;border:0;white-space:nowrap;transition:transform .15s}
+#gp-landing .gp-btn:hover{transform:translateY(-1px)}
+#gp-landing .gp-btn.pri{background:#4f46e5;color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.28)}
+#gp-landing .gp-btn.ghost{background:#fff;color:#312e81;border:1.5px solid #c7d2fe}
+#gp-landing .gp-stats{display:flex;gap:28px;flex-wrap:wrap}
+#gp-landing .gp-stats div{font-size:12.5px;color:#64748b}
+#gp-landing .gp-stats b{display:block;font-size:22px;font-weight:900;color:#1e1b4b}
+#gp-landing .gp-film{position:relative;background:#1e1b4b;border-radius:22px;padding:34px 12px 12px;box-shadow:0 30px 60px rgba(30,27,75,.28),0 8px 20px rgba(30,27,75,.12)}
+#gp-landing .gp-film:before,#gp-landing .gp-film:after{content:'';position:absolute;top:0;bottom:0;width:10px;left:-15px;background-image:radial-gradient(circle,#c7d2fe 2.6px,transparent 3px);background-size:10px 20px;background-repeat:repeat-y}
+#gp-landing .gp-film:after{left:auto;right:-15px}
+@container(max-width:720px){#gp-landing .gp-film:before,#gp-landing .gp-film:after{display:none}}
+#gp-landing .gp-film .cap{position:absolute;top:10px;left:16px;right:16px;font-size:12px;font-weight:800;color:#fcd34d;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gp-landing .gp-film img{width:100%;height:auto;display:block;border-radius:12px;background:#0f172a}
+#gp-landing .gp-steps{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #e0e7ff;border-radius:18px;overflow:hidden;background:#fff}
+@container(max-width:720px){#gp-landing .gp-steps{grid-template-columns:1fr}}
+#gp-landing .gp-steps>div{padding:22px 24px;border-right:1px solid #e0e7ff}
+#gp-landing .gp-steps>div:last-child{border-right:0}
+@container(max-width:720px){#gp-landing .gp-steps>div{border-right:0;border-bottom:1px solid #e0e7ff}#gp-landing .gp-steps>div:last-child{border-bottom:0}}
+#gp-landing .gp-steps .n{font-size:12px;font-weight:900;color:#4f46e5;letter-spacing:.08em}
+#gp-landing .gp-steps h4{font-size:15px;font-weight:900;margin:6px 0 4px;color:#0f172a}
+#gp-landing .gp-steps p{font-size:13.5px;color:#64748b;line-height:1.65;margin:0}
+#gp-landing .gp-shots{display:grid;grid-template-columns:1fr;gap:32px 28px}
+@container(min-width:640px){#gp-landing .gp-shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(min-width:1000px){#gp-landing .gp-shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#gp-landing .gp-shots figure{margin:0}
+#gp-landing .gp-shots.port{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+@container(min-width:760px){#gp-landing .gp-shots.port{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(min-width:1000px){#gp-landing .gp-shots.port{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#gp-landing .gp-shots.port .gp-film .cap{font-size:11px}
+#gp-landing .gp-shots.port figcaption{font-size:12.5px;line-height:1.6}
+#gp-landing .gp-film.narrow{max-width:300px;margin:0 auto}
+#gp-landing .gp-sub{font-size:17px;font-weight:900;color:#1e293b;margin:6px 0 18px}
+#gp-landing .gp-steps p b{color:#1e293b}
+#gp-landing .gp-shots .gp-film{padding:30px 10px 10px;border-radius:18px}
+#gp-landing .gp-shots .gp-film:before,#gp-landing .gp-shots .gp-film:after{display:none}
+#gp-landing .gp-shots figcaption{margin-top:14px;font-size:13.5px;line-height:1.7;color:#475569}
+#gp-landing .gp-shots figcaption>b:first-child{display:block;font-size:15px;color:#0f172a;margin-bottom:2px}
+#gp-landing .gp-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+#gp-landing .gp-keys>div{background:#fff;border:1px solid #c7d2fe;border-radius:18px;padding:24px 22px}
+#gp-landing .gp-keys .or{font-size:12px;font-weight:800;color:#94a3b8;padding:0 2px}
+#gp-landing .gp-keys .k{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;min-height:40px;align-items:center}
+#gp-landing .gp-keys kbd{min-width:2.5rem;white-space:nowrap;height:2.5rem;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;background:#4f46e5;color:#fff;border-radius:10px;font-weight:900;font-size:15px;font-family:inherit;box-shadow:0 3px 0 #3730a3}
+#gp-landing .gp-keys h4{font-size:15px;font-weight:900;margin:0 0 6px;color:#0f172a}
+#gp-landing .gp-keys p{font-size:13px;color:#64748b;line-height:1.65;margin:0}
+#gp-landing .gp-quote{max-width:760px;background:#fff;border:1px solid #e0e7ff;border-radius:22px;padding:30px 32px}
+@container(max-width:720px){#gp-landing .gp-quote{padding:22px 20px}}
+#gp-landing .gp-quote p{font-size:15.5px;line-height:1.9;color:#475569;margin:0 0 14px}
+#gp-landing .gp-quote p:last-child{margin:0}
+#gp-play-head{text-align:center;margin:0 auto}
+#gp-play-head h2{font-size:clamp(24px,3.4vw,34px);font-weight:900;color:#0f172a;margin:0}
+#gp-play-head p{color:#64748b;font-size:14.5px;margin:10px 0 0}
 </style>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s11">📸 실제 플레이 화면</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium" style="margin-bottom:14px">게임 안에서 직접 캡처한 화면입니다. 처음 플레이하기 전에 눈으로 먼저 익혀 두세요.</p>
-<div class="hp-shots hp-shots-land">
-<figure><img src="/data/gameplay/hoya-proverb-typing/01-start.webp" alt="속담 타자왕 시작 화면, 게임 시작 버튼" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>시작 화면</b> — ‘게임 시작’을 누르면 200개의 속담 중 무작위 10문제가 나옵니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/02-round1.webp" alt="속담 타자왕 1라운드 화면, 속담과 뜻풀이 힌트, 위쪽의 파란 시간 막대" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>1라운드</b> — 처음 라운드는 10자 이하의 짧은 속담이에요. 속담 아래에는 💡 뜻풀이 힌트가 나오고, 위쪽 막대가 남은 시간입니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/03-typing.webp" alt="속담 타자왕에서 속담의 앞부분을 입력해 글자가 초록색으로 바뀐 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>입력 중</b> — 맞게 친 글자는 초록색으로 바뀌고, 다음에 칠 글자에는 밑줄이 표시돼요. 틀린 글자는 빨간색으로 보입니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/04-correct.webp" alt="속담 타자왕에서 정답을 입력해 정답 문구와 점수가 뜬 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>정답</b> — 속담을 다 치고 Enter를 누르면 ‘✓ 정답!’과 함께 얻은 점수가 표시돼요. 기본 100점에 콤보 점수와 속도 보너스가 더해집니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/05-timer.webp" alt="속담 타자왕 4라운드, 중간 길이 속담과 노란색으로 바뀐 시간 막대" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>시간 막대</b> — 4~7라운드에는 11~20자의 중간 길이 속담이 나와요. 시간 막대는 파랑에서 노랑, 빨강으로 바뀌어 남은 시간을 알려 줍니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/06-wrong.webp" alt="속담 타자왕에서 오타를 제출해 오타 문구와 빨간 입력창이 나온 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>오타</b> — 틀린 채로 Enter를 누르면 ‘✗ 오타!’가 뜨고 입력창이 빨갛게 변해요. 이때 콤보는 0으로 돌아갑니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/07-long.webp" alt="속담 타자왕 8라운드, 21자 이상의 긴 속담 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>긴 속담</b> — 8라운드부터는 21자 이상의 긴 속담이 나와요. 제한 시간은 기본 5초에 글자당 0.45초가 더해져서 글자 수에 맞게 늘어납니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/08-combo.webp" alt="속담 타자왕에서 4연속 정답으로 콤보 숫자 색이 바뀐 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>콤보</b> — 연속으로 맞히면 오른쪽 위 Combo 숫자가 올라가고 색이 바뀝니다. 2연속, 4연속, 7연속에서 색이 한 번씩 더 바뀌어요.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/09-timeout.webp" alt="속담 타자왕에서 시간 초과 문구가 뜬 화면" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>시간 초과</b> — 시간이 다 되면 ‘시간 초과!’가 뜨고 틀린 것으로 처리된 뒤 다음 문제로 넘어갑니다.</figcaption></figure>
-<figure><img src="/data/gameplay/hoya-proverb-typing/10-result.webp" alt="속담 타자왕 결과 화면, 최종 점수와 정확도, 최대 콤보, 평균 속도" width="800" height="600" loading="lazy" decoding="async"><figcaption><b>결과 화면</b> — 10라운드가 끝나면 최종 점수, 정확도, 최대 콤보, 평균 속도가 나와요. 정확도에 따라 메달 아이콘이 달라집니다.</figcaption></figure>
-</div>
-</div>
-
+<section class="gp-hero" id="game-summary">
 <div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s12">⚡ 점수를 올리는 요령</h2>
-<ul class="text-slate-600 text-base md:text-lg leading-relaxed font-medium list-disc list-inside space-y-2">
-<li><b>정확도가 먼저입니다.</b> 틀려서 Enter를 누르면 그 라운드 점수는 0이고 콤보도 끊깁니다. 시간이 남아 있다면 틀린 글자를 고친 뒤 제출해도 됩니다.</li>
-<li><b>콤보를 이어 가세요.</b> 콤보 점수는 연속 횟수 × 10점이라 후반으로 갈수록 한 문제의 점수가 커집니다. 한 번 끊기면 다시 0부터 시작해요.</li>
-<li><b>속도 보너스는 최대 100점입니다.</b> 0.1초에 1점씩 줄어들어 10초가 넘으면 사라지니, 쉬운 짧은 속담에서는 빠르게 치는 게 이득이에요.</li>
-<li><b>뜻풀이 힌트를 활용하세요.</b> 처음 보는 속담이어도 힌트가 뜻을 알려 주니, 어디까지 읽었는지 놓치지 않고 이어서 치기가 쉽습니다.</li>
-<li><b>긴 속담은 끊어서 읽으세요.</b> 8~10라운드에는 21자 이상의 속담이 나옵니다. 띄어쓰기 단위로 끊어서 읽으며 치면 중간에 놓치는 일이 줄어요.</li>
-<li><b>제한 시간은 글자 수에 비례합니다.</b> 긴 속담일수록 시간이 더 주어지니 서두르기보다 정확하게 입력해도 괜찮습니다.</li>
-</ul>
+<div class="gp-eyebrow">무료 웹게임 · 타이핑</div>
+<h2>속담을 그대로,<br><span class="hl">제한 시간 안에.</span></h2>
+<p class="gp-lead">화면에 뜨는 한국 속담을 제한 시간 안에 그대로 타이핑하는 무료 속담 타자 게임입니다. 200개의 속담 중 무작위 10문제가 나오고, 뒤로 갈수록 속담이 길어져요.</p>
+<div class="gp-ctas"><a class="gp-btn pri" href="#play-game" onclick="return gameNavScroll('play-game')">▶ 지금 플레이</a><a class="gp-btn ghost" href="/guides/hoya-proverb-typing-guide.html">📘 공략 보기</a></div>
+<div class="gp-stats"><div><b>10라운드</b>한 판의 길이</div><div><b>200개</b>속담 중 무작위 10문제</div><div><b>무료</b>로그인 없이 바로 시작</div></div>
 </div>
-<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:16px 20px">
-<div style="font-weight:800;color:#b91c1c;font-size:14px;margin-bottom:8px">🙅 초보자가 자주 하는 실수</div>
-<ul style="color:#475569;font-size:15px;line-height:1.8;list-style:disc;padding-left:1.2em;margin:0">
-<li>입력을 끝내고도 Enter를 누르지 않아 시간이 초과되는 경우.</li>
-<li>띄어쓰기를 한 칸 빠뜨리거나 더 넣는 경우. 글자는 맞아도 오답으로 처리됩니다.</li>
-<li>속도에만 신경 쓰다가 오타 후 그대로 제출하는 경우.</li>
-<li>영어 입력 상태로 치고 있는 경우. 한/영 키를 먼저 확인하세요.</li>
-<li>처음 보는 속담이 나왔다고 당황해서 멈추는 경우. 화면의 글자를 그대로 따라 치면 됩니다.</li>
-<li>Esc 키로 입력을 지우려는 경우. 이 게임에는 해당 기능이 없습니다.</li>
-</ul>
+<div><div class="gp-film"><div class="cap">PLAY · 1라운드</div><img src="/data/gameplay/hoya-proverb-typing/02-round1.webp" alt="속담 타자왕 1라운드 화면, 속담과 뜻풀이 힌트, 위쪽의 파란 시간 막대" width="800" height="600" loading="lazy" decoding="async"></div></div>
+</section>
+<section class="gp-steps" aria-label="플레이 전 확인"><div><span class="n">CHECK 01</span><p>띄어쓰기까지 똑같이 입력하고 반드시 Enter를 눌러야 제출됩니다.</p></div><div><span class="n">CHECK 02</span><p>입력하는 동안 맞은 글자와 틀린 글자가 바로 색으로 표시돼요. 틀린 글자가 보이면 바로 고치세요.</p></div><div><span class="n">CHECK 03</span><p>정답은 빠를수록 보너스 점수를 받고, 연속으로 맞히면 콤보 점수가 더해집니다.</p></div></section>
+<section class="gp-sec" id="screenshots">
+<div class="gp-head"><div class="gp-eyebrow">실제 플레이 화면</div><h2>한 판은 이렇게 흘러가요</h2><p>게임 안에서 직접 캡처한 화면입니다. 처음 플레이하기 전에 눈으로 먼저 익혀 두세요.</p></div>
+<div class="gp-shots"><figure><div class="gp-film"><div class="cap">No.01 · 시작 화면</div><img src="/data/gameplay/hoya-proverb-typing/01-start.webp" alt="속담 타자왕 시작 화면, 게임 시작 버튼" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>시작 화면</b>‘게임 시작’을 누르면 200개의 속담 중 무작위 10문제가 나옵니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.02 · 입력 중</div><img src="/data/gameplay/hoya-proverb-typing/03-typing.webp" alt="속담 타자왕에서 속담의 앞부분을 입력해 글자가 초록색으로 바뀐 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>입력 중</b>맞게 친 글자는 초록색으로 바뀌고, 다음에 칠 글자에는 밑줄이 표시돼요. 틀린 글자는 빨간색으로 보입니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.03 · 정답</div><img src="/data/gameplay/hoya-proverb-typing/04-correct.webp" alt="속담 타자왕에서 정답을 입력해 정답 문구와 점수가 뜬 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>정답</b>속담을 다 치고 Enter를 누르면 ‘✓ 정답!’과 함께 얻은 점수가 표시돼요. 기본 100점에 콤보 점수와 속도 보너스가 더해집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.04 · 시간 막대</div><img src="/data/gameplay/hoya-proverb-typing/05-timer.webp" alt="속담 타자왕 4라운드, 중간 길이 속담과 노란색으로 바뀐 시간 막대" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>시간 막대</b>4~7라운드에는 11~20자의 중간 길이 속담이 나와요. 시간 막대는 파랑에서 노랑, 빨강으로 바뀌어 남은 시간을 알려 줍니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.05 · 오타</div><img src="/data/gameplay/hoya-proverb-typing/06-wrong.webp" alt="속담 타자왕에서 오타를 제출해 오타 문구와 빨간 입력창이 나온 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>오타</b>틀린 채로 Enter를 누르면 ‘✗ 오타!’가 뜨고 입력창이 빨갛게 변해요. 이때 콤보는 0으로 돌아갑니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.06 · 긴 속담</div><img src="/data/gameplay/hoya-proverb-typing/07-long.webp" alt="속담 타자왕 8라운드, 21자 이상의 긴 속담 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>긴 속담</b>8라운드부터는 21자 이상의 긴 속담이 나와요. 제한 시간은 기본 5초에 글자당 0.45초가 더해져서 글자 수에 맞게 늘어납니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.07 · 콤보</div><img src="/data/gameplay/hoya-proverb-typing/08-combo.webp" alt="속담 타자왕에서 4연속 정답으로 콤보 숫자 색이 바뀐 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>콤보</b>연속으로 맞히면 오른쪽 위 Combo 숫자가 올라가고 색이 바뀝니다. 2연속, 4연속, 7연속에서 색이 한 번씩 더 바뀌어요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.08 · 시간 초과</div><img src="/data/gameplay/hoya-proverb-typing/09-timeout.webp" alt="속담 타자왕에서 시간 초과 문구가 뜬 화면" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>시간 초과</b>시간이 다 되면 ‘시간 초과!’가 뜨고 틀린 것으로 처리된 뒤 다음 문제로 넘어갑니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.09 · 결과 화면</div><img src="/data/gameplay/hoya-proverb-typing/10-result.webp" alt="속담 타자왕 결과 화면, 최종 점수와 정확도, 최대 콤보, 평균 속도" width="800" height="600" loading="lazy" decoding="async"></div><figcaption><b>결과 화면</b>10라운드가 끝나면 최종 점수, 정확도, 최대 콤보, 평균 속도가 나와요. 정확도에 따라 메달 아이콘이 달라집니다.</figcaption></figure></div>
+</section>
+<section class="gp-sec alt" id="controls">
+<div class="gp-head"><div class="gp-eyebrow">조작법</div><h2>손은 이렇게 움직여요</h2><p>조작은 입력창에 속담을 치고 Enter를 누르는 것이 전부입니다. 이동이나 스킬은 없습니다.</p></div>
+<div class="gp-keys"><div><h4>속담 입력</h4><p>화면의 속담을 그대로 타이핑</p></div><div><div class="k"><kbd>Enter</kbd></div><h4>정답 제출</h4></div><div><div class="k"><kbd>Backspace</kbd></div><h4>틀린 글자 지우기</h4></div></div>
+</section>
+<section class="gp-sec" id="reason">
+<div class="gp-head"><div class="gp-eyebrow">에디터 노트</div><h2>이 게임을 만든 이유</h2></div>
+<div class="gp-quote"><p>타자 연습을 하다 보면 어느 정도 긴 글을 치는 연습도 필요하다고 느꼈어요. 그런데 소설책 같은 글은 무료로 가져다 쓰기가 어려웠습니다.</p><p>그래서 우리나라 속담을 쓰기로 했습니다. 속담은 짧은 것부터 스무 자가 넘는 긴 것까지 길이가 다양해서 연습용 문장으로 쓰기 좋다고 생각했어요.</p><p>이렇게 모은 속담은 호호타자RPG의 비석 퀴즈에도 추가했습니다. 호호속담에서는 이동도 스킬도 없이 속담과 타이핑에만 집중하면 됩니다.</p></div>
+</section>
+<div id="gp-play-head"><div class="gp-eyebrow" style="justify-content:center;display:inline-flex;font-size:12.5px;font-weight:800;letter-spacing:.08em;color:#4f46e5;margin-bottom:10px">PLAY</div><h2>🎮 지금 바로 플레이</h2></div>
 </div>
-<div id="guide-callout" style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-<div style="flex:1 1 260px;min-width:0"><div style="font-weight:900;color:#3730a3;font-size:15px;margin-bottom:4px">📘 더 자세한 공략이 필요하신가요?</div><div style="color:#475569;font-size:14px;line-height:1.7">여기에는 핵심 요령만 담았습니다. 공략 페이지에서 상황별 판단 규칙, 15분 연습 루틴, 자주 하는 오판, 더 자세한 FAQ를 볼 수 있어요.</div></div>
-<a href="/guides/hoya-proverb-typing-guide.html" style="display:inline-flex;align-items:center;gap:6px;background:#4f46e5;color:#fff;font-weight:900;font-size:14px;padding:10px 18px;border-radius:999px;text-decoration:none;white-space:nowrap">호호속담 공략 자세히 보기 →</a>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s13">❓ 자주 묻는 질문</h2>
-<div class="space-y-3">
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 속담을 몰라도 할 수 있나요?</p>
-<p class="text-slate-600 text-sm md:text-base">네. 화면에 속담 전체와 뜻을 풀어 쓴 힌트가 함께 나옵니다. 보고 그대로 따라 치면 돼요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 총 몇 개의 속담이 나오나요?</p>
-<p class="text-slate-600 text-sm md:text-base">게임에는 200개의 속담이 들어 있고, 한 판에 무작위로 10개가 출제됩니다. 1~3라운드는 짧은 속담, 4~7라운드는 중간 길이, 8~10라운드는 긴 속담이에요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 오타가 나면 게임이 끝나나요?</p>
-<p class="text-slate-600 text-sm md:text-base">아니요. 오답이거나 시간이 끝나면 그 라운드만 점수 없이 넘어가고 콤보가 0으로 돌아갑니다. 10라운드는 끝까지 진행돼요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 제한 시간은 얼마인가요?</p>
-<p class="text-slate-600 text-sm md:text-base">5초에 속담 글자 수(공백 포함)당 0.45초를 더한 시간입니다. 10자 속담은 9.5초, 20자 속담은 14초예요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 점수는 어떻게 계산하나요?</p>
-<p class="text-slate-600 text-sm md:text-base">정답마다 기본 100점에 콤보 점수(연속 정답 수 × 10)와 속도 보너스(최대 100점)가 더해집니다. 오답과 시간 초과는 점수가 없어요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 같은 속담이 반복해서 나오나요?</p>
-<p class="text-slate-600 text-sm md:text-base">한 판 안에서는 겹치지 않습니다. 다음 판에서는 다시 무작위로 뽑기 때문에 이전에 나온 속담이 또 나올 수 있어요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 최고 점수는 어디에 저장되나요?</p>
-<p class="text-slate-600 text-sm md:text-base">지금 사용하는 브라우저에 저장됩니다. 다른 기기나 다른 브라우저에서는 보이지 않고, 사이트 데이터를 지우면 사라져요.</p>
-</div>
-<div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
-<p class="font-black text-slate-800 mb-1 text-sm md:text-base">Q. 중간에 나가면 기록이 남나요?</p>
-<p class="text-slate-600 text-sm md:text-base">아니요. 10라운드를 모두 마쳐야 결과 화면이 나옵니다. 중간에 화면을 벗어나면 그 판은 이어서 할 수 없어요.</p>
-</div>
-</div>
-</div>
-<div>
-<h2 class="hp-sec font-black text-xl text-slate-800 mb-3" id="hp-s14">📚 더 알아보기</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mb-4">더 자세한 공략은 공략 페이지에서, 호호플레이의 다른 이야기는 호호 매거진에서 볼 수 있습니다.</p>
-<div class="flex flex-wrap gap-3">
-<a href="/guides/hoya-proverb-typing-guide.html" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm px-5 py-3 rounded-full transition" style="text-decoration:none">📄 호호속담 공략 전체 보기</a>
-<a href="/guides/index.html" class="inline-flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-black text-sm px-5 py-3 rounded-full transition" style="text-decoration:none">🎮 게임공략 모아보기</a>
-<a href="/blog/magazine/" class="inline-flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-black text-sm px-5 py-3 rounded-full transition" style="text-decoration:none">📰 호호 매거진</a>
-<a href="/hoya-typing-rpg.html" class="inline-flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-black text-sm px-5 py-3 rounded-full transition" style="text-decoration:none">🗡️ 호호타자RPG</a>
-<a href="/hoho-cherry-blossom-typing.html" class="inline-flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-black text-sm px-5 py-3 rounded-full transition" style="text-decoration:none">🌸 호호벚꽃타자</a>
-</div>
-</div>
-</div>
-</div>
-            </div>
-
             <div id="play-game" style="height:0;margin:0!important;scroll-margin-top:70px"></div>
             <section>
                 <div class="overflow-hidden w-full flex justify-center">
@@ -1460,11 +1315,20 @@
 <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">캔버스 / 자바스크립트</p></div>
-<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.3</p></div>
+<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.4</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-emerald-500">전체 이용가</p></div>
 </div>
 <p class="text-sm text-slate-400 mt-6">hohoplay에서 직접 기획·제작·운영하는 웹게임입니다.</p>
-<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 버튼 아래에 조작법 요약(속담을 그대로 입력 → Enter, 틀린 글자는 Backspace)을 넣었어요.</li></ul></div>
+<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 설명·자주 묻는 질문을 공략 글로 옮겨 겹치는 내용을 없애고, 이 페이지는 소개·플레이 화면·조작법·만든 이유를 보여 주고 게임은 아래에서 하도록 정리했어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">페이지 맨 아래에 호호속담 공략 글로 가는 링크를 달았고, 다른 게임 목록 칸은 없앴어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 버튼 아래에 조작법 요약(속담을 그대로 입력 → Enter, 틀린 글자는 Backspace)을 넣었어요.</li></ul></div>
+                </div>
+            </div>
+            <div id="guide-link" style="margin-top:1.5rem;background:radial-gradient(ellipse at top right,rgba(139,92,246,.35),transparent 55%),#1e1b4b;border-radius:2rem;padding:44px 32px;text-align:center;color:#fff">
+                <div style="font-size:12.5px;font-weight:800;letter-spacing:.08em;color:#a5b4fc;margin-bottom:10px">GUIDE</div>
+                <div style="font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.35;margin-bottom:10px">더 멀리 가고 싶다면, 공략을 읽어 보세요</div>
+                <div style="font-size:14.5px;color:#c7d2fe;line-height:1.7;margin:0 auto 24px;max-width:520px">게임 소개, 화면 보는 법, 점수 올리는 요령과 자주 묻는 질문을 한곳에 정리했어요.</div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                    <a href="/guides/hoya-proverb-typing-guide.html" style="display:inline-flex;align-items:center;background:#fff;color:#312e81;font-weight:900;font-size:14px;padding:13px 24px;border-radius:999px;text-decoration:none">호호속담 공략 보기 →</a>
+                    <a href="/guides/" style="display:inline-flex;align-items:center;border:1.5px solid #6366f1;color:#e0e7ff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:999px;text-decoration:none">게임공략 모아보기</a>
                 </div>
             </div>
             <script>
@@ -1477,21 +1341,6 @@
             </script>
 
 
-        <section class="max-w-5xl mx-auto px-4 md:px-0 mt-10">
-            <h2 class="font-black text-lg text-slate-800 mb-4">🎮 다른 게임도 해보세요</h2>
-            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
-                    <a href="hoya-typing-rpg.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game1.webp" alt="호호타자rpg" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">타이핑 액션</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호타자rpg</p></div></a>
-                    <a href="hoya-proverb-typing.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game2.webp" alt="호호속담" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">타이핑</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호속담</p></div></a>
-                    <a href="hoho-cherry-blossom-typing.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game3.webp" alt="호호벚꽃타자" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">타이핑</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호벚꽃타자</p></div></a>
-                    <a href="hoho-typing-fps.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game4.webp" alt="호호타자FPS" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">타이핑 슈터</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호타자FPS</p></div></a>
-                    <a href="hoho-racing.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game5.webp" alt="호호레이싱" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">레이싱</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호레이싱</p></div></a>
-                    <a href="hoho-run.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game6.webp" alt="HOHO RUN" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">러닝 액션</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">HOHO RUN</p></div></a>
-                    <a href="hoho-tile-match.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game7.webp" alt="호호사천성" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">퍼즐</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">호호사천성</p></div></a>
-                    <a href="jelly-pop-7.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game8.webp" alt="JELLY POP 7" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">퍼즐</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">JELLY POP 7</p></div></a>
-                    <a href="hoho-dash.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game9.webp" alt="HOHO DASH" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">러닝 액션</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">HOHO DASH</p></div></a>
-                    <a href="word-puzzle-dungeon.html" class="group" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;overflow:hidden;text-decoration:none;display:block"><div style="aspect-ratio:1/1;background:#f1f5f9;overflow:hidden"><img src="data/game10.webp" alt="낱말퍼즐 던전" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div><div style="padding:8px 6px;text-align:center"><p style="font-size:9px;font-weight:700;color:#818cf8;margin:0 0 2px">낱말 퍼즐</p><p style="font-size:11px;font-weight:900;color:#1e293b;margin:0;line-height:1.3">낱말퍼즐 던전</p></div></a>
-                    </div>
-        </section>
     </main>
 
         <section style="max-width:56rem;margin:0 auto;padding:0 16px 24px">
