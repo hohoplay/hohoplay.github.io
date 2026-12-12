@@ -43,9 +43,9 @@ CHECKS = [
     # 오탐(false positive)하고 있었다. 지금 실제로 같은 역할을 하는 #remoteCourseBtn으로
     # 마커를 바꾼다.
     # [ADD] 2026-11-18: 상단 메뉴 "아이랑" 항목이 통째로 비는 사고(11월 12일 수동 업로드)를 잡기 위한 체크.
-    ("game/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
-    ("blog/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
-    ("blog/magazine/index.html", 'href="/festival/tools.html"', "상단 메뉴 '아이랑' 드롭다운 항목(오늘 어디 갈지 정하기 — 2026-12-12 월드컵·룰렛 등 4개를 하나로 묶음)"),
+    ("game/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목(나들이 월드컵·캠핑장 월드컵·오늘 어디 갈까?·룰렛 도구 4개 — 2026-12-12 '오늘 어디 갈지 정하기' 묶음을 없애고 원래대로 복구)"),
+    ("blog/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목(나들이 월드컵·캠핑장 월드컵·오늘 어디 갈까?·룰렛 도구 4개 — 2026-12-12 '오늘 어디 갈지 정하기' 묶음을 없애고 원래대로 복구)"),
+    ("blog/magazine/index.html", 'href="/festival/worldcup.html"', "상단 메뉴 '아이랑' 드롭다운 항목(나들이 월드컵·캠핑장 월드컵·오늘 어디 갈까?·룰렛 도구 4개 — 2026-12-12 '오늘 어디 갈지 정하기' 묶음을 없애고 원래대로 복구)"),
     ("contact/index.html", 'id="hn-nav"', "상단 메뉴(문의하기)"),
     ("festival/list.html", 'id="hn-nav"', "상단 메뉴(축제 목록)"),
     ("festival/map.html", 'id="remoteCourseBtn"', "지역별 추천 코스 보기 버튼(리모컨 메뉴)"),
