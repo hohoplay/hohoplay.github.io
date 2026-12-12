@@ -87,7 +87,7 @@ def render_nav(groups):
         width = 176 if (small or len(name) > 8) else 208 if gi == 0 else 160
         desk += ('<div style="position:relative" onmouseenter="%s" onmouseleave="%s">'
                  '<button type="button" style="color:%s;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:none;border:none;cursor:pointer;font-family:inherit">%s %s</button>'
-                 '<div class="hn-dd" style="position:absolute;%s:0;top:100%%;margin-top:8px;width:%dpx;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">%s</div></div>'
+                 '<div class="hn-dd" style="position:absolute;%s:0;top:100%%;margin-top:8px;width:%dpx;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">%s</div></div>'
                  % (HOVER % ('1', 'visible'), HOVER % ('0', 'hidden'), '#94a3b8' if small else '#64748b', q(name), CHEV,
                     'right' if small else 'left', width,
                     ''.join('<a href="%s" style="%s">%s</a>' % (q(h), A_D, q(l)) for l, h in items)))
@@ -112,7 +112,7 @@ def render_nav(groups):
         '<span id="hnbar2" style="display:block;width:20px;height:2px;background:#334155;transition:.3s"></span>'
         '<span id="hnbar3" style="display:block;width:20px;height:2px;background:#334155;transition:.3s"></span></button>'
         '</div>'
-        '<div id="hn-mobile" style="display:none;border-top:1px solid #e2e8f0;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);background:#fff;max-height:calc(100vh - 56px);overflow-y:auto">' + mob + '</div>'
+        '<div id="hn-mobile" style="display:none;border-top:1px solid #e2e8f0;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);background:#fff;max-height:calc(100vh - 56px);overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none">' + mob + '</div>'
         '</nav>\n'
         '<script>\n'
         '(function(){\n'

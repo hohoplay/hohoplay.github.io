@@ -73,12 +73,12 @@ def render_inline(groups, dd, desk_id, mob_id, widths):
     for gi, (name, items) in enumerate(groups):
         d += '                    <div style="position:relative" onmouseenter="%s" onmouseleave="%s">\n' % (hov % ('1', 'visible'), hov % ('0', 'hidden'))
         d += '                        <button style="color:%s;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:none;border:none;cursor:pointer">%s %s</button>\n' % ('#94a3b8' if gi == last else '#64748b', q(name), CHEV)
-        d += '                        <div class="%s" style="position:absolute;%s:0;top:100%%;margin-top:8px;width:%dpx;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">\n' % (dd, 'right' if gi == last else 'left', widths[min(gi, len(widths) - 1)])
+        d += '                        <div class="%s" style="position:absolute;%s:0;top:100%%;margin-top:8px;width:%dpx;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">\n' % (dd, 'right' if gi == last else 'left', widths[min(gi, len(widths) - 1)])
         for l, h in items:
             d += '                            <a href="%s" style="%s">%s</a>\n' % (q(h), A_D, q(l))
         d += '                        </div>\n                    </div>\n'
     d += '                </div>'
-    m = '<div id="%s" style="display:none;border-top:1px solid #e2e8f0;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);background:#fff">\n            <div style="padding:16px;display:flex;flex-direction:column;gap:4px">\n' % mob_id
+    m = '<div id="%s" style="display:none;border-top:1px solid #e2e8f0;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);background:#fff;max-height:calc(100vh - 80px);overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none">\n            <div style="padding:16px;display:flex;flex-direction:column;gap:4px">\n' % mob_id
     for gi, (name, items) in enumerate(groups):
         if gi:
             m += '                <div style="border-top:1px solid #e2e8f0;margin:8px 0"></div>\n'
@@ -147,10 +147,10 @@ def sync_tailwind(t, groups, idx_html):
     ms = t.index('<div id="mobile-menu"')
     me = div_end(t, ms)
     old_m = t[ms:me]
-    inner_s = old_m.index('<div class="px-4 py-4 space-y-1">')
+    inner_s = re.search(r'<div class="px-4 py-4 space-y-1"[^>]*>', old_m).start()      # 2026-12-12: 스크롤 style 이 붙어 있어도 찾도록
     inner_e = div_end(old_m, inner_s)
     mact = active_labels(old_m)
-    mi = '<div class="px-4 py-4 space-y-1">\n'
+    mi = '<div class="px-4 py-4 space-y-1" style="max-height:calc(100vh - 90px);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none">\n'
     for gi, (name, items) in enumerate(groups):
         if gi:
             mi += '\n                <div class="border-t my-2"></div>\n'
