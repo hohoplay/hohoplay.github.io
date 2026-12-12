@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/update_home_latest.py
 
-홈(index.html)의 "📰 최신 소식" 블록을 정적 HTML로 채워 넣는다.
+홈(index.html) 헤더의 벨(🔔) 알림 패널 "최신 소식" 목록을 정적 HTML로 채워 넣는다. (2026-12-12: 본문 카드 → 헤더 벨 패널로 이동)
 
 왜 필요한가
   호호픽(hoho-pick.html)은 자바스크립트가 Worker API에서 글을 받아 그려서, 스크립트를 실행하지
@@ -171,18 +171,17 @@ def collect(root):
 
 
 def render(posts):
+    """헤더 벨 알림 패널 안의 목록. data-latest 는 '새 글 빨간 점' 판단용(가장 최신 글 주소)."""
     e = html.escape
+    pad = ' ' * 24
     lines = [START,
-             '        <section class="home-latest" aria-label="최신 소식">',
-             '            <div class="home-latest-head"><h2>📰 최신 소식</h2><a href="/blog/">전체 글 보기 →</a></div>',
-             '            <ul class="home-latest-list">']
+             pad + '<ul class="nt-list" data-latest="%s">' % e(posts[0]['url'], quote=True)]
     for p in posts:
-        desc = ('<span class="hl-desc">%s</span>' % e(p['desc'])) if p['desc'] else ''
         lines.append(
-            '                <li><a href="%s"><span class="hl-badge">%s</span>'
-            '<span class="hl-title">%s</span>%s<span class="hl-date">%s</span></a></li>'
-            % (e(p['url'], quote=True), e(p['badge']), e(p['title']), desc, e(p['date'])))
-    lines += ['            </ul>', '        </section>', '        ' + END]
+            pad + '    <li><a href="%s"><span class="nt-badge">%s</span>'
+            '<span class="nt-title">%s</span><span class="nt-date">%s</span></a></li>'
+            % (e(p['url'], quote=True), e(p['badge']), e(p['title']), e(p['date'])))
+    lines += [pad + '</ul>', pad + END]
     return '\n'.join(lines)
 
 
