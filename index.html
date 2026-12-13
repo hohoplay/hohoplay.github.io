@@ -456,7 +456,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-  <meta name="build-version" content="20261213123530_07c68a95">
+  <meta name="build-version" content="20261213123943_dcdffc2e">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -1231,10 +1231,14 @@
         (function () {
             var btn = document.getElementById('nt-btn'), panel = document.getElementById('nt-panel'), dot = document.getElementById('nt-dot');
             if (!btn || !panel) return;
-            var list = panel.querySelector('.nt-list'), latest = list ? (list.getAttribute('data-latest') || '') : '', KEY = 'hp_noti_seen';
+            var list = panel.querySelector('.nt-list'), KEY = 'hp_noti_seen';
+            /* [FIX] 2026-12-13: 글 번호로 비교·기록(번호가 커질 때만 변경) + 누르는 순간의 최신 글(data-latest)을 적는다 → 한 번 본 뒤 다른 페이지에서 또 빨간 점이 뜨지 않음 */
+            function curLatest() { return list ? (list.getAttribute('data-latest') || '') : ''; }
+            function nid(u) { var m = String(u || '').match(/(\d+)(?:\.html)?\/?(?:[?#].*)?$/); return m ? parseInt(m[1], 10) : 0; }
             function seen() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-            function mark() { try { localStorage.setItem(KEY, latest); } catch (e) {} if (dot) dot.hidden = true; }
-            if (dot && latest && seen() !== latest) dot.hidden = false;
+            function isNew(l) { var a = nid(l), b = nid(seen()); return a ? a > b : (!!l && seen() !== l); }
+            function mark() { var l = curLatest(); try { if (l) { var a = nid(l), b = nid(seen()); if (!(a && b && a < b)) localStorage.setItem(KEY, l.replace(/^https?:\/\/[^\/]+/, '')); } } catch (e) {} if (dot) dot.hidden = true; }
+            if (dot && isNew(curLatest())) dot.hidden = false;
             function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
             btn.addEventListener('click', function (e) {
                 e.stopPropagation();
