@@ -2,7 +2,7 @@
  *  - 불러오는 곳: footer-nav.js 가 맨 앞에서 이 파일을 읽는다(푸터가 있는 모든 페이지). 페이지마다 따로 고칠 필요 없음.
  *  - 목록: /data/latest-news.json (scripts/update_home_latest.py 가 3시간마다 최신 글 5개로 다시 씀)
  *  - 메인(index.html)은 벨이 이미 있으면 새로 달지 않고, 목록만 최신으로 바꾼다.
- *  - 새 글이 있으면 빨간 점, 벨을 누르면 점이 사라진다(localStorage hp_noti_seen, 메인과 같은 키).
+ *  - 새 글이 있으면 빨간 점, 벨을 누르면 점이 사라진다(localStorage hp_noti_seen, 메인과 같은 키 · 글 번호가 커질 때만 새 글로 봄).
  *  - 상단 메뉴를 못 찾는 페이지(메뉴 없는 페이지)에는 아무것도 달지 않는다. */
 (function () {
   'use strict';
@@ -12,7 +12,11 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function seen() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-  function mark(v) { try { localStorage.setItem(KEY, v || ''); } catch (e) {} }
+  /* 글 번호(…/81.html → 81)로 비교한다: 주소 모양이 달라도(절대/상대) 같은 글이면 "봤음", 더 큰 번호의 새 글이 올라올 때만 빨간 점.
+   * 기록은 번호가 커질 때만 바꾼다(오래된 목록이 잠깐 보여도 되돌아가지 않음). */
+  function nid(u) { var m = String(u || '').match(/(\d+)(?:\.html)?\/?(?:[?#].*)?$/); return m ? parseInt(m[1], 10) : 0; }
+  function isNew(latest) { var a = nid(latest), b = nid(seen()); return a ? a > b : (!!latest && seen() !== latest); }
+  function mark(v) { try { if (!v) return; var a = nid(v), b = nid(seen()); if (a && b && a < b) return; localStorage.setItem(KEY, String(v).replace(/^https?:\/\/[^\/]+/, '')); } catch (e) {} }
   function listHtml(items) {
     return items.map(function (p) {
       return '<li><a href="' + esc(p.url) + '"><span class="nt-badge">' + esc(p.badge) + '</span><span class="nt-title">' + esc(p.title) + '</span><span class="nt-date">' + esc(p.date) + '</span></a></li>';
@@ -36,7 +40,10 @@
       if (!ul) return;
       ul.innerHTML = listHtml(items);
       ul.setAttribute('data-latest', items[0].url);
-      if (dot) dot.hidden = (seen() === items[0].url) || !oldPanel.hidden;
+      if (dot) dot.hidden = !isNew(items[0].url) || !oldPanel.hidden;
+      /* 메인 자체 코드는 처음 열려 있던 목록의 글을 "봤음"으로 적는다 → 목록이 더 새로우면 여기서 최신 글로 다시 적는다 */
+      oldBtn.addEventListener('click', function () { mark(items[0].url); if (dot) dot.hidden = true; });
+      if (!oldPanel.hidden) { mark(items[0].url); if (dot) dot.hidden = true; }
     });
     return;
   }
@@ -90,7 +97,7 @@
     var html = items ? '<ul class="hpb-list">' + listHtml(items) + '</ul>' : '<div class="hpb-empty">최신 소식을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</div>';
     var tmp = document.createElement('div'); tmp.innerHTML = html;
     box.parentNode.replaceChild(tmp.firstChild, box);
-    if (items) { latest = items[0].url; dot.hidden = (seen() === latest); }
+    if (items) { latest = items[0].url; dot.hidden = !isNew(latest); }
   }
   load().then(render);
 
