@@ -1842,6 +1842,7 @@ ${info.usage}`;
             if(sel){sel.style.borderColor='#7c3aed';sel.style.background='#ede9fe';}
             const info = document.getElementById('inp-lunar-info');
             if(info) info.style.display = v==='음력' ? 'block' : 'none';
+            try{ if(window._birthSelRefresh && document.getElementById('bs-d')) window._birthSelRefresh(); }catch(e){}
         }
 
         function getChineseZodiac(year){
@@ -2008,6 +2009,46 @@ ${info.usage}`;
             result.scrollIntoView({behavior:'smooth',block:'start'});
         }
 
+
+        // ── [ADD] 2026-12-14 생년월일 드롭다운(연·월·일 select) — 오늘운세 입력용. 값은 기존 hidden input(inp-year/month/day)에 그대로 넣어 기존 계산 코드는 변경 없음 ──
+        function createBirthSelects(containerId, yId, mId, dId){
+            var con = document.getElementById(containerId); if(!con) return;
+            var yi = document.getElementById(yId), mi = document.getElementById(mId), di = document.getElementById(dId);
+            var st = 'width:100%;box-sizing:border-box;padding:12px 10px;border-radius:12px;border:2px solid #e2e8f0;font-size:15px;font-family:inherit;font-weight:700;color:#1f2937;outline:none;background:#f8fafc;cursor:pointer';
+            var lab = 'display:block;font-size:11.5px;font-weight:700;color:#7c3aed;margin:0 0 4px 2px';
+            con.innerHTML = '<div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px">'
+                + '<div><label for="bs-y" style="'+lab+'">연도</label><select id="bs-y" style="'+st+'" aria-label="태어난 연도"></select></div>'
+                + '<div><label for="bs-m" style="'+lab+'">월</label><select id="bs-m" style="'+st+'" aria-label="태어난 월"></select></div>'
+                + '<div><label for="bs-d" style="'+lab+'">일</label><select id="bs-d" style="'+st+'" aria-label="태어난 일"></select></div></div>';
+            var ys = document.getElementById('bs-y'), ms = document.getElementById('bs-m'), ds = document.getElementById('bs-d');
+            ys.innerHTML = '<option value="">연도 선택</option>';
+            for(var y=1930; y<=2010; y++) ys.innerHTML += '<option value="'+y+'">'+y+'년</option>';
+            ms.innerHTML = '<option value="">월 선택</option>';
+            for(var mo=1; mo<=12; mo++) ms.innerHTML += '<option value="'+mo+'">'+mo+'월</option>';
+            function maxDay(){
+                var y = +ys.value || 2000, mo = +ms.value || 1;
+                if(typeof _calType!=='undefined' && _calType==='음력') return 30;   // 음력은 달에 따라 29·30일 → 30까지 허용(변환 시 보정)
+                return new Date(y, mo, 0).getDate();
+            }
+            function fillDays(keep){
+                var n = maxDay(), cur = keep!==undefined ? keep : (+ds.value||0);
+                var h = '<option value="">일 선택</option>';
+                for(var d=1; d<=n; d++) h += '<option value="'+d+'">'+d+'일</option>';
+                ds.innerHTML = h;
+                if(cur && cur<=n) ds.value = String(cur);
+            }
+            function sync(){ yi.value = ys.value; mi.value = ms.value; di.value = ds.value; }
+            ys.addEventListener('change', function(){ fillDays(); sync(); });
+            ms.addEventListener('change', function(){ fillDays(); sync(); });
+            ds.addEventListener('change', sync);
+            // 저장된 생일·공유 링크로 이미 값이 들어 있으면 그대로 선택
+            if(yi.value) ys.value = String(parseInt(yi.value));
+            if(mi.value) ms.value = String(parseInt(mi.value));
+            fillDays(di.value ? parseInt(di.value) : undefined);
+            if(di.value) ds.value = String(parseInt(di.value));
+            sync();
+            window._birthSelRefresh = function(){ fillDays(); sync(); };   // 양력/음력 바꿀 때 일 수 갱신
+        }
 
         // ── 드럼롤 날짜 선택기 v3 (클릭/터치 선택 + 스크롤) ──
         function createDrumRoll(containerId, yId, mId, dId) {
@@ -5772,7 +5813,7 @@ ${info.usage}`;
                 const _autoTab = _restoreBirth();   // [ADD] 2026-12-13: 기억한 생일·공유 링크 복원
                 if(_gender) setGender(_gender);
                 setCalType(_calType);
-                createDrumRoll('drum-today','inp-year','inp-month','inp-day');
+                createBirthSelects('drum-today','inp-year','inp-month','inp-day');
                 // ── 샘플 결과 렌더링 (실제 엔진으로 계산, 고정 예시 데이터일 뿐 실존 인물 아님) ──
                 (function(){
                     var _sy=1995, _sm=5, _sd=15, _st='모름';
