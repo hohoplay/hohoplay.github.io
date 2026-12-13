@@ -1988,7 +1988,7 @@ ${info.usage}`;
 
             // 결과 탭
             result.innerHTML = `
-                <div style="display:flex;gap:6px;margin-bottom:12px">
+                <div id="ftab-bar" style="display:flex;gap:6px;margin-bottom:12px;scroll-margin-top:72px">
                     <button onclick="showFortuneTab('today')" id="ftab-today"
                         style="flex:1;padding:8px 4px;border-radius:12px;border:none;font-weight:700;cursor:pointer;font-size:12px;background:#7c3aed;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px">
                         <span>🌟 오늘</span>${_scoreBadge(tabScores.today, true)}</button>
@@ -2339,6 +2339,7 @@ ${info.usage}`;
             if(_tabContentEl && data===undefined){
                 _tabContentEl.innerHTML = '<div style="text-align:center;padding:32px;color:#aaa"><span style="display:inline-block;width:22px;height:22px;border:3px solid rgba(124,58,237,.25);border-top-color:#7c3aed;border-radius:50%;animation:btnSpin .7s linear infinite;vertical-align:middle;margin-right:8px"></span>운세를 불러오는 중...</div>' + getLoadingAdHTML();
             }
+            try{ if(targetId==='fortune-tab-content'){ window._frCur = tab; fortuneRemoteSync(tab); } }catch(e){}
             // 탭 버튼 스타일 + 뱃지 색상 갱신
             ['today','tomorrow','week','month'].forEach(t=>{
                 const b = document.getElementById('ftab-'+t);
@@ -5330,6 +5331,69 @@ ${info.usage}`;
                 </div>`;
             }
         }
+
+        // ═══════════════════════════════
+        //  [ADD] 2026-12-13 리모컨 버튼 — 오늘·내일·이번주·이달 결과를 보다가 위로 올라가지 않고 바로 전환
+        //   결과 탭 줄(#ftab-bar)이 화면 위로 지나가면 하단에 떠서 보이고, 탭 줄이 보이면 숨김
+        // ═══════════════════════════════
+        var _FR_TABS = [['today','오늘'],['tomorrow','내일'],['week','이번주'],['month','이달']];
+        function _fortuneRemoteEl(){
+            var el = document.getElementById('fortune-remote');
+            if(el) return el;
+            el = document.createElement('div');
+            el.id = 'fortune-remote';
+            el.setAttribute('role','group'); el.setAttribute('aria-label','운세 기간 바꾸기');
+            el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:900;'
+                + 'display:none;gap:4px;padding:5px;border-radius:999px;background:rgba(30,27,75,.94);box-shadow:0 6px 22px rgba(0,0,0,.28);'
+                + 'opacity:0;transition:opacity .2s,transform .2s;max-width:calc(100vw - 24px)';
+            el.innerHTML = _FR_TABS.map(function(t){
+                return '<button type="button" data-fr="'+t[0]+'" onclick="fortuneRemoteGo(\''+t[0]+'\')" '
+                    + 'style="font-family:inherit;cursor:pointer;border:none;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;white-space:nowrap;background:transparent;color:#e0e7ff">'+t[1]+'</button>';
+            }).join('');
+            document.body.appendChild(el);
+            return el;
+        }
+        function fortuneRemoteSync(tab){
+            var el = document.getElementById('fortune-remote'); if(!el) return;
+            el.querySelectorAll('button[data-fr]').forEach(function(b){
+                var on = b.getAttribute('data-fr')===tab;
+                b.style.background = on ? '#7c3aed' : 'transparent';
+                b.style.color = on ? '#fff' : '#e0e7ff';
+            });
+        }
+        function fortuneRemoteGo(tab){
+            try{ showFortuneTab(tab); }catch(e){ return; }
+            var bar = document.getElementById('ftab-bar');
+            if(bar) bar.scrollIntoView({behavior:'smooth', block:'start'});
+        }
+        function _fortuneRemoteUpdate(){
+            var bar = document.getElementById('ftab-bar');
+            var show = false;
+            if(bar && document.body.contains(bar)){
+                var r = bar.getBoundingClientRect();
+                show = r.bottom < 56;   // 탭 줄이 화면 위로 지나갔을 때만
+            }
+            var el = document.getElementById('fortune-remote');
+            if(!el && !show) return;
+            el = _fortuneRemoteEl();
+            if(show){
+                if(el.style.display!=='flex'){
+                    el.style.display = 'flex';
+                    requestAnimationFrame(function(){ el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+                }
+                fortuneRemoteSync(window._frCur || 'today');
+            }else if(el.style.display!=='none'){
+                el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(20px)'; el.style.display = 'none';
+            }
+        }
+        (function(){
+            if(window._fortuneRemoteBound) return; window._fortuneRemoteBound = true;
+            var tk = false;
+            window.addEventListener('scroll', function(){
+                if(tk) return; tk = true;
+                requestAnimationFrame(function(){ tk = false; try{ _fortuneRemoteUpdate(); }catch(e){} });
+            }, {passive:true});
+        })();
 
         // ═══════════════════════════════
         //  [ADD] 2026-12-13 결과 아래 "나의 띠·별자리" 블록
