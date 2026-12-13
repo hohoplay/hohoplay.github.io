@@ -24,6 +24,65 @@
     }
   } catch (e) {}
 })();
+// [ADD] 2026-12-13: 푸터의 메일 주소·"문의" 링크를 누르면 작은 창으로 "메일 앱으로 열기 / Gmail로 쓰기 / 주소 복사" 를 고르게 한다.
+//   (메일 앱이 설정되지 않은 PC·폰에서 아무 반응이 없던 문제 해결.) 이 함수가 없으면 링크는 예전처럼 mailto: 로 동작한다.
+//   되돌리려면 이 블록과 footer.html 링크의 onclick(hpMail) 만 지우면 된다.
+(function () {
+  if (window.hpMail) return;
+  window.hpMail = function (a, ev) {
+    try {
+      var m = /^mailto:([^?#]+)/i.exec((a && a.getAttribute('href')) || '');
+      if (!m) return true;
+      var to = decodeURIComponent(m[1]);
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var old = document.getElementById('hp-mail-ov');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var ov = document.createElement('div');
+      ov.id = 'hp-mail-ov';
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '문의 메일 보내기');
+      ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
+      var box = document.createElement('div');
+      box.style.cssText = 'width:100%;max-width:340px;background:#fff;color:#1e293b;border-radius:16px;padding:20px 18px 16px;box-shadow:0 20px 50px rgba(15,23,42,.35);text-align:center;box-sizing:border-box';
+      var BTN = 'display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px 10px;border-radius:12px;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font-family:inherit;line-height:1.3';
+      box.innerHTML =
+        '<div style="font-size:16px;font-weight:900">문의 메일 보내기</div>' +
+        '<div style="font-size:13px;color:#64748b;margin:6px 0 10px;word-break:break-all"></div>' +
+        '<a data-k="app" style="' + BTN + '">📧 기본 메일 앱으로 열기</a>' +
+        '<a data-k="gmail" target="_blank" rel="noopener noreferrer" style="' + BTN + '">✉️ Gmail로 쓰기</a>' +
+        '<button type="button" data-k="copy" style="' + BTN + ';background:#f8fafc;border-color:#e2e8f0;color:#334155">📋 주소 복사</button>' +
+        '<button type="button" data-k="close" style="margin:10px 0 0;padding:6px 10px;border:0;background:none;color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">닫기</button>';
+      box.children[1].textContent = to;
+      box.querySelector('[data-k=app]').href = 'mailto:' + to;
+      box.querySelector('[data-k=gmail]').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(to);
+      ov.appendChild(box);
+      document.body.appendChild(ov);
+      function close() {
+        document.removeEventListener('keydown', onKey, true);
+        if (ov.parentNode) ov.parentNode.removeChild(ov);
+      }
+      function onKey(e) { if (e.key === 'Escape') close(); }
+      document.addEventListener('keydown', onKey, true);
+      ov.addEventListener('click', function (e) {
+        var k = e.target && e.target.closest ? e.target.closest('[data-k]') : null;
+        if (e.target === ov) { close(); return; }
+        if (!k) return;
+        var kind = k.getAttribute('data-k');
+        if (kind === 'close') { close(); return; }
+        if (kind === 'copy') {
+          var done = function (ok) { k.textContent = ok ? '✅ 복사했어요' : '주소: ' + to; };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(to).then(function () { done(true); }, function () { done(false); });
+            else { var ta = document.createElement('textarea'); ta.value = to; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok); }
+          } catch (x) { done(false); }
+          return;
+        }
+        setTimeout(close, 300);   // 메일 앱·Gmail 링크는 그대로 열리고, 창만 닫는다
+      });
+      var first = box.querySelector('[data-k=app]'); if (first && first.focus) first.focus();
+      return false;
+    } catch (err) { return true; }
+  };
+})();
 (function () {
   'use strict';
   if (window.__hpbn) return;
