@@ -75,6 +75,8 @@ DIR = 'festival'
 TAB_ITEMS = [('tools.html', '🧰', '도구 모음')] + [(f, ic, nm) for f, ic, nm, _k in PAGES] + [('plan-guide.html', '🗓️', '일정표 만들기')]
 # 도구 탭 줄(FZ_NAV)만 맞춰 주는 페이지(헤더·리모콘은 각 페이지가 따로 가짐)
 TAB_ONLY_PAGES = ['tools.html', 'plan-guide.html']
+# [ADD] 2026-12-14: 상단 메뉴(헤더)만 맞춰 주는 페이지 — 도구 탭·리모콘 없이 공통 헤더만(오늘의 기운 맞춤 나들이)
+HN_ONLY_PAGES = ['today-outing.html']
 
 HN_CSS = r'''<!-- HN_CSS_START -->
 <style>
@@ -311,6 +313,16 @@ def process_map(s, hn_block):
     return s, None
 
 
+def process_hn_only(s, hn_block):
+    """헤더(HN)와 헤더 CSS 만 넣는다(도구 탭·리모콘 없음). 못 고치면 (None, 이유)."""
+    if s.count('</head>') != 1 or s.count('<body>') != 1:
+        return None, '</head> 또는 <body> 위치가 예상과 다름'
+    s = strip(s, ('HN_CSS', 'HN'))
+    s = s.replace('</head>', HN_CSS + '</head>', 1)
+    s = s.replace('<body>', '<body>\n' + hn_block, 1)
+    return s, None
+
+
 def fix_home_anchor(dry):
     """메인 페이지 검색 바(.sb-wrap)가 /#sb-wrap 으로 열릴 때 고정 헤더에 가려지지 않게 한 줄만 보정한다."""
     if not SHOW_SEARCH:
@@ -371,6 +383,25 @@ def main():
                 write(mpath, new)
         else:
             print('  %s: 이미 최신' % MAP_PAGE)
+    # [ADD] 2026-12-14: 헤더만 맞추는 페이지(오늘의 기운 맞춤 나들이)
+    for fname in HN_ONLY_PAGES:
+        hpath = os.path.join(ROOT, DIR, fname)
+        if not os.path.exists(hpath):
+            print('  %s: 파일이 없어 건너뜀' % fname)
+            skipped += 1
+            continue
+        old = read(hpath)
+        new, why = process_hn_only(old, hn_block)
+        if new is None:
+            print('  %s: 건드리지 않음 (%s)' % (fname, why))
+            skipped += 1
+        elif new != old:
+            changed += 1
+            print('  %s: 상단 메뉴 동기화' % fname)
+            if not dry:
+                write(hpath, new)
+        else:
+            print('  %s: 이미 최신' % fname)
     # 도구 모음·일정표 만들기 페이지: 도구 탭 줄(FZ_NAV)만 같은 내용으로 맞춘다
     pat_mark = re.compile(r'<!-- FZ_NAV_START -->[\s\S]*?<!-- FZ_NAV_END -->')
     for fname in TAB_ONLY_PAGES:
@@ -390,7 +421,7 @@ def main():
         else:
             print('  %s: 이미 최신' % fname)
     fix_home_anchor(dry)
-    print('대상 %d개 중 %d개 수정, %d개 건너뜀%s' % (len(PAGES) + 1, changed, skipped, ' (dry-run: 실제로는 고치지 않음)' if dry else ''))
+    print('대상 %d개 중 %d개 수정, %d개 건너뜀%s' % (len(PAGES) + 1 + len(HN_ONLY_PAGES), changed, skipped, ' (dry-run: 실제로는 고치지 않음)' if dry else ''))
 
 
 if __name__ == '__main__':
