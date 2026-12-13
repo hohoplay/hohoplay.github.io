@@ -76,7 +76,7 @@ TAB_ITEMS = [('tools.html', '🧰', '도구 모음')] + [(f, ic, nm) for f, ic, 
 # 도구 탭 줄(FZ_NAV)만 맞춰 주는 페이지(헤더·리모콘은 각 페이지가 따로 가짐)
 TAB_ONLY_PAGES = ['tools.html', 'plan-guide.html']
 # [ADD] 2026-12-14: 상단 메뉴(헤더)만 맞춰 주는 페이지 — 도구 탭·리모콘 없이 공통 헤더만(오늘의 기운 맞춤 나들이)
-HN_ONLY_PAGES = ['today-outing.html']
+HN_ONLY_PAGES = ['today-outing.html', 'today-game.html']
 
 HN_CSS = r'''<!-- HN_CSS_START -->
 <style>
