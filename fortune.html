@@ -5414,10 +5414,17 @@ ${info.usage}`;
                 var r = bar.getBoundingClientRect();
                 show = r.bottom < 56;   // 탭 줄이 화면 위로 지나갔을 때만
             }
+            // [FIX 2026-12-14] 하단 푸터가 화면에 보이면 리모컨을 숨긴다(PC에서 푸터 글자를 가리던 문제)
+            var _ft = document.querySelector('footer.hpf') || document.querySelector('footer');
+            if(_ft && _ft.getBoundingClientRect().top < window.innerHeight - 8) show = false;
             var el = document.getElementById('fortune-remote');
             if(!el && !show) return;
             el = _fortuneRemoteEl();
             if(show){
+                // [FIX 2026-12-14] PC(1024px~)에는 하단 메뉴바가 없으니 아래쪽에 가깝게, 모바일은 하단 메뉴바 위로
+                el.style.bottom = (window.innerWidth >= 1024)
+                    ? 'calc(24px + env(safe-area-inset-bottom,0px))'
+                    : 'calc(84px + env(safe-area-inset-bottom,0px))';
                 if(el.style.display!=='flex'){
                     el.style.display = 'flex';
                     requestAnimationFrame(function(){ el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
