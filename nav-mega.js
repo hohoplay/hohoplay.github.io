@@ -6,7 +6,12 @@
  *    이 파일은 그 <a> 링크들을 읽어서 모양만 바꾼다. 그래서 메뉴를 추가·삭제·이름변경해도 이 파일은 안 고쳐도 되고,
  *    CATS 에 없는 새 항목은 "전체 게임" 맨 뒤에 자동으로 나온다. (이 파일이 안 불러와져도 예전 목록 메뉴가 그대로 동작)
  *  ● 불러오는 곳: footer.html (모든 페이지가 쓰는 하단 영역)의 숨은 이미지 onload.
- *  ● 모바일(햄버거 메뉴)은 건드리지 않는다.
+ *  ● 모바일(햄버거 메뉴) 모양은 그대로 두고, [ADD] 2026-12-14 아래 두 가지만 더한다.
+ *      ① 햄버거 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤(마우스 휠·터치)이 안 되고, X(닫기)를 눌러야 다시 움직인다.
+ *      ② 메뉴 안쪽·페이지의 스크롤바는 보이지 않게 한다(메뉴 안 목록 스크롤은 휠·터치로 그대로 가능).
+ *      ③ 햄버거 메뉴를 "레고식 드릴다운"으로 보여 준다: 1단계(아이랑 / 플레이하기 / 약관·정책) → 누르면 2단계(플레이하기는 분류 칩 + 동그라미 아이콘, 나머지는 작은 글씨 목록), ‹ 로 되돌아감, X 로 닫으면 1단계로 초기화.
+ *         각 페이지에 들어 있는 원래 메뉴(링크·버튼)는 숨겨 둔 채 그대로 읽어 쓰므로, 메뉴 항목을 고쳐도 이 파일은 안 고쳐도 된다.
+ *      대상: id 가 mobile-menu 로 끝나는 메뉴(mobile-menu · game-mobile-menu · fa-mobile-menu) — 메뉴 열림은 보이는지로 판단하므로 각 페이지의 열기/닫기 코드는 안 고쳐도 된다.
  *  ● 아이콘: /data/nav/<주소 끝 이름>.webp (160×160). 없으면 이모지 동그라미로 대체. */
 (function () {
   'use strict';
@@ -136,7 +141,187 @@
     panel.style.setProperty('right', 'auto');
   }
 
+
+  /* ── 모바일 햄버거 메뉴 → 레고식 드릴다운 ── */
+  /* 페이지마다 들어 있는 기존 모바일 메뉴 CSS(#mobile-menu > div {display:grid!important …})가 ID 선택자라, 이쪽도 ID + !important 로 써야 이긴다 */
+  var MIDS = ['mobile-menu', 'game-mobile-menu', 'fa-mobile-menu'];
+  var MRULES = [
+    ['', 'display:block;box-sizing:border-box;max-height:calc(100vh - 90px);overflow-y:auto;background:#fff;text-align:left;font-family:inherit;padding:2px 0 12px;gap:0'],
+    ['.nmm-row', 'display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:14px 20px;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;color:#1e293b;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box;text-decoration:none'],
+    ['.nmm-row.sub', 'color:#64748b'],
+    ['.nmm-row:active,.nmm .nmm-li:active', 'background:#f1f5f9'],
+    ['.nmm-row svg', 'opacity:.55;flex:0 0 auto'],
+    ['.nmm-back', 'display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:13px 16px;font-family:inherit;font-size:14px;font-weight:900;line-height:1.4;color:#4f46e5;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;position:sticky;top:0;z-index:2;cursor:pointer;box-sizing:border-box'],
+    ['.nmm-chips', 'display:flex;gap:6px;overflow-x:auto;margin:0;padding:12px 16px 2px'],
+    ['.nmm-chip', 'flex:0 0 auto;margin:0;padding:6px 12px;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.4;border-radius:999px;color:#475569;background:#f1f5f9;border:0;cursor:pointer'],
+    ['.nmm-chip.on', 'color:#fff;background:#4f46e5'],
+    ['.nmm-grid', 'display:grid;grid-template-columns:repeat(3,1fr);gap:12px 4px;margin:0;padding:14px 14px 6px'],
+    ['.nmm-it', 'display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:4px 0;font-size:12px;font-weight:800;line-height:1.3;color:#1e293b;text-align:center;text-decoration:none;word-break:keep-all;background:transparent;border-radius:0'],
+    ['.nm-ic', 'display:block;width:60px;height:60px;border-radius:50%;overflow:hidden;background:#cbd5e1;box-shadow:0 0 0 2px #e2e8f0'],
+    ['.nm-ic img', 'display:block;width:100%;height:100%;object-fit:cover'],
+    ['.nm-ic.nm-emo', 'display:flex;align-items:center;justify-content:center;font-size:27px;color:#fff'],
+    ['.nmm-li', 'display:block;width:100%;margin:0;padding:11px 20px;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;color:#334155;background:#fff;border:0;border-bottom:1px solid #f8fafc;border-radius:0;text-align:left;cursor:pointer;box-sizing:border-box;text-decoration:none'],
+    ['.nmm-li.on', 'color:#4f46e5;background:#eef2ff'],
+    ['.nmm-li.dim', 'color:#64748b;font-size:13.5px']
+  ];
+  var MCSS = MIDS.map(function (id) { return '#' + id + '>[data-nm-orig]{display:none!important}'; }).join('') +
+    MIDS.map(function (id) {
+      return MRULES.map(function (r) {
+        var decl = r[1].split(';').filter(Boolean).map(function (d) { return d + '!important'; }).join(';');
+        var sel = r[0] === '' ? '#' + id + ' .nmm' : '#' + id + ' .nmm ' + r[0].replace(/,\.nmm /g, ',#' + id + ' .nmm ');
+        return sel + '{' + decl + '}';
+      }).join('');
+    }).join('');
+  var CHEV_R = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  var CHEV_L = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
+
+  /* 원래 메뉴(라벨 → 링크/버튼 묶음)를 읽어 그룹 목록으로 만든다. 모양이 예상과 다르면 null → 원래 메뉴 그대로 둔다 */
+  function parseMobile(menu) {
+    var root = null, kids = [].slice.call(menu.children);
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].querySelector && kids[i].querySelector(':scope > a[href], :scope > button')) { root = kids[i]; break; }
+    }
+    if (!root) return null;
+    var groups = [], cur = null;
+    [].slice.call(root.children).forEach(function (el) {
+      var tag = el.tagName;
+      if (tag === 'A' || tag === 'BUTTON') {
+        if (!cur) { cur = { title: '', items: [] }; groups.push(cur); }
+        var on = (' ' + (el.className || '') + ' ').indexOf(' bg-indigo-50 ') >= 0;
+        cur.items.push({ el: el, tag: tag, href: tag === 'A' ? el.getAttribute('href') : '', label: (el.textContent || '').trim(), k: tag === 'A' ? keyOf(el.getAttribute('href')) : '', on: on });
+      } else {
+        var tx = (el.textContent || '').trim();
+        if (tx && !el.querySelector('a[href],button')) { cur = { title: tx, items: [] }; groups.push(cur); }   // 라벨
+        else { if (cur && cur.items.length) cur = null; }                                                    // 구분선
+      }
+    });
+    groups = groups.filter(function (g) { return g.items.length; });
+    if (groups.length < 2) return null;
+    groups.forEach(function (g) { if (!g.title) g.title = '약관·정책'; g.sub = !/아이랑|플레이/.test(g.title); });
+    return groups;
+  }
+
+  function buildMobile(menu) {
+    var groups = parseMobile(menu);
+    if (!groups) return false;
+    var st = document.getElementById('nm-css-mm');
+    if (!st) { st = document.createElement('style'); st.id = 'nm-css-mm'; st.textContent = MCSS; document.head.appendChild(st); }
+    [].slice.call(menu.children).forEach(function (c) { c.setAttribute('data-nm-orig', '1'); });
+    var box = document.createElement('div');
+    box.className = 'nmm';
+    menu.appendChild(box);
+    var view = -1, chip = 0;
+
+    function gameCats(g) {
+      var by = {}, extra = [];
+      g.items.forEach(function (it) { by[it.k] = it; if (ORDER.indexOf(it.k) < 0) extra.push(it); });
+      var pick = function (ks) { return ks.map(function (k) { return by[k]; }).filter(Boolean); };
+      return CATS.map(function (c) { return { n: c.n.replace(/^[^0-9A-Za-z\uAC00-\uD7A3]+/, ''), items: c.all ? pick(ORDER).concat(extra) : pick(c.h) }; }).filter(function (c) { return c.items.length; });
+    }
+    function isGame(g) { return g.items.filter(function (it) { return ORDER.indexOf(it.k) >= 0; }).length >= 4; }
+    function icon(it) {
+      var emo = EMO[it.k];
+      if (emo) return '<span class="nm-ic nm-emo" style="background:' + emo[1] + '" aria-hidden="true">' + emo[0] + '</span>';
+      return '<span class="nm-ic" aria-hidden="true"><img src="/data/nav/' + esc(slugOf(it.k)) + '.webp" alt="" width="60" height="60" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'nm-emo\');this.parentNode.style.background=\'#6366f1\';this.parentNode.textContent=\'🎮\'"></span>';
+    }
+    function render() {
+      var h = '';
+      if (view < 0) {
+        groups.forEach(function (g, i) { h += '<button type="button" class="nmm-row' + (g.sub ? ' sub' : '') + '" data-g="' + i + '">' + esc(g.title) + CHEV_R + '</button>'; });
+      } else {
+        var g = groups[view];
+        h += '<button type="button" class="nmm-back" data-back="1">' + CHEV_L + esc(g.title) + '</button>';
+        if (isGame(g)) {
+          var cats = gameCats(g); if (chip >= cats.length) chip = 0;
+          h += '<div class="nmm-chips">' + cats.map(function (c, i) { return '<button type="button" class="nmm-chip' + (i === chip ? ' on' : '') + '" data-c="' + i + '">' + esc(c.n) + '</button>'; }).join('') + '</div><div class="nmm-grid">';
+          cats[chip].items.forEach(function (it) { h += '<a class="nmm-it" href="' + esc(it.href) + '">' + icon(it) + '<span>' + esc(it.label) + '</span></a>'; });
+          h += '</div>';
+        } else {
+          g.items.forEach(function (it, j) {
+            if (it.tag === 'A') h += '<a class="nmm-li' + (it.on ? ' on' : '') + (g.sub ? ' dim' : '') + '" href="' + esc(it.href) + '">' + esc(it.label) + '</a>';
+            else h += '<button type="button" class="nmm-li' + (g.sub ? ' dim' : '') + '" data-b="' + j + '">' + esc(it.label) + '</button>';
+          });
+        }
+      }
+      box.innerHTML = h;
+      box.scrollTop = 0;
+    }
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-g],[data-back],[data-c],[data-b]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-g')) { view = +t.getAttribute('data-g'); chip = 0; render(); }
+      else if (t.hasAttribute('data-back')) { view = -1; render(); }
+      else if (t.hasAttribute('data-c')) { chip = +t.getAttribute('data-c'); render(); box.scrollTop = 0; }
+      else if (t.hasAttribute('data-b')) { var it = groups[view].items[+t.getAttribute('data-b')]; if (it && it.el) it.el.click(); }
+    });
+    menu.__nmmReset = function () { if (view !== -1 || chip) { view = -1; chip = 0; render(); } };
+    render();
+    return true;
+  }
+
+  /* ── 모바일 햄버거 메뉴가 열려 있는 동안 뒤쪽 페이지 잠금 + 스크롤바 숨김 ── */
+  function mobileLock() {
+    var SEL = '[id$="mobile-menu"]';
+    var menus = [].slice.call(document.querySelectorAll(SEL));
+    if (!menus.length || window.__nmLock) return;
+    window.__nmLock = 1;
+    var st = document.createElement('style');
+    st.id = 'nm-css-m';
+    st.textContent = SEL + ',' + SEL + ' *{scrollbar-width:none!important;-ms-overflow-style:none!important;overscroll-behavior:contain}' +
+      SEL + '::-webkit-scrollbar,' + SEL + ' *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}' +
+      /* 열린 메뉴는 상단바 아래에 '얹는' 모양으로(페이지 높이를 늘리지 않음) — 안 그러면 메뉴가 열릴 때 뒤쪽 페이지가 아래로 밀려 스크롤 위치가 튄다 */
+      SEL + '{position:absolute!important;top:100%;left:0;right:0;z-index:60}' +
+      /* 잠금은 html 에만 건다(body 에도 걸면 position:sticky 상단바가 같이 밀려 올라간다) */
+      'html.nm-lock{overflow:hidden!important;overscroll-behavior:none}';
+    document.head.appendChild(st);
+    menus.forEach(function (m) {                               // 상단바가 위치 기준이 되도록(보통 sticky 라 이미 기준임)
+      var nv = m.closest('nav,header');
+      if (nv && getComputedStyle(nv).position === 'static') nv.style.position = 'relative';
+    });
+    var de = document.documentElement, locked = false, oldPad = '';
+    function isOpen() {
+      if (window.innerWidth >= 768) return false;
+      return menus.some(function (m) {
+        var cs = getComputedStyle(m);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && m.offsetHeight > 0;
+      });
+    }
+    function update() {
+      var open = isOpen();
+      if (open) {
+        menus.forEach(function (m) { if (m.__nmm === undefined && m.offsetHeight > 0) m.__nmm = buildMobile(m) || false; });
+      } else {
+        menus.forEach(function (m) { if (m.__nmmReset) m.__nmmReset(); });
+      }
+      if (open === locked) return;
+      locked = open;
+      if (open) {
+        var sw = window.innerWidth - de.clientWidth;      // 스크롤바가 사라져도 화면 폭이 들썩이지 않게 같은 만큼 비워 둔다
+        oldPad = de.style.paddingRight;
+        if (sw > 0) de.style.paddingRight = sw + 'px';
+        de.classList.add('nm-lock');
+      } else {
+        de.classList.remove('nm-lock');
+        de.style.paddingRight = oldPad;
+      }
+    }
+    menus.forEach(function (m) { new MutationObserver(update).observe(m, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); });
+    window.addEventListener('resize', update);
+    window.addEventListener('pageshow', update);
+    /* 메뉴 밖에서의 휠·터치 이동은 막는다(iOS 등 overflow:hidden 을 무시하는 브라우저 대비). 메뉴 안은 그대로 스크롤된다. */
+    function guard(e) {
+      if (!locked) return;
+      var t = e.target;
+      if (t && t.closest && t.closest(SEL)) return;
+      e.preventDefault();
+    }
+    document.addEventListener('wheel', guard, { passive: false });
+    document.addEventListener('touchmove', guard, { passive: false });
+    update();
+  }
+
   function init() {
+    mobileLock();
     /* 상단(PC) 메뉴의 "플레이하기" 버튼 — 버튼 바로 다음 요소가 드롭다운 */
     var btns = [].slice.call(document.querySelectorAll('nav button, header button')).filter(function (b) {
       return /플레이하기/.test(b.textContent || '') && b.nextElementSibling && b.nextElementSibling.querySelector('a[href]');
