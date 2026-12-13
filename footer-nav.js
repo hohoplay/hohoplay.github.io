@@ -3,6 +3,16 @@
  *  - 자동으로 숨는 곳: 게임 화면, 전체화면 지도(festival/map.html · 목록 페이지의 지도 모드는 CSS 로 숨김), 글 입력 중(키보드가 올라올 때)
  *  - 다른 페이지에서 끄고 싶으면 <head> 에 <meta name="hpbn" content="off"> 를 넣는다.
  *  - 1024px 이상(PC)에서는 CSS 가 하단 메뉴를 보여 주지 않는다. */
+// [ADD] 2026-12-13: 모든 페이지 상단에 벨(🔔 최신 소식)을 달기 위해 bell.js 를 읽는다. (하단 메뉴가 꺼진 페이지에서도 읽어야 해서 맨 앞에 둠)
+(function () {
+  try {
+    if (!window.__hpbell && !document.getElementById('hpbell-js')) {
+      var b = document.createElement('script');
+      b.id = 'hpbell-js'; b.src = '/bell.js?v=20261213a'; b.async = true;
+      document.body.appendChild(b);
+    }
+  } catch (e) {}
+})();
 (function () {
   'use strict';
   if (window.__hpbn) return;
