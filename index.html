@@ -296,6 +296,65 @@
         .hg-tag { font-size: 12px; color: #64748b; line-height: 1.5; word-break: keep-all; }
         .home-games-foot { font-size: 12.5px; color: #64748b; line-height: 1.6; margin: 4px 2px 0; }
         .home-games-foot a { color: #4f46e5; text-decoration: underline; text-underline-offset: 2px; }
+
+        /* [ADD] 2026-12-13: 나들이(왼쪽)·게임(오른쪽) 좌우 분할. data-open="" 반반 / "kids"·"games" 눌린 쪽이 넓어짐. 모바일(767px 이하)은 탭으로 한 쪽씩 */
+        .hsplit { margin: 0 0 34px; }
+        .hsplit .home-games, .hsplit .home-kids { margin: 0; }
+        .hs-tabs { display: none; }
+        .hs-panes { display: flex; gap: 12px; align-items: flex-start; }
+        .hs-pane { flex: 1 1 0; min-width: 0; container-type: inline-size; transition: flex-grow .35s ease; border-radius: 22px; padding: 10px 10px 4px; }
+        .hs-pane.hs-kids { background: #ecfdf5; }
+        .hs-pane.hs-games { background: #eef2ff; }
+        .hs-pane.is-open { flex-grow: 2.6; }
+        .hs-pane.is-shut { flex-grow: 1; }
+        .hs-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: rgba(255,255,255,.75); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; cursor: pointer; font-family: inherit; color: #1e293b; text-align: left; }
+        .hs-head b { font-size: 15px; font-weight: 900; }
+        .hs-hint { font-size: 11.5px; font-weight: 800; color: #6d28d9; white-space: nowrap; }
+        .hs-hint i { font-style: normal; }
+        .hs-h2 { display: none; }
+        .hs-pane.is-open .hs-h1 { display: none; }
+        .hs-pane.is-open .hs-h2 { display: inline; }
+        .hs-head:hover { background: #fff; }
+        .hs-mini { display: none; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 260px; border: 2px dashed #c7d2fe; background: rgba(255,255,255,.7); border-radius: 18px; padding: 20px 10px; cursor: pointer; font-family: inherit; color: #1e293b; }
+        .hs-mini-ico { font-size: 38px; line-height: 1; }
+        .hs-mini b { font-size: 16px; font-weight: 900; }
+        .hs-mini em { font-style: normal; font-size: 12px; color: #64748b; }
+        .hs-mini u { text-decoration: none; font-size: 12px; font-weight: 800; color: #fff; background: #7c3aed; border-radius: 999px; padding: 5px 14px; margin-top: 6px; }
+        .hs-mini:hover { background: #fff; }
+        .hs-pane.is-shut .hs-head, .hs-pane.is-shut .hs-body { display: none; }
+        .hs-pane.is-shut .hs-mini { display: flex; }
+        .hs-pane.is-shut { padding-bottom: 10px; }
+        .hs-body { min-width: 0; }
+        .hsplit .hg-grid { grid-template-columns: 1fr; }
+        @container (min-width: 640px) { .hsplit .hg-grid { grid-template-columns: 1fr 1fr; } }
+        .hsplit .hg-img { flex-basis: 112px; }
+        /* [ADD] 2026-12-13: 줄어든 쪽 빈 칸 이미지 배너(PC 전용) — 줄어든 카드 아래에 붙고 스크롤을 따라옴. 글자는 HTML */
+        .hs-side { display: none; position: relative; margin-top: 10px; border-radius: 18px; overflow: hidden; text-decoration: none; color: inherit; border: 1px solid rgba(124,58,237,.12); box-shadow: 0 2px 14px rgba(79,70,229,.08); transition: transform .2s, box-shadow .2s; }
+        .hs-side:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(79,70,229,.16); }
+        .hs-side img { display: block; width: 100%; height: auto; }
+        .hs-side-body { position: relative; display: block; margin-top: -96px; padding: 0 14px 16px; text-align: center; }
+        .hs-side-eye { display: block; font-size: 11px; font-weight: 800; color: #7c3aed; margin-bottom: 4px; }
+        .hs-side-body b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; color: #1e1b4b; word-break: keep-all; margin-bottom: 10px; }
+        .hs-side-body u { display: inline-block; text-decoration: none; font-size: 12px; font-weight: 800; color: #fff; background: #7c3aed; border-radius: 999px; padding: 6px 14px; }
+        @media (min-width: 768px) {
+            .hs-pane.is-shut { position: sticky; top: 92px; }
+            .hs-pane.is-shut .hs-side { display: block; }
+            .hs-pane.is-shut .hs-mini { min-height: 0; padding: 14px 10px; }
+            .hs-pane.is-shut .hs-mini-ico { font-size: 28px; }
+        }
+        @media (max-width: 767px) {
+            .hs-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+            .hs-tab { flex: 1 1 0; border: 2px solid transparent; border-radius: 14px; padding: 11px 6px; font-size: 14px; font-weight: 900; font-family: inherit; cursor: pointer; color: #475569; }
+            .hs-tab.hs-kids { background: #ecfdf5; }
+            .hs-tab.hs-games { background: #eef2ff; }
+            .hs-tab[aria-selected="true"] { border-color: #7c3aed; color: #4c1d95; box-shadow: 0 4px 12px -6px rgba(124,58,237,.5); }
+            .hs-panes { display: block; }
+            .hs-pane { padding: 0; background: transparent !important; margin-bottom: 14px; }
+            .hs-head, .hs-mini { display: none !important; }
+            .hs-pane.is-shut { display: none; }
+            .hs-pane.is-shut .hs-body { display: block; }
+            .hsplit .hg-img { flex-basis: 128px; }
+        }
         /* [ADD] 2026-12-12: 헤더 벨 알림 — 새 글이 있으면 빨간 점, 누르면 최신 5개. 보관: localStorage hp_noti_seen */
         .nt-btn { position: relative; }
         .nt-dot { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 999px; background: #ef4444; border: 2px solid #fff; box-sizing: content-box; }
@@ -393,7 +452,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-  <meta name="build-version" content="20261213031434_ba75cef6">
+  <meta name="build-version" content="20261213121903_b12bf8ae">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -627,6 +686,37 @@
             </div>
         </section>
 
+        <!-- [ADD] 2026-12-13: 나들이(왼쪽)·게임(오른쪽) 좌우 분할 — 누르면 누른 쪽이 넓어짐. 아래 HOME_KIDS / HOME_GAMES 표식 사이는 자동·직접 수정 영역이라 그대로 둠 -->
+        <div class="hsplit" id="hsplit" data-open="">
+            <div class="hs-tabs" role="tablist" aria-label="나들이와 게임 보기 전환">
+                <button type="button" class="hs-tab hs-kids" data-p="kids" role="tab" aria-selected="false">📍 아이랑 나들이</button>
+                <button type="button" class="hs-tab hs-games" data-p="games" role="tab" aria-selected="false">🎮 플레이하기</button>
+            </div>
+            <div class="hs-panes">
+                <div class="hs-pane hs-kids" data-pane="kids">
+                    <button type="button" class="hs-head" data-p="kids" aria-expanded="false"><b>📍 아이랑 나들이</b><span class="hs-hint"><i class="hs-h1">⤢ 넓게 보기</i><i class="hs-h2">↔ 반반 보기</i></span></button>
+                    <button type="button" class="hs-mini" data-p="kids"><span class="hs-mini-ico">📍</span><b>아이랑 나들이</b><em>지역별 추천 장소</em><u>눌러서 펼치기 ▸</u></button>
+                    <a class="hs-side hs-side-kids" href="/festival/" style="background:#fefbf0"><img src="/data/home-poster/side-kids.webp" alt="가족이 손을 잡고 놀이공원이 보이는 언덕길을 걸어가는 파스텔 일러스트" width="600" height="800" loading="lazy" decoding="async"><span class="hs-side-body"><span class="hs-side-eye">아이랑 나들이 지도</span><b>우리 동네 나들이 장소를<br>지도에서 찾아보세요</b><u>나들이 지도 열기 →</u></span></a>
+                    <div class="hs-body">
+        <!-- HOME_KIDS_START -->
+        <section class="home-kids" aria-label="지역별 아이랑 나들이 장소">
+            <div class="home-kids-head"><h2>📍 지역별 아이랑 나들이 장소</h2><a href="/festival/">지도에서 보기 →</a></div>
+            <p class="home-kids-sub">지도에 올라 있는 장소 중 사진·소개·운영시간이 갖춰진 곳을 지역마다 5곳씩 골랐어요. 누르면 상세 정보가 팝업으로 열려요.</p>
+            <details class="hk-region" open><summary>서울 <span>아이랑 나들이 47곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0622.html"><img src="https://tong.visitkorea.or.kr/cms/resource/02/4029402_image2_1.jpg" alt="왕십리비트플렉스점 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">왕십리비트플렉스점</span><span class="hk-addr">서울특별시 성동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip">💰 요금 확인 필요</span></span></a><a class="hk-card" href="/festival/detail/kids-0701.html"><img src="https://tong.visitkorea.or.kr/cms/resource/06/3486306_image2_1.jpg" alt="목동아이스링크 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">목동아이스링크</span><span class="hk-addr">서울특별시 양천구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0615.html"><img src="https://tong.visitkorea.or.kr/cms/resource/17/3442117_image2_1.JPG" alt="서울숲 곤충식물원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">서울숲 곤충식물원</span><span class="hk-addr">서울 성동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0710.html"><img src="https://tong.visitkorea.or.kr/cms/resource/10/3505410_image2_1.jpg" alt="국립중앙박물관 어린이박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립중앙박물관 어린이박물관</span><span class="hk-addr">서울특별시 용산구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0676.html"><img src="https://tong.visitkorea.or.kr/cms/resource_photo/10/2907610_image2_1.jpg" alt="석촌호수 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">석촌호수</span><span class="hk-addr">서울특별시 송파구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=seoul">서울 47곳 전체 보기 →</a></details>
+            <details class="hk-region" open><summary>대전 <span>아이랑 나들이 35곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0317.html"><img src="https://tong.visitkorea.or.kr/cms/resource/19/4095119_image2_1.jpg" alt="대전예술의전당 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대전예술의전당</span><span class="hk-addr">대전광역시 서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip">💰 요금 확인 필요</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0070.html"><img src="https://tong.visitkorea.or.kr/cms/resource/42/3569842_image2_1.jpg" alt="장태산자연휴양림 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">장태산자연휴양림</span><span class="hk-addr">대전광역시 서구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0066.html"><img src="https://tong.visitkorea.or.kr/cms/resource/52/4057052_image2_1.jpg" alt="국립중앙과학관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립중앙과학관</span><span class="hk-addr">대전광역시 유성구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0067.html"><img src="https://tong.visitkorea.or.kr/cms/resource/95/4065395_image2_1.jpg" alt="대전시민천문대 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대전시민천문대</span><span class="hk-addr">대전광역시 유성구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0637.html"><img src="https://tong.visitkorea.or.kr/cms/resource/88/4055788_image2_1.png" alt="갑천 생태호수공원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">갑천 생태호수공원</span><span class="hk-addr">대전 서구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=daejeon">대전 35곳 전체 보기 →</a></details>
+            <details class="hk-region" open><summary>대구 <span>아이랑 나들이 44곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0036.html"><img src="https://tong.visitkorea.or.kr/cms/resource/91/3569991_image2_1.jpg" alt="83타워 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">83타워</span><span class="hk-addr">대구광역시 달서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0043.html"><img src="https://tong.visitkorea.or.kr/cms/resource/74/3407274_image2_1.jpg" alt="대구섬유박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대구섬유박물관</span><span class="hk-addr">대구광역시 동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0032.html"><img src="https://tong.visitkorea.or.kr/cms/resource/24/4130624_image2_1.jpg" alt="향촌문화관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">향촌문화관</span><span class="hk-addr">대구광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0056.html"><img src="https://tong.visitkorea.or.kr/cms/resource/27/3567427_image2_1.JPG" alt="신전뮤지엄 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">신전뮤지엄</span><span class="hk-addr">대구광역시 북구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0030.html"><img src="https://tong.visitkorea.or.kr/cms/resource/44/4110644_image2_1.jpg" alt="대구근대역사관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대구근대역사관</span><span class="hk-addr">대구광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=daegu">대구 44곳 전체 보기 →</a></details>
+            <details class="hk-region" open><summary>부산 <span>아이랑 나들이 54곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0102.html"><img src="https://tong.visitkorea.or.kr/cms/resource/97/4039597_image2_1.jpg" alt="국립부산과학관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립부산과학관</span><span class="hk-addr">부산광역시 기장군</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0105.html"><img src="https://tong.visitkorea.or.kr/cms/resource/19/3539019_image2_1.jpg" alt="부산영화체험박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">부산영화체험박물관</span><span class="hk-addr">부산광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0100.html"><img src="https://tong.visitkorea.or.kr/cms/resource/99/3453999_image2_1.jpg" alt="영화의전당 라이브러리 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">영화의전당 라이브러리</span><span class="hk-addr">부산광역시 해운대구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0104.html"><img src="https://tong.visitkorea.or.kr/cms/resource/92/3544192_image2_1.jpg" alt="추억보물섬 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">추억보물섬</span><span class="hk-addr">부산광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0736.html"><img src="https://tong.visitkorea.or.kr/cms/resource/23/4111423_image2_1.jpg" alt="흰여울문화마을 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">흰여울문화마을</span><span class="hk-addr">부산광역시 영도구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=busan">부산 54곳 전체 보기 →</a></details>
+            <details class="hk-region" open><summary>인천 <span>아이랑 나들이 47곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0694.html"><img src="https://tong.visitkorea.or.kr/cms/resource/53/4061653_image2_1.jpg" alt="인천대공원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천대공원</span><span class="hk-addr">인천광역시 남동구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0007.html"><img src="https://tong.visitkorea.or.kr/cms/resource/66/3367566_image2_1.jpg" alt="상상플랫폼 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">상상플랫폼</span><span class="hk-addr">인천광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0718.html"><img src="https://tong.visitkorea.or.kr/cms/resource/45/4056045_image2_1.jpg" alt="인천광역시립박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천광역시립박물관</span><span class="hk-addr">인천광역시 연수구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0717.html"><img src="https://tong.visitkorea.or.kr/cms/resource/55/4131055_image2_1.jpg" alt="녹청자박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">녹청자박물관</span><span class="hk-addr">인천광역시 서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0021.html"><img src="https://tong.visitkorea.or.kr/cms/resource/97/3037297_image2_1.jpg" alt="인천상륙작전기념관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천상륙작전기념관</span><span class="hk-addr">인천광역시 연수구</span><span class="hk-tags"><span class="hk-chip in">🏠🌳 실내·실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a></div><a class="hk-more" href="/festival/?region=incheon">인천 47곳 전체 보기 →</a></details>
+            <p class="hk-credit">장소 정보는 호호플레이가 고른 곳을 공개된 안내로 확인해 정리했고, 사진은 한국관광공사 TourAPI(공공데이터포털) 제공이에요. 요금·운영시간은 바뀔 수 있으니 방문 전 확인해 주세요.</p>
+        </section>
+        <!-- HOME_KIDS_END -->
+                    </div>
+                </div>
+                <div class="hs-pane hs-games" data-pane="games">
+                    <button type="button" class="hs-head" data-p="games" aria-expanded="false"><b>🎮 플레이하기</b><span class="hs-hint"><i class="hs-h1">⤢ 넓게 보기</i><i class="hs-h2">↔ 반반 보기</i></span></button>
+                    <button type="button" class="hs-mini" data-p="games"><span class="hs-mini-ico">🎮</span><b>플레이하기</b><em>무료 게임 20종</em><u>눌러서 펼치기 ▸</u></button>
+                    <a class="hs-side hs-side-games" href="/game/" style="background:#e6e2f3"><img src="/data/home-poster/side-games.webp" alt="휴대용 게임기와 퍼즐, 카드, 주사위, 키보드가 떠 있는 파스텔 일러스트" width="600" height="800" loading="lazy" decoding="async"><span class="hs-side-body"><span class="hs-side-eye">호호플레이 게임</span><b>설치 없이 바로 즐기는<br>무료 게임 20종</b><u>전체 게임 보기 →</u></span></a>
+                    <div class="hs-body">
         <!-- HOME_GAMES_START -->
         <section class="home-games" aria-label="플레이하기 전체 게임">
             <div class="home-games-head"><h2>🎮 플레이하기 — 전체 게임 20종</h2><a href="/game/">전체 보기 →</a></div>
@@ -664,19 +754,49 @@
             <p class="home-games-foot">게임이 막힐 때는 <a href="/guides/index.html">게임공략</a>에서 조작법과 점수 올리는 요령을 확인해 보세요.</p>
         </section>
         <!-- HOME_GAMES_END -->
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <!-- HOME_KIDS_START -->
-        <section class="home-kids" aria-label="지역별 아이랑 나들이 장소">
-            <div class="home-kids-head"><h2>📍 지역별 아이랑 나들이 장소</h2><a href="/festival/">지도에서 보기 →</a></div>
-            <p class="home-kids-sub">지도에 올라 있는 장소 중 사진·소개·운영시간이 갖춰진 곳을 지역마다 5곳씩 골랐어요. 누르면 상세 정보가 팝업으로 열려요.</p>
-            <details class="hk-region" open><summary>서울 <span>아이랑 나들이 47곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0622.html"><img src="https://tong.visitkorea.or.kr/cms/resource/02/4029402_image2_1.jpg" alt="왕십리비트플렉스점 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">왕십리비트플렉스점</span><span class="hk-addr">서울특별시 성동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip">💰 요금 확인 필요</span></span></a><a class="hk-card" href="/festival/detail/kids-0701.html"><img src="https://tong.visitkorea.or.kr/cms/resource/06/3486306_image2_1.jpg" alt="목동아이스링크 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">목동아이스링크</span><span class="hk-addr">서울특별시 양천구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0615.html"><img src="https://tong.visitkorea.or.kr/cms/resource/17/3442117_image2_1.JPG" alt="서울숲 곤충식물원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">서울숲 곤충식물원</span><span class="hk-addr">서울 성동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0710.html"><img src="https://tong.visitkorea.or.kr/cms/resource/10/3505410_image2_1.jpg" alt="국립중앙박물관 어린이박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립중앙박물관 어린이박물관</span><span class="hk-addr">서울특별시 용산구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0676.html"><img src="https://tong.visitkorea.or.kr/cms/resource_photo/10/2907610_image2_1.jpg" alt="석촌호수 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">석촌호수</span><span class="hk-addr">서울특별시 송파구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=seoul">서울 47곳 전체 보기 →</a></details>
-            <details class="hk-region" open><summary>대전 <span>아이랑 나들이 35곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0317.html"><img src="https://tong.visitkorea.or.kr/cms/resource/19/4095119_image2_1.jpg" alt="대전예술의전당 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대전예술의전당</span><span class="hk-addr">대전광역시 서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip">💰 요금 확인 필요</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0070.html"><img src="https://tong.visitkorea.or.kr/cms/resource/42/3569842_image2_1.jpg" alt="장태산자연휴양림 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">장태산자연휴양림</span><span class="hk-addr">대전광역시 서구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0066.html"><img src="https://tong.visitkorea.or.kr/cms/resource/52/4057052_image2_1.jpg" alt="국립중앙과학관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립중앙과학관</span><span class="hk-addr">대전광역시 유성구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0067.html"><img src="https://tong.visitkorea.or.kr/cms/resource/95/4065395_image2_1.jpg" alt="대전시민천문대 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대전시민천문대</span><span class="hk-addr">대전광역시 유성구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0637.html"><img src="https://tong.visitkorea.or.kr/cms/resource/88/4055788_image2_1.png" alt="갑천 생태호수공원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">갑천 생태호수공원</span><span class="hk-addr">대전 서구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=daejeon">대전 35곳 전체 보기 →</a></details>
-            <details class="hk-region" open><summary>대구 <span>아이랑 나들이 44곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0036.html"><img src="https://tong.visitkorea.or.kr/cms/resource/91/3569991_image2_1.jpg" alt="83타워 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">83타워</span><span class="hk-addr">대구광역시 달서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0043.html"><img src="https://tong.visitkorea.or.kr/cms/resource/74/3407274_image2_1.jpg" alt="대구섬유박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대구섬유박물관</span><span class="hk-addr">대구광역시 동구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0032.html"><img src="https://tong.visitkorea.or.kr/cms/resource/24/4130624_image2_1.jpg" alt="향촌문화관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">향촌문화관</span><span class="hk-addr">대구광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0056.html"><img src="https://tong.visitkorea.or.kr/cms/resource/27/3567427_image2_1.JPG" alt="신전뮤지엄 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">신전뮤지엄</span><span class="hk-addr">대구광역시 북구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0030.html"><img src="https://tong.visitkorea.or.kr/cms/resource/44/4110644_image2_1.jpg" alt="대구근대역사관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">대구근대역사관</span><span class="hk-addr">대구광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=daegu">대구 44곳 전체 보기 →</a></details>
-            <details class="hk-region" open><summary>부산 <span>아이랑 나들이 54곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0102.html"><img src="https://tong.visitkorea.or.kr/cms/resource/97/4039597_image2_1.jpg" alt="국립부산과학관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">국립부산과학관</span><span class="hk-addr">부산광역시 기장군</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0105.html"><img src="https://tong.visitkorea.or.kr/cms/resource/19/3539019_image2_1.jpg" alt="부산영화체험박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">부산영화체험박물관</span><span class="hk-addr">부산광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 일부 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0100.html"><img src="https://tong.visitkorea.or.kr/cms/resource/99/3453999_image2_1.jpg" alt="영화의전당 라이브러리 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">영화의전당 라이브러리</span><span class="hk-addr">부산광역시 해운대구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0104.html"><img src="https://tong.visitkorea.or.kr/cms/resource/92/3544192_image2_1.jpg" alt="추억보물섬 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">추억보물섬</span><span class="hk-addr">부산광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0736.html"><img src="https://tong.visitkorea.or.kr/cms/resource/23/4111423_image2_1.jpg" alt="흰여울문화마을 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">흰여울문화마을</span><span class="hk-addr">부산광역시 영도구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span></span></a></div><a class="hk-more" href="/festival/?region=busan">부산 54곳 전체 보기 →</a></details>
-            <details class="hk-region" open><summary>인천 <span>아이랑 나들이 47곳</span></summary><div class="hk-row"><a class="hk-card" href="/festival/detail/kids-0694.html"><img src="https://tong.visitkorea.or.kr/cms/resource/53/4061653_image2_1.jpg" alt="인천대공원 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천대공원</span><span class="hk-addr">인천광역시 남동구</span><span class="hk-tags"><span class="hk-chip out">🌳 실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 유료</span></span></a><a class="hk-card" href="/festival/detail/kids-0007.html"><img src="https://tong.visitkorea.or.kr/cms/resource/66/3367566_image2_1.jpg" alt="상상플랫폼 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">상상플랫폼</span><span class="hk-addr">인천광역시 중구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip paid">💰 유료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0718.html"><img src="https://tong.visitkorea.or.kr/cms/resource/45/4056045_image2_1.jpg" alt="인천광역시립박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천광역시립박물관</span><span class="hk-addr">인천광역시 연수구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0717.html"><img src="https://tong.visitkorea.or.kr/cms/resource/55/4131055_image2_1.jpg" alt="녹청자박물관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">녹청자박물관</span><span class="hk-addr">인천광역시 서구</span><span class="hk-tags"><span class="hk-chip in">🏠 실내</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a><a class="hk-card" href="/festival/detail/kids-0021.html"><img src="https://tong.visitkorea.or.kr/cms/resource/97/3037297_image2_1.jpg" alt="인천상륙작전기념관 사진" width="220" height="150" loading="lazy" decoding="async"><span class="hk-name">인천상륙작전기념관</span><span class="hk-addr">인천광역시 연수구</span><span class="hk-tags"><span class="hk-chip in">🏠🌳 실내·실외</span><span class="hk-chip free">🆓 무료</span><span class="hk-chip park">🅿️ 주차 무료</span></span></a></div><a class="hk-more" href="/festival/?region=incheon">인천 47곳 전체 보기 →</a></details>
-            <p class="hk-credit">장소 정보는 호호플레이가 고른 곳을 공개된 안내로 확인해 정리했고, 사진은 한국관광공사 TourAPI(공공데이터포털) 제공이에요. 요금·운영시간은 바뀔 수 있으니 방문 전 확인해 주세요.</p>
-        </section>
-        <!-- HOME_KIDS_END -->
+    <script>
+    /* [ADD] 2026-12-13: 나들이·게임 좌우 분할 — 누른 쪽 넓히기 (모바일은 탭 전환) */
+    (function () {
+        var box = document.getElementById('hsplit');
+        if (!box) return;
+        var panes = box.querySelectorAll('.hs-pane');
+        var tabs = box.querySelectorAll('.hs-tab');
+        var heads = box.querySelectorAll('.hs-head');
+        var mq = window.matchMedia('(max-width: 767px)');
+        function setOpen(p) {
+            box.setAttribute('data-open', p);
+            for (var i = 0; i < panes.length; i++) {
+                var n = panes[i].getAttribute('data-pane');
+                panes[i].classList.toggle('is-open', p === n);
+                panes[i].classList.toggle('is-shut', !!p && p !== n);
+            }
+            for (var j = 0; j < tabs.length; j++) tabs[j].setAttribute('aria-selected', tabs[j].getAttribute('data-p') === p ? 'true' : 'false');
+            for (var k = 0; k < heads.length; k++) heads[k].setAttribute('aria-expanded', heads[k].getAttribute('data-p') === p ? 'true' : 'false');
+        }
+        box.addEventListener('click', function (e) {
+            var t = e.target;
+            var ctl = t.closest('.hs-head, .hs-mini, .hs-tab');
+            if (ctl) {
+                var p = ctl.getAttribute('data-p');
+                if (ctl.classList.contains('hs-head') && box.getAttribute('data-open') === p) setOpen('');
+                else setOpen(p);
+                return;
+            }
+            if (t.closest('a, summary, button, input')) return;
+            var pane = t.closest('.hs-pane');
+            if (pane && !box.getAttribute('data-open') && !mq.matches) setOpen(pane.getAttribute('data-pane'));
+        });
+        function fit() { if (mq.matches && !box.getAttribute('data-open')) setOpen('kids'); }
+        if (mq.addEventListener) mq.addEventListener('change', fit); else if (mq.addListener) mq.addListener(fit);
+        fit();
+        if (!box.getAttribute('data-open')) setOpen('');
+    })();
+    </script>
 
 <!-- 광고: 메인(홈) 한 곳만 — 최신 소식과 호호플레이 소개 사이, 검색·배너·버튼과 떨어진 자리. 게임·다른 페이지에는 광고 없음 -->
         <div class="hoho-content-ad" style="padding:8px 0 40px;text-align:center;">
