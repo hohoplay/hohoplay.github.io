@@ -11,6 +11,9 @@
   generate_community_posts.one_line_summary 를 그대로 가져다 씀). 한줄요약이 없는 글은 예전처럼 본문 앞부분.
   호호플레이 소식(blog/posts, 업데이트·공지)은 예전 방식 그대로다.
 
+[2026-12-13] 모든 페이지의 벨(🔔)이 같은 목록을 쓰도록 data/latest-news.json 도 함께 쓴다(bell.js 가 읽음).
+  index.html 에 표식이 없거나 index.html 이 없어도 JSON 은 쓴다(그 경우 index.html 은 건드리지 않음).
+
 동작
   1. blog/magazine/*.html 과 blog/posts/*.html (generate_community_posts.py 가 만든 정적 글)에서
      제목·날짜·요약(meta description)을 읽는다. index.html 같은 목록 페이지는 제외한다.
@@ -28,6 +31,7 @@
 import argparse
 import glob
 import html
+import json
 import os
 import re
 import sys
@@ -185,22 +189,49 @@ def render(posts):
     return '\n'.join(lines)
 
 
+def write_json(root, posts, dry):
+    """data/latest-news.json — 모든 페이지의 벨(bell.js)이 읽는 목록. 내용이 같으면 쓰지 않는다(멱등)."""
+    path = os.path.join(root, 'data', 'latest-news.json')
+    items = [{'url': p['url'], 'badge': p['badge'], 'title': p['title'], 'date': p['date']} for p in posts]
+    old = None
+    try:
+        with open(path, 'r', encoding='utf-8') as fp:
+            old = json.load(fp).get('items')
+    except Exception:
+        old = None
+    if old == items:
+        return False
+    if dry:
+        return True
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as fp:
+        fp.write(json.dumps({'updated': posts[0]['date'].replace('.', '-'), 'items': items}, ensure_ascii=False, indent=1) + '\n')
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
 
-    index_path = os.path.join(args.root, 'index.html')
-    with open(index_path, 'r', encoding='utf-8') as fp:
-        page = fp.read()
-    if page.count(START) != 1 or page.count(END) != 1 or page.index(START) > page.index(END):
-        print('오류: index.html 에서 HOME_LATEST 표식(START/END)을 한 쌍으로 찾지 못했습니다.', file=sys.stderr)
-        return 1
-
     posts = collect(args.root)
     if not posts:
-        print('정적 글을 하나도 읽지 못해 홈 최신 소식을 그대로 둡니다.', file=sys.stderr)
+        print('정적 글을 하나도 읽지 못해 최신 소식을 그대로 둡니다.', file=sys.stderr)
+        return 0
+
+    if write_json(args.root, posts, args.dry_run):
+        print('data/latest-news.json 갱신%s (최신 %d개)' % (' [dry-run]' if args.dry_run else '', len(posts)))
+
+    index_path = os.path.join(args.root, 'index.html')
+    try:
+        with open(index_path, 'r', encoding='utf-8') as fp:
+            page = fp.read()
+    except OSError:
+        print('index.html 을 읽지 못해 목록 JSON 만 갱신했습니다.')
+        return 0
+    if page.count(START) != 1 or page.count(END) != 1 or page.index(START) > page.index(END):
+        print('index.html 에 HOME_LATEST 표식(START/END)이 없어 JSON 만 갱신했습니다.')
         return 0
 
     # START~END 사이만 교체한다(START 앞의 들여쓰기는 그대로 유지).
