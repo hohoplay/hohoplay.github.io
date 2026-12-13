@@ -199,6 +199,11 @@
     // [ADD] 2026-11-18: 나들이픽 스크립트가 브라우저에 옛 버전으로 남아 있으면 팝업에서 블록이 비어 보이므로, 팝업 안에서는 항상 새 주소(?v=)로 불러온다.
     html = html.replace(/\/festival\/nearby-pick\.js(\?[^"'\s>]*)?/g, '/festival/nearby-pick.js?v=20261118');
     var head = '<base href="' + origin + path + '">' + FRAME_CSS + FRAME_JS.replace('__BASE__', origin + path);
+    // [ADD] 2026-12-13: 푸터 스크립트를 위에서 지우므로(= footer-nav.js 가 안 열림) "이 장소, 어땠나요?" 투표 카드는 팝업 안에서 직접 불러온다.
+    //   아이랑 나들이 장소(kids-0000) 상세페이지에만 붙는다. 되돌리려면 아래 3줄만 지우면 된다.
+    if (/id="nearby-pick"[^>]*data-id="kids-\d{4}"/.test(html)) {
+      head += '<script src="' + origin + '/festival/place-vote.js?v=20261213a" async><\/script>';
+    }
     if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + head; });
     return '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">' + head + '</head><body>' + html + '</body></html>';
   }
