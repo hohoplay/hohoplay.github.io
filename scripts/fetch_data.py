@@ -2019,7 +2019,7 @@ def update_kids_guide_section():
 # 홈에 넣은 /festival/detail-sheet.js 가 띄운다(링크는 일반 <a href> 라 스크립트가 없어도 상세페이지로 이동한다).
 HOME_KIDS_START = '<!-- HOME_KIDS_START -->'
 HOME_KIDS_END = '<!-- HOME_KIDS_END -->'
-HOME_KIDS_REGIONS = [('서울', 'seoul'), ('대전', 'daejeon'), ('대구', 'daegu'), ('부산', 'busan'), ('인천', 'incheon')]
+HOME_KIDS_REGIONS = [('서울', 'seoul'), ('대전', 'daejeon'), ('대구', 'daegu'), ('부산', 'busan'), ('인천', 'incheon'), ('광주', 'gwangju')]
 HOME_KIDS_PICK = 5
 HOME_KIDS_MAX_PAID = 2
 HOME_KIDS_SKIP_WORDS = ('에비뉴', '백화점', '호텔', '파라다이스', '공항')
