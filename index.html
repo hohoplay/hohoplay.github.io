@@ -256,6 +256,24 @@
         .ha-mini a { display: inline-block; font-size: 12px; font-weight: 700; text-decoration: none; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 999px; padding: 3px 11px; line-height: 1.5; }
         .ha-mini a:hover { background: #e0e7ff; }
 
+        /* [ADD] 2026-12-13: 소개를 게임 소개 포스터처럼 — 그림(제미나이) + 정적 HTML 글자·링크 (카드 6장). 글자는 전부 HTML 이라 검색 로봇이 읽는다 */
+        .hp-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        @media (min-width: 768px) { .hp-grid { grid-template-columns: 1fr 1fr; gap: 18px; } .hp-wide, .hp-sub { grid-column: 1 / -1; } }
+        .hp-sub { margin: 8px 0 -2px; text-align: center; font-size: 1.15rem; font-weight: 900; color: #1e293b; line-height: 1.4; }
+        .hp-sub small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #64748b; }
+        .hp-card { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid #e8ecf4; box-shadow: 0 2px 14px rgba(79,70,229,.07); }
+        .hp-card img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 100%); mask-image: linear-gradient(180deg, #000 80%, transparent 100%); }
+        .hp-body { position: relative; margin-top: -10px; padding: 0 20px 22px; text-align: center; }
+        .hp-wide .hp-body { max-width: 720px; margin-left: auto; margin-right: auto; }
+        .hp-eyebrow { display: block; font-size: 12.5px; font-weight: 800; color: #6d28d9; letter-spacing: .01em; }
+        .hp-card h3 { margin: 4px 0 8px; font-size: 1.3rem; font-weight: 900; line-height: 1.35; color: #1e1b4b; word-break: keep-all; }
+        .hp-card p { margin: 0 0 10px; font-size: 14px; line-height: 1.85; color: #475569; word-break: keep-all; }
+        .hp-card p a { color: #4f46e5; text-decoration: underline; text-underline-offset: 2px; font-weight: 700; }
+        .hp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin-top: 12px; }
+        .hp-chips > span { flex: 0 0 100%; font-size: 12.5px; font-weight: 800; color: #1e293b; }
+        .hp-chips a { display: inline-block; font-size: 12px; font-weight: 700; text-decoration: none; color: #4338ca; background: rgba(255,255,255,.85); border: 1px solid #c7d2fe; border-radius: 999px; padding: 3px 11px; line-height: 1.5; }
+        .hp-chips a:hover { background: #e0e7ff; }
+
         /* [ADD] 2026-12-12: 홈 "플레이하기 — 전체 게임 20종" (메인게임 10 + 미니게임 10). 표식 HOME_GAMES 사이는 직접 수정 */
         .home-games { margin: 0 0 34px; }
         .home-games-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
@@ -375,7 +393,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-  <meta name="build-version" content="20261213024910_b66e2735">
+  <meta name="build-version" content="20261213030913_073ae5fc">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -684,61 +702,91 @@
         })();
         </script>
 
-        <!-- 소개 (크롤러·사용자 모두에게 보이는 정적 텍스트) — 카드 3개 -->
+        <!-- 소개 (크롤러·사용자 모두에게 보이는 정적 텍스트) — 포스터형 카드 6장: 그림은 /data/home-poster/, 글자·링크는 전부 HTML -->
         <section class="home-about" aria-label="호호플레이 소개">
-            <div class="ha-grid">
-                <article class="ha-card">
-                    <h2><span class="ha-ic" style="background:#eef2ff">🎮</span>호호플레이는 이런 곳이에요</h2>
-                    <p>
-                        호호플레이(HOHO PLAY)는 아이와 주말을 계획하고 가볍게 즐길 나들이·게임·운세 도구를 한 곳에서 제공하는 무료 웹 서비스입니다.
-                        회원가입이나 설치 없이 브라우저에서 바로 이용할 수 있어요.
-                    </p>
-                    <p>
-                        아이와 어디 갈지 고민될 때는 <a href="/festival/">아이랑 나들이 지도</a>에서 전국의 축제와 가볼 만한 곳을 지역별로 찾고,
-                        날짜별 코스까지 확인해 보세요. 운영시간과 쉬는 날, 날씨에 맞춰 그날 갈 수 있는 곳 위주로 보여 드립니다.
-                    </p>
-                    <p>
-                        잠깐 쉬어 가고 싶을 때는 <a href="/game/">타이핑·퍼즐·러닝·레이싱 게임 10종</a>과 간단히 즐기는 미니게임 10종을 즐겨 보세요.
-                        사주·타로 등 계산 로직을 바탕으로 한 <a href="/fortune/">운세</a>와 키워드로 찾는 <a href="/dream/">꿈해몽 사전</a>,
-                        매주 새 주제로 열리는 <a href="/vote/">익명투표</a>, 5문제 <a href="/quiz/">상식테스트</a>,
-                        <a href="/blog/magazine/">호호 매거진</a>도 준비되어 있습니다.
-                    </p>
-                    <div class="ha-mini">
-                        <span>잠깐 즐기기 좋은 미니게임</span>
-                    <a href="/mgame1.html">사다리게임</a>
-                    <a href="/mgame2.html">동전 던지기</a>
-                    <a href="/mgame3.html">주사위 굴리기</a>
-                    <a href="/mgame4.html">행운의 룰렛</a>
-                    <a href="/mgame5.html">가위바위보</a>
-                    <a href="/mgame6.html">숫자 야구</a>
-                    <a href="/mgame7.html">틱택토</a>
-                    <a href="/mgame8.html">반응속도 테스트</a>
-                    <a href="/mgame9.html">카드 짝맞추기</a>
-                    <a href="/mgame10.html">두더지 잡기</a>
+            <h2 style="margin:0 0 12px;text-align:center;font-size:1.25rem;font-weight:900;color:#1e293b">🎮 호호플레이는 이런 곳이에요</h2>
+            <div class="hp-grid">
+                <article class="hp-card hp-wide" style="background:linear-gradient(90deg,#e5f1dd,#e9f2dd,#f7f5dc,#fcf5d9)">
+                    <img src="/data/home-poster/welcome.webp" alt="가족이 손을 잡고 놀이공원이 보이는 언덕길을 걸어가는 일러스트" width="960" height="400" loading="lazy" decoding="async">
+                    <div class="hp-body">
+                        <span class="hp-eyebrow">호호플레이는 이런 곳이에요</span>
+                        <h3>나들이 · 게임 · 운세를 한곳에서</h3>
+                        <p>
+                            호호플레이(HOHO PLAY)는 아이와 주말을 계획하고 가볍게 즐길 나들이·게임·운세 도구를 한 곳에서 제공하는 무료 웹 서비스입니다.
+                            회원가입이나 설치 없이 브라우저에서 바로 이용할 수 있어요.
+                        </p>
+                        <p>
+                            아래 순서대로 따라 하면 갈 곳 고르기부터 하루 일정표까지 한 번에 끝낼 수 있어요.
+                        </p>
+
                     </div>
                 </article>
+                <h3 class="hp-sub">🗺️ 아이랑 나들이, 이렇게 활용하세요<small>지도 → 코스·실내 → 고르기 → 일정표, 이 순서로 따라 해 보세요</small></h3>
+                <article class="hp-card" style="background:linear-gradient(90deg,#faf7ea,#faf7ea,#faf6ea,#faf6ea)">
+                    <img src="/data/home-poster/map.webp" alt="파스텔 색 한국 지도 위에 위치 핀과 건물 아이콘이 꽂혀 있고 가족이 지도를 바라보는 일러스트" width="960" height="421" loading="lazy" decoding="async">
+                    <div class="hp-body">
+                        <span class="hp-eyebrow">① 지도에서 찾기</span>
+                        <h3>아이랑 나들이 지도</h3>
+                        <p>
+                            먼저 <a href="/festival/">아이랑 나들이 지도</a>에서 지역을 고르면 그 지역의 축제와 아이랑 가볼 만한 곳을 지도에서 한눈에 볼 수 있습니다.
+                            전국의 축제와 가볼 만한 곳을 지역별로 찾고, 날짜별 코스까지 확인해 보세요. 운영시간과 쉬는 날, 날씨에 맞춰 그날 갈 수 있는 곳 위주로 보여 드립니다.
+                        </p>
 
-                <article class="ha-card">
-                    <h2><span class="ha-ic" style="background:#dcfce7">🗺️</span>아이랑 나들이, 이렇게 활용하세요</h2>
-                    <p>
-                        먼저 <a href="/festival/">아이랑 나들이 지도</a>에서 지역을 고르면 그 지역의 축제와 아이랑 가볼 만한 곳을 지도에서 한눈에 볼 수 있습니다.
-                        하루 일정이 필요하면 <a href="/blog/kids-course/">아이랑 나들이 코스</a>에서 지역별 코스 글을 읽어 보세요.
-                        비가 오거나 미세먼지가 심한 날에는 <a href="/blog/indoor-kids/">비 오는 날 아이랑 실내 나들이</a>에서 시·도별 실내 장소를 확인할 수 있고,
-                        어디로 갈지 정하기 어렵다면 <a href="/festival/worldcup.html">나들이 월드컵</a>, <a href="/festival/camping-worldcup.html">캠핑장 월드컵</a>,
-                        <a href="/festival/roulette.html">나들이·캠핑장·숲 룰렛</a>으로 가볍게 골라 볼 수 있고,
-                        조건만 고르면 추천해 주는 <a href="/festival/pick.html">오늘 어디 갈까</a>와 <a href="/festival/poster.html">축제 포스터</a>도 있으며,
-                        고른 장소는 <a href="/festival/tools.html">나들이 도구 모음</a>의 일정표로 하루 시간표를 짜서 인쇄하거나 PDF로 저장할 수 있습니다.
-                    </p>
-                    <div class="ha-mini">
-                        <span>바로가기</span>
-                        <a href="/festival/">나들이 지도</a>
-                        <a href="/blog/kids-course/">나들이 코스</a>
-                        <a href="/blog/indoor-kids/">실내 나들이</a>
-                        <a href="/festival/worldcup.html">나들이 월드컵</a>
-                        <a href="/festival/camping-worldcup.html">캠핑장 월드컵</a>
-                        <a href="/festival/pick.html">오늘 어디 갈까?</a>
-                        <a href="/festival/roulette.html">나들이·캠핑장·숲 룰렛</a>
-                        <a href="/festival/poster.html">축제 포스터</a>
+                        <div class="hp-chips"><a href="/festival/">나들이 지도</a><a href="/festival/poster.html">축제 포스터</a></div>
+                    </div>
+                </article>
+                <article class="hp-card" style="background:linear-gradient(90deg,#eef1de,#fcf3de,#faf3dd,#e4f1e0)">
+                    <img src="/data/home-poster/indoor.webp" alt="비 오는 날 창밖 공원과 무지개, 안쪽에는 아이들이 노는 밝은 실내 박물관과 놀이터가 보이는 일러스트" width="960" height="404" loading="lazy" decoding="async">
+                    <div class="hp-body">
+                        <span class="hp-eyebrow">② 코스 · 실내 보기</span>
+                        <h3>하루 코스, 비 오는 날 실내</h3>
+                        <p>
+                            하루 일정이 필요하면 <a href="/blog/kids-course/">아이랑 나들이 코스</a>에서 지역별 코스 글을 읽어 보세요.
+                            비가 오거나 미세먼지가 심한 날에는 <a href="/blog/indoor-kids/">비 오는 날 아이랑 실내 나들이</a>에서 시·도별 실내 장소를 확인할 수 있습니다.
+                        </p>
+
+                        <div class="hp-chips"><a href="/blog/kids-course/">나들이 코스</a><a href="/blog/indoor-kids/">실내 나들이</a></div>
+                    </div>
+                </article>
+                <article class="hp-card" style="background:linear-gradient(90deg,#fdf6e3,#fef6e3,#fdf5e3,#fdf5e3)">
+                    <img src="/data/home-poster/pick.webp" alt="큰 룰렛 판과 나들이 장소 월드컵 대진표, 트로피를 가족이 올려다보는 일러스트" width="960" height="540" loading="lazy" decoding="async" style="-webkit-mask-image:none;mask-image:none">
+                    <div class="hp-body" style="margin-top:6px">
+                        <span class="hp-eyebrow">③ 골라 보기</span>
+                        <h3>월드컵 · 룰렛으로 골라요</h3>
+                        <p>
+                            어디로 갈지 정하기 어렵다면 <a href="/festival/worldcup.html">나들이 월드컵</a>, <a href="/festival/camping-worldcup.html">캠핑장 월드컵</a>,
+                            <a href="/festival/roulette.html">나들이·캠핑장·숲 룰렛</a>으로 가볍게 골라 볼 수 있고,
+                            조건만 고르면 추천해 주는 <a href="/festival/pick.html">오늘 어디 갈까</a>와 <a href="/festival/poster.html">축제 포스터</a>도 있습니다.
+                        </p>
+
+                        <div class="hp-chips"><a href="/festival/worldcup.html">나들이 월드컵</a><a href="/festival/camping-worldcup.html">캠핑장 월드컵</a><a href="/festival/pick.html">오늘 어디 갈까?</a><a href="/festival/roulette.html">나들이·캠핑장·숲 룰렛</a></div>
+                    </div>
+                </article>
+                <article class="hp-card" style="background:linear-gradient(90deg,#fef8e7,#f9f6e9,#eaf5ed,#e5f4f1)">
+                    <img src="/data/home-poster/plan.webp" alt="일정표 수첩과 시계, 연필, 지도, 위치 핀 스티커가 놓인 책상 위에 가족이 서 있는 일러스트" width="960" height="418" loading="lazy" decoding="async">
+                    <div class="hp-body">
+                        <span class="hp-eyebrow">④ 일정표 짜기</span>
+                        <h3>하루 시간표를 한 장으로</h3>
+                        <p>
+                            고른 장소는 <a href="/festival/tools.html">나들이 도구 모음</a>의 일정표로 하루 시간표를 짜서 인쇄하거나 PDF로 저장할 수 있습니다.
+                        </p>
+
+                        <div class="hp-chips"><a href="/festival/tools.html">나들이 도구 모음</a></div>
+                    </div>
+                </article>
+                <article class="hp-card hp-wide" style="background:linear-gradient(90deg,#f5f8e9,#f5f8e9,#f6f7ea,#f6f7ea)">
+                    <img src="/data/home-poster/play.webp" alt="휴대용 게임기 화면과 퍼즐 조각, 카드, 주사위, 키보드, 별 마스코트가 둘러싼 가운데 가족이 서 있는 일러스트" width="960" height="429" loading="lazy" decoding="async">
+                    <div class="hp-body">
+                        <span class="hp-eyebrow">잠깐 쉬어 갈 땐</span>
+                        <h3>게임 · 운세 · 퀴즈도 가득</h3>
+                        <p>
+                            잠깐 쉬어 가고 싶을 때는 <a href="/game/">타이핑·퍼즐·러닝·레이싱 게임 10종</a>과 간단히 즐기는 미니게임 10종을 즐겨 보세요.
+                            사주·타로 등 계산 로직을 바탕으로 한 <a href="/fortune/">운세</a>와 키워드로 찾는 <a href="/dream/">꿈해몽 사전</a>,
+                            매주 새 주제로 열리는 <a href="/vote/">익명투표</a>, 5문제 <a href="/quiz/">상식테스트</a>,
+                            <a href="/blog/magazine/">호호 매거진</a>도 준비되어 있습니다.
+                        </p>
+
+                        <div class="hp-chips"><span>잠깐 즐기기 좋은 미니게임</span><a href="/mgame1.html">사다리게임</a><a href="/mgame2.html">동전 던지기</a><a href="/mgame3.html">주사위 굴리기</a><a href="/mgame4.html">행운의 룰렛</a><a href="/mgame5.html">가위바위보</a><a href="/mgame6.html">숫자 야구</a><a href="/mgame7.html">틱택토</a><a href="/mgame8.html">반응속도 테스트</a><a href="/mgame9.html">카드 짝맞추기</a><a href="/mgame10.html">두더지 잡기</a></div>
                     </div>
                 </article>
             </div>
