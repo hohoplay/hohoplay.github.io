@@ -2045,6 +2045,30 @@ def _home_kids_addr(addr):
     return ' '.join(t[:2])
 
 
+# [ADD] 2026-12-13: 홈 카드 배지 — 아이랑 나들이 지도(camp-plan.js tagsOf)와 같은 이모지·말투.
+#   실내/실외 + 요금(무료·유료) + 주차(무료·유료). 주차는 에디터에서 확인해 둔 장소(parking 'free'|'paid')만 붙이고,
+#   확인 안 한 곳은 아무것도 안 붙인다(주차장이 없다고 오해하지 않게 — 지도 일정표와 같은 규칙).
+HOME_KIDS_PLACE_CHIP = {'실내': ('in', '🏠 실내'), '실외': ('out', '🌳 실외'), '실내외': ('in', '🏠🌳 실내·실외')}
+HOME_KIDS_COST_CHIP = {'완전무료': ('free', '🆓 무료'), '유료': ('paid', '💰 유료'),
+                       '유료(일부 무료 조건 있음)': ('paid', '💰 일부 무료')}
+
+
+def _home_kids_chips(p):
+    """카드 하단 배지 HTML: [실내/실외] [무료/유료] [주차 무료/유료]."""
+    chips = []
+    pt = HOME_KIDS_PLACE_CHIP.get(p.get('placeType', ''))
+    if pt:
+        chips.append(pt)
+    chips.append(HOME_KIDS_COST_CHIP.get(p.get('costTag', ''), ('', '💰 요금 확인 필요')))
+    if p.get('parking') == 'free':
+        chips.append(('park', '🅿️ 주차 무료'))
+    elif p.get('parking') == 'paid':
+        chips.append(('park', '🅿️ 주차 유료'))
+    return '<span class="hk-tags">' + ''.join(
+        '<span class="hk-chip%s">%s</span>' % ((' ' + c) if c else '', html.escape(t)) for c, t in chips) + '</span>'
+
+
+
 def build_home_kids_html(places):
     esc = html.escape
     cards_by = {}
@@ -2085,13 +2109,12 @@ def build_home_kids_html(places):
         for p in cards_by[name]:
             cid = esc(str(p.get('contentid')))
             title = esc(p.get('title') or '')
-            tag = f"{p.get('placeType', '')} · {KIDS_COST_SHORT.get(p.get('costTag', ''), '비용 확인 필요')}".strip(' ·')
             img = esc(_home_kids_img(p.get('image')), quote=True)
             cards.append(
                 f'<a class="hk-card" href="/festival/detail/{cid}.html">'
                 f'<img src="{img}" alt="{title} 사진" width="220" height="150" loading="lazy" decoding="async">'
                 f'<span class="hk-name">{title}</span><span class="hk-addr">{esc(_home_kids_addr(p.get("addr")))}</span>'
-                f'<span class="hk-tag">{esc(tag)}</span></a>')
+                f'{_home_kids_chips(p)}</a>')
         parts.append(
             f'            <details class="hk-region" open><summary>{name} <span>아이랑 나들이 {totals[name]}곳</span></summary>'
             f'<div class="hk-row">{"".join(cards)}</div>'
