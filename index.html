@@ -297,6 +297,10 @@
         .home-games-foot { font-size: 12.5px; color: #64748b; line-height: 1.6; margin: 4px 2px 0; }
         .home-games-foot a { color: #4f46e5; text-decoration: underline; text-underline-offset: 2px; }
 
+        /* [ADD] 2026-12-13: 홈 본문 마우스 왼쪽 드래그(글자 선택·그림 끌어가기) 금지. 검색창·입력칸은 그대로 입력·선택 가능 */
+        #content { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        #content input, #content textarea, #content [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+        #content img, #content a { -webkit-user-drag: none; }
         /* [ADD] 2026-12-13: 나들이(왼쪽)·게임(오른쪽) 좌우 분할. data-open="" 반반 / "kids"·"games" 눌린 쪽이 넓어짐. 모바일(767px 이하)은 탭으로 한 쪽씩 */
         .hsplit { margin: 0 0 34px; }
         .hsplit .home-games, .hsplit .home-kids { margin: 0; }
@@ -336,12 +340,6 @@
         .hs-side-eye { display: block; font-size: 11px; font-weight: 800; color: #7c3aed; margin-bottom: 4px; }
         .hs-side-body b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; color: #1e1b4b; word-break: keep-all; margin-bottom: 10px; }
         .hs-side-body u { display: inline-block; text-decoration: none; font-size: 12px; font-weight: 800; color: #fff; background: #7c3aed; border-radius: 999px; padding: 6px 14px; }
-        /* [ADD] 2026-12-13: PC(768px 이상)는 장소 카드를 옆으로 밀지(드래그) 않고 줄바꿈해 모두 보이게 — 모바일은 기존처럼 옆으로 밀기 */
-        @media (min-width: 768px) {
-            .hsplit .hk-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px 10px; overflow: visible; scroll-snap-type: none; }
-            .hsplit .hk-card { flex: none; min-width: 0; }
-            .hsplit .hk-card img { width: 100%; height: auto; aspect-ratio: 220 / 150; object-fit: cover; }
-        }
         @media (min-width: 768px) {
             .hs-pane.is-shut { position: sticky; top: 92px; }
             .hs-pane.is-shut .hs-side { display: block; }
@@ -801,6 +799,17 @@
         if (mq.addEventListener) mq.addEventListener('change', fit); else if (mq.addListener) mq.addListener(fit);
         fit();
         if (!box.getAttribute('data-open')) setOpen('');
+    })();
+    </script>
+
+    <script>
+    /* [ADD] 2026-12-13: 홈 본문에서 마우스 드래그로 글자 선택·그림/링크 끌어가기 금지 (입력칸 제외) */
+    (function () {
+        var box = document.getElementById('content');
+        if (!box) return;
+        function inField(t) { return !!(t && t.closest && t.closest('input, textarea, [contenteditable="true"]')); }
+        box.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        box.addEventListener('selectstart', function (e) { if (!inField(e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement)) e.preventDefault(); });
     })();
     </script>
 
