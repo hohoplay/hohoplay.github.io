@@ -2303,6 +2303,30 @@ ${info.usage}`;
             }
             return t;
         }
+        // [ADD] 2026-12-14 총운 풀이·시간대 팁 — /data/fortune_detail.json (chinese_fortune_1000 · zodiac_fortune_1000 · zodiac_fortune_improved · chinese_zodiac_fortunes 에서 추린 것)
+        //   오늘·내일 탭에서만 사용. 데이터가 아직 안 왔거나 없으면 빈 값 → 기존 화면 그대로.
+        function _fdEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function _fdPool(pair, lo){
+            if(!pair || !pair[0]) return [];
+            var pool = lo ? pair[0].concat(pair[1] || []) : pair[0];
+            return pool.length ? pool : (pair[1] || []);
+        }
+        function _fdPick(v, tabKey, totalStar){
+            var FD = window._FD;
+            if(!FD || (tabKey !== 'today' && tabKey !== 'tomorrow')) return null;
+            var lo = totalStar < 2.5;
+            var cp = _fdPool(FD.ch && FD.ch[v.chinese.name], lo);
+            var zp = _fdPool(FD.zd && FD.zd[v.zodiac.name], lo);
+            var ct = FD.ct && FD.ct[v.chinese.name];
+            var r = {
+                ch: cp.length ? seededRnd(cp, v.S('총운풀이띠')) : '',
+                zd: zp.length ? seededRnd(zp, v.S('총운풀이별')) : '',
+                zt: (FD.zt && FD.zt[v.zodiac.name]) || '',
+                ct: ct || null,
+                line: (ct && ct.ln && ct.ln.length) ? seededRnd(ct.ln, v.S('띠한마디')) : ''
+            };
+            return (r.ch || r.zd || r.zt || r.ct) ? r : null;
+        }
         // 오늘·내일·이번주·이달 탭 결과 전체. v: {year,month,day,age,gender,calType,lunarNote,userName,chinese,zodiac,time,timeMsg,scores,totalText,sections,S,withStory}
         function buildTodayWebtoon(v){
             const tabKey = v.tab || 'today', P = WT_PERIOD[tabKey] || WT_PERIOD.today;
@@ -2328,6 +2352,7 @@ ${info.usage}`;
             }).join('');
             const ageLine = v.calType + ' · ' + v.year + '년 ' + v.month + '월 ' + v.day + '일 · 만 ' + v.age + '세 · ' + v.gender + '성';
             const timeLabel = (v.time && v.time !== '모름') ? (v.time + ' 기운') : P.energy;
+            const _fd = _fdPick(v, tabKey, star.total);
             const summary = '<div id="'+v.cardId+'" style="background:#F5F3FF;border-radius:20px;padding:16px;color:#1E1B3A;display:flex;flex-direction:column;gap:14px;font-family:inherit">'
                 + '<div style="background:#4B2EDB;border-radius:24px;padding:24px 22px;color:#FFFFFF;display:flex;flex-direction:column;gap:16px">'
                 + (v.userName ? '<div style="font-size:15px;font-weight:900">'+v.userName+'</div>' : '')
@@ -2344,6 +2369,8 @@ ${info.usage}`;
                 + '</div>'
                 + '<div style="background:#EAE3FF;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">'
                 + '<div><div style="font-size:13px;font-weight:700;color:#3B22B8">총운</div><p style="margin:6px 0 0;font-size:16px;font-weight:500;line-height:1.7">'+_wtTime(v.totalText, tabKey)+'</p></div>'
+                + (_fd && _fd.ch ? '<div><div style="font-size:13px;font-weight:700;color:#3B22B8">'+_fdEsc(v.chinese.name)+' 풀이</div><p style="margin:6px 0 0;font-size:15px;font-weight:400;line-height:1.75">'+_fdEsc(_wtTime(_fd.ch, tabKey))+'</p></div>' : '')
+                + (_fd && _fd.zd ? '<div><div style="font-size:13px;font-weight:700;color:#3B22B8">'+_fdEsc(v.zodiac.name)+' 풀이</div><p style="margin:6px 0 0;font-size:15px;font-weight:400;line-height:1.75">'+_fdEsc(_wtTime(_fd.zd, tabKey))+'</p></div>' : '')
                 + '<div style="align-self:flex-start;padding:8px 14px;border-radius:999px;background:#FFFFFF;color:#3B22B8;font-size:13px;font-weight:700;line-height:1.4">'+P.best+' · '+best.label+'</div></div>'
                 + '<div style="font-size:18px;font-weight:700">한눈에 보기</div>'
                 + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">'+tiles+'</div></div>';
@@ -2366,11 +2393,35 @@ ${info.usage}`;
                 + '<p style="margin:6px 0 12px;font-size:13px;line-height:1.6;color:#5B5878">고양이 상담사와 함께 '+P.sub+' 자세히 들어봐요.</p>'
                 + '<div style="display:flex;flex-direction:column;gap:8px">'+cuts.join('')+'</div></div>';
             // ── 글로 자세히 읽기: 기존 문장을 그대로 접어서 보관 ──
-            const more = v.sections.slice(1).map(function(s){
+            const more = v.sections.map(function(s){
                 return '<div style="background:#F5F3FF;border-radius:12px;padding:14px;margin-bottom:10px"><div style="font-size:12px;color:#5B5878;margin-bottom:6px;font-weight:700">'+s.icon+' '+s.label+'</div><div style="font-size:14px;line-height:1.85;color:#1E1B3A">'+_wtTime(s.text, tabKey)+'</div></div>';
             }).join('');
             const details = '<details style="margin-top:16px;border:1px solid #E6E2F5;border-radius:16px;padding:14px 16px;background:#FFFFFF"><summary style="cursor:pointer;font-size:14px;font-weight:700;color:#3B22B8">글로 자세히 읽기</summary><div style="margin-top:12px">'+more+'</div></details>';
-            return _wrapO + summary + story + details + _wrapC;
+            // ── 시간대 팁 (오늘·내일만, 데이터 있을 때만) — 이미지 저장 카드 밖 ──
+            let timeTips = '';
+            if(_fd && (_fd.ct || _fd.zt)){
+                const dayWord = tabKey === 'today' ? '오늘' : '내일';
+                const box = 'border:1px solid #E6E2F5;border-radius:14px;padding:14px 16px;background:#F5F3FF';
+                const lab = 'font-size:12px;font-weight:700;color:#3B22B8;margin-bottom:6px';
+                const tx  = 'margin:0;font-size:14px;line-height:1.75;color:#1E1B3A';
+                let cards = '';
+                if(_fd.ct){
+                    const c = _fd.ct;
+                    cards += '<div style="'+box+'"><div style="'+lab+'">'+_fdEsc(v.chinese.name)+'</div>'
+                        + '<div style="font-size:15px;font-weight:700;color:#1E1B3A">⭐ 좋은 시간 · '+_fdEsc(c.pk)+'</div><p style="'+tx+';margin-top:4px">'+_fdEsc(_wtTime(c.pt, tabKey))+'</p>'
+                        + '<div style="font-size:15px;font-weight:700;color:#1E1B3A;margin-top:10px">🌙 쉬어 갈 시간 · '+_fdEsc(c.lw)+'</div><p style="'+tx+';margin-top:4px">'+_fdEsc(_wtTime(c.lt, tabKey))+'</p>'
+                        + (_fd.line ? '<p style="'+tx+';margin-top:12px;padding-top:10px;border-top:1px dashed #D9D3F0">'+_fdEsc(_wtTime(_fd.line, tabKey))+'</p>' : '')
+                        + '</div>';
+                }
+                if(_fd.zt){
+                    cards += '<div style="'+box+'"><div style="'+lab+'">'+_fdEsc(v.zodiac.name)+'</div>'
+                        + '<p style="'+tx+'">'+_fdEsc(_wtTime(_fd.zt, tabKey))+'</p></div>';
+                }
+                timeTips = '<div style="margin-top:18px"><h2 style="margin:0;font-size:18px;font-weight:700;color:#1E1B3A">'+dayWord+'의 시간대 팁</h2>'
+                    + '<p style="margin:6px 0 12px;font-size:13px;line-height:1.6;color:#5B5878">띠와 별자리에 맞춰 집중하기 좋은 때와 쉬어 가면 좋은 때를 골랐어요.</p>'
+                    + '<div style="display:flex;flex-direction:column;gap:10px">'+cards+'</div></div>';
+            }
+            return _wrapO + summary + timeTips + story + details + _wrapC;
         }
 
         function showFortuneTab(tab, data, targetId){
@@ -6295,6 +6346,21 @@ ${info.usage}`;
                 console.log('[HOHO] chinese_weekly_story.csv 로드 완료');
             }
         } catch(e) { console.warn('[HOHO] chinese_weekly_story.csv 로드 실패'); }
+    })();
+
+    // [ADD] 2026-12-14 fortune_detail.json 로드 — 총운 풀이·시간대 팁 (chinese_fortune_1000 · zodiac_fortune_1000 · zodiac_fortune_improved · chinese_zodiac_fortunes 발췌)
+    //   결과가 먼저 그려졌다면(데이터보다 빨리 눌렀을 때) 한 번만 다시 그림. 실패하면 기존 화면 그대로.
+    (async function loadFortuneDetail() {
+        try {
+            var rd = await fetch('/data/fortune_detail.json?v=20261214');
+            if (rd.ok) {
+                window._FD = await rd.json();
+                console.log('[HOHO] fortune_detail.json 로드 완료');
+                try {
+                    if (document.getElementById('today-card') && typeof showFortuneTab === 'function' && window._frCur) showFortuneTab(window._frCur);
+                } catch(e2) {}
+            }
+        } catch(e) { console.warn('[HOHO] fortune_detail.json 로드 실패'); }
     })();
 
     // category_reasons.csv 로드 — "별빛이 오솔길로 내려오는 밤"(후보24×카테고리7=168개 이유 문구), 블로그 미경유
