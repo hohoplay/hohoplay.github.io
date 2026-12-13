@@ -540,6 +540,38 @@ function loadPlaces(cb,i){i=i||0;if(i>=DATA_URLS.length){cb(new Error("data"));r
 function seasonOf(m){return m==12||m<=2?"winter":m<=5?"spring":m<=8?"summer":"fall";}
 function inSeason(p,m){var st=p.seasonTag;if(st&&st.length&&st.indexOf(seasonOf(m))<0)return false;
   var th=p.themes;if(th){var a=[].concat(th);if(a.indexOf("cherry")>=0&&!(m==3||m==4))return false;if(a.indexOf("foliage")>=0&&!(m==10||m==11))return false;if(a.indexOf("winter")>=0&&!(m==12||m<=2))return false;}return true;}
+/* [2026-12-14] 매주 정해진 요일에 쉬는 곳 찾기 (0=일 … 6=토). 운영시간 글자에서 확실히 읽히는 경우만 판정하고, 애매하면 빈 배열(= 거르지 않음). 공휴일 개관·휴관은 반영하지 않음 */
+function weeklyClosed(hours){
+  var h=String(hours||""); if(!h||/자료마다|달라/.test(h)) return [];
+  var D="일월화수목금토", set={};
+  h=h.replace(/(요일)\s*\([^)]*\)/g,"$1");
+  function addDays(seg){
+    var m, re=/(?<![가-힣])([월화수목금토일])\s*[~\-]\s*([월화수목금토일])(?=요일|\s|[·,]|$)/g, used=[];
+    while((m=re.exec(seg))){var a=D.indexOf(m[1]),b=D.indexOf(m[2]);
+      if(/[째]|마지막|격주/.test(seg.slice(Math.max(0,m.index-8),m.index))) continue;
+      for(var i=a;;i=(i+1)%7){set[i]=1;if(i===b)break;}
+      used.push([m.index,m.index+m[0].length]);}
+    re=/(?<![가-힣])([월화수목금토일])(?=요일|\s*[·,/]\s*[월화수목금토일](?:요일|\s*[·,/]|\s|$))/g;
+    while((m=re.exec(seg))){
+      var inR=used.some(function(u){return m.index>=u[0]&&m.index<u[1];}); if(inR) continue;
+      if(/(첫|둘|셋|넷|다섯)째|번째|마지막|격주|매월|매달|방학|하절기|동절기|성수기|비수기/.test(seg.slice(Math.max(0,m.index-10),m.index))) continue;
+      set[D.indexOf(m[1])]=1;}
+  }
+  var kw=/정기휴무|휴관|휴무|휴원|휴장|정기휴/g, m;
+  while((m=kw.exec(h))){
+    var before=h.slice(Math.max(0,m.index-60),m.index);
+    var cut=-1,tr=/\d{1,2}(?::\d{2}|시)\s*(?:까지|분|\))?/g,t;
+    while((t=tr.exec(before))) cut=t.index+t[0].length;
+    var sd=Math.max(before.lastIndexOf("."),before.lastIndexOf(";")),op=-1,orx=/운영|개관|오픈|이용/g,o;
+    while((o=orx.exec(before))) op=o.index+o[0].length;
+    var s=Math.max(cut,sd+1,op,0); addDays(before.slice(s));
+    var after=h.slice(m.index+m[0].length, m.index+m[0].length+40);
+    var fm=/^일?\s*[:：]\s*(?:매주\s*)?([^.;\n]{0,24})/.exec(after) || /^일?\s*\(?\s*매주\s*([^.;\n)]{0,20})/.exec(after);
+    if(fm) addDays(fm[1].split(/\d{1,2}:\d{2}/)[0]);
+  }
+  var r=Object.keys(set).map(Number); return r.length>=7?[]:r;
+}
+function closedToday(p,dow){if(p._cl===undefined)p._cl=weeklyClosed(p.hours);return p._cl.indexOf(dow)>=0;}
 function km(a,b){var R=6371,dr=Math.PI/180,dl=(b.lat-a.lat)*dr,dn=(b.lng-a.lng)*dr,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*dr)*Math.cos(b.lat*dr)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x));}
 function todayFortune(y,m,d){
   var chinese=getChineseZodiac(y),zodiac=getZodiacSign(m,d),tab="today",S=function(s){return _fortuneSeed(y,m,d,tab+s);};
@@ -559,7 +591,10 @@ function calc(o){
   var cnt=[0,0,0,0,0];P.forEach(function(p){cnt[SE[p.s]]++;cnt[BE[p.b]]++;});
   var lack=0,strong=0;for(var i=1;i<5;i++){if(cnt[i]<cnt[lack])lack=i;if(cnt[i]>cnt[strong])strong=i;}
   var F=todayFortune(o.y,o.m,o.d),seed=hashStr(o.y+"-"+o.m+"-"+o.d+"|"+ty+"-"+tm+"-"+td);
-  var cand=PLACES.filter(function(p){return(o.region==="전체"||p._r===o.region)&&(o.sub==="전체"||p._s===o.sub)&&inSeason(p,tm)&&(!o.free||/무료/.test(p.costTag||""))&&(!o.indoor||p.placeType!=="실외");});
+  var dow=now.getDay();
+  var cand0=PLACES.filter(function(p){return(o.region==="전체"||p._r===o.region)&&(o.sub==="전체"||p._s===o.sub)&&inSeason(p,tm)&&(!o.free||/무료/.test(p.costTag||""))&&(!o.indoor||p.placeType!=="실외");});
+  var cand=cand0.filter(function(p){return !closedToday(p,dow);});
+  if(!cand.length)cand=cand0;
   var winter=(tm==12||tm<=2);
   cand.forEach(function(p){var s=0;if(p._e===lack)s+=3;if(p._e===tel)s+=1;
     if(R.pref==="실내"&&p.placeType!=="실외")s+=2;
