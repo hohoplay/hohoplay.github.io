@@ -13,6 +13,17 @@
     }
   } catch (e) {}
 })();
+// [ADD] 2026-12-13: 아이랑 나들이 장소 상세페이지(와 지도의 상세 팝업)에서만 "이 장소, 어땠나요?" 키워드 투표 카드를 읽는다.
+(function () {
+  try {
+    var np = document.getElementById('nearby-pick');
+    if (np && /^kids-\d{4}$/.test(np.getAttribute('data-id') || '') && !window.__hppv && !document.getElementById('hppv-js')) {
+      var pv = document.createElement('script');
+      pv.id = 'hppv-js'; pv.src = '/festival/place-vote.js?v=20261213a'; pv.async = true;
+      document.body.appendChild(pv);
+    }
+  } catch (e) {}
+})();
 (function () {
   'use strict';
   if (window.__hpbn) return;
