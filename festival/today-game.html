@@ -34,6 +34,22 @@ th{background:#f3efff;color:var(--pd);text-align:left;padding:8px}td{padding:8px
 .note{font-size:12px;color:#9ca3af;line-height:1.8;margin-top:10px}
 @media print{body{background:#fff}.noprint{display:none}}
 .st{font-size:14px;line-height:1.95;color:#374151;word-break:keep-all;margin-bottom:8px}ol.st{padding-left:20px}.q{font-size:14px;font-weight:700;color:var(--pd);margin:10px 0 2px}.card table{margin-top:8px}.card td,.card th{font-size:13px}@media print{.static{display:none}}.toc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:2.3}.toc b{color:var(--pd);margin-right:6px}.toc a{display:inline-block;margin:0 6px 0 0;padding:2px 10px;border-radius:20px;background:#f3efff;color:var(--pd);text-decoration:none;white-space:nowrap}.toc a:hover{background:#e4dbff}.card{position:relative}.back{position:absolute;right:16px;top:18px;font-size:12px;color:#7c3aed;text-decoration:none}html{scroll-behavior:smooth}section.card,#tool{scroll-margin-top:12px}.ck{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:0 6px}.dim{color:#9ca3af;font-size:12px}.sm{font-size:12px;color:#4b5563}.warn{color:#b45309;font-size:12px}.pick h3 a{color:var(--pd);text-decoration:none;border-bottom:1px dotted #a78bfa}.card td{vertical-align:top}</style>
+<!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
+<style id="no-drag-style">
+html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-ms-user-select:text;user-select:text}
+img,a{-webkit-user-drag:none;user-drag:none}
+</style>
+<script>
+(function(){
+  function inField(t){
+    if(t && t.nodeType===3) t=t.parentElement;
+    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart',function(e){ e.preventDefault(); });
+})();
+</script>
 <!-- HN_CSS_START -->
 <style>
   /* 호호 매거진 등과 같은 상단 메뉴 마크업이 Tailwind 없이도 똑같이 보이도록, 그 마크업의 클래스만 옮긴 CSS */
@@ -85,22 +101,6 @@ th{background:#f3efff;color:var(--pd);text-align:left;padding:8px}td{padding:8px
   @media (min-width: 1024px) { nav.hn-std .lg\:px-8 { padding-left: 32px; padding-right: 32px; } }
 </style>
 <!-- HN_CSS_END -->
-<!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
-<style id="no-drag-style">
-html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-ms-user-select:text;user-select:text}
-img,a{-webkit-user-drag:none;user-drag:none}
-</style>
-<script>
-(function(){
-  function inField(t){
-    if(t && t.nodeType===3) t=t.parentElement;
-    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
-  }
-  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); });
-  document.addEventListener('dragstart',function(e){ e.preventDefault(); });
-})();
-</script>
 </head><body>
 <!-- HN_START -->
 <nav class="hn-std bg-white/80 backdrop-blur-md border-b sticky top-0 z-50 shadow-sm">
@@ -171,12 +171,12 @@ img,a{-webkit-user-drag:none;user-drag:none}
                     <div id="nt-panel" class="nt-panel" hidden>
                         <div class="nt-head"><b>🔔 최신 소식</b><a href="/blog/">전체 글 보기 →</a></div>
                         <!-- HOME_LATEST_START -->
-                        <ul class="nt-list" data-latest="/blog/magazine/80.html">
+                        <ul class="nt-list" data-latest="/blog/magazine/84.html">
+                            <li><a href="/blog/magazine/84.html"><span class="nt-badge">호호 매거진</span><span class="nt-title">서울 아이랑 무료 나들이 28곳: 실내·실외로 나눠 본 확인 기준</span><span class="nt-date">2026.12.14</span></a></li>
+                            <li><a href="/blog/posts/83.html"><span class="nt-badge">호호플레이 소식</span><span class="nt-title">정일 2026.12.14 · 호호플레이 업데이트 내용</span><span class="nt-date">2026.12.14</span></a></li>
+                            <li><a href="/blog/posts/82.html"><span class="nt-badge">호호플레이 소식</span><span class="nt-title">오늘(12/12) 업데이트 소식 update-2026-12-12</span><span class="nt-date">2026.12.13</span></a></li>
+                            <li><a href="/blog/posts/81.html"><span class="nt-badge">호호플레이 소식</span><span class="nt-title">운세 2.0 업데이트: 웹툰으로 보는 운세와 더 간단해진 메뉴 (2026년 12월 12일)</span><span class="nt-date">2026.12.12</span></a></li>
                             <li><a href="/blog/magazine/80.html"><span class="nt-badge">호호 매거진</span><span class="nt-title">아이랑 나들이 지도 장소 정보는 어떻게 조사할까: 출처·확인 기준·한계</span><span class="nt-date">2026.12.10</span></a></li>
-                            <li><a href="/blog/posts/79.html"><span class="nt-badge">호호플레이 소식</span><span class="nt-title">수정일 2026.12.08 · 호호플레이 업데이트 내용</span><span class="nt-date">2026.12.08</span></a></li>
-                            <li><a href="/blog/magazine/78.html"><span class="nt-badge">호호 매거진</span><span class="nt-title">아이 직업 체험 가능한 곳 4곳 비교: 한국잡월드·키자니아 부산·드림닥터·청소년경찰학교 연령·요금·예약</span><span class="nt-date">2026.12.07</span></a></li>
-                            <li><a href="/blog/posts/77.html"><span class="nt-badge">호호플레이 소식</span><span class="nt-title">수정일 2026.12.05 · 호호플레이 업데이트 내용</span><span class="nt-date">2026.12.06</span></a></li>
-                            <li><a href="/blog/magazine/76.html"><span class="nt-badge">호호 매거진</span><span class="nt-title">전국 어린이 체험시설 지역별 비교: 실내 비율·무료 비율·예약 문구로 본 119곳</span><span class="nt-date">2026.12.06</span></a></li>
                         </ul>
                         <!-- HOME_LATEST_END -->
                     </div>
