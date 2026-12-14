@@ -85,6 +85,22 @@ th{background:#f3efff;color:var(--pd);text-align:left;padding:8px}td{padding:8px
   @media (min-width: 1024px) { nav.hn-std .lg\:px-8 { padding-left: 32px; padding-right: 32px; } }
 </style>
 <!-- HN_CSS_END -->
+<!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
+<style id="no-drag-style">
+html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-ms-user-select:text;user-select:text}
+img,a{-webkit-user-drag:none;user-drag:none}
+</style>
+<script>
+(function(){
+  function inField(t){
+    if(t && t.nodeType===3) t=t.parentElement;
+    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart',function(e){ e.preventDefault(); });
+})();
+</script>
 </head><body>
 <!-- HN_START -->
 <nav class="hn-std bg-white/80 backdrop-blur-md border-b sticky top-0 z-50 shadow-sm">
