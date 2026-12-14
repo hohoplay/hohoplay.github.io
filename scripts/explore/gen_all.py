@@ -12,7 +12,7 @@ def img_or_ph(p):
     return (('https://'+u[7:]) if u.startswith('http://') else u) or ph_img(p)
 def img(u): return ('https://'+u[7:]) if (u or '').startswith('http://') else (u or '')
 SIDO={'seoul':'서울','busan':'부산','daegu':'대구','incheon':'인천','daejeon':'대전','sejong':'세종','gyeonggi':'경기','gangwon':'강원','chungbuk':'충북','gyeongbuk':'경북','gyeongnam':'경남','chungnam':'충남','jeonbuk':'전북','jeonnam':'전남','gwangju':'광주','ulsan':'울산','jeju':'제주'}
-courses={}
+_raw={}   # 코스 글에서 읽은 원본(요일별로 아래 build_courses 가 다시 걸러서 쓴다)
 for f in sorted(glob.glob('blog/kids-course/*.html')):
     b=os.path.basename(f)
     if b=='index.html': continue
@@ -23,7 +23,7 @@ for f in sorted(glob.glob('blog/kids-course/*.html')):
     names=[re.sub('<[^>]+>','',m).strip() for m in re.findall(r'<h[23][^>]*>\s*\d+\.\s*(.*?)</h[23]>',s,flags=re.S)]
     ps=[byt[n][0] for n in names if byt.get(n) and byt[n][0].get('lat')]
     if len(ps)<3: print('SKIP',b,len(names),len(ps)); continue
-    courses.setdefault(key,[]).append((b[:-5],key,area,ps,len(names)))
+    _raw.setdefault(key,[]).append((b[:-5],key,area,ps,len(names)))
 # [ADD] 코스 글에 담기지 않은 장소를 같은 시·군의 가까운 곳끼리 묶어 자동 코스로 채운다(모든 지역에 코스가 나오도록).
 _RKS=[('seoul',('서울',)),('daejeon',('대전',)),('daegu',('대구',)),('busan',('부산',)),('incheon',('인천',)),('gyeonggi',('경기',)),('sejong',('세종',)),('gangwon',('강원',)),('chungbuk',('충청북도','충북')),('gyeongbuk',('경상북도','경북')),('gyeongnam',('경상남도','경남')),('chungnam',('충청남도','충남')),('jeonbuk',('전북','전라북도')),('jeonnam',('전라남도','전남')),('gwangju',('광주','전남광주')),('ulsan',('울산',)),('jeju',('제주',))]
 def _rk0(a):
@@ -76,53 +76,97 @@ def fit_group(cands,T,maxn=4):
         if len(ch)>len(best): best=ch
         if len(best)>=maxn: break
     return _nn(best) if best else []
-_fixed={}
-for _k,_v in courses.items():
-    _nv=[]
-    for (_slug,_key,_area,_ps,_n) in _v:
-        _short=_area.split(' ',1)[1] if ' ' in _area else _area
-        _same=[p for p in _ps if _short.startswith('세종') or _sgg(p)==_short]
-        if len(_same)>=2: _ps=_same
-        _g=fit_group(_ps,leg_max(_key))
-        if len(_g)<2: print('DROP',_slug,'(구간이 길어 2곳 미만)'); continue
-        if len(_g)<min(4,len(_ps)): print('SPLIT',_slug,len(_ps),'->',len(_g))
-        _pcs=[x for x in split_chain(_g) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
-        if not _pcs: print('DROP',_slug,'(나눈 뒤 2곳 미만)'); continue
-        if len(_pcs)>1 or len(_pcs[0])<len(_g): print('CUT',_slug,[len(x) for x in _pcs])
-        for _j,_pc in enumerate(_pcs):
-            # 첫 코스는 코스 글 주소를 그대로 쓰고, 나뉜 나머지는 자동 코스처럼 따로 번호를 붙인다(코스 글 링크 없음)
-            _nv.append((_slug if _j==0 else f'auto-{_slug}-{_j+1}',_key,_area,_pc,_n))   # 카드·지도에는 구간 기준을 통과한 곳만 쓴다(top[:4] 가 곧 _pc)
-    _fixed[_k]=_nv
-courses={k:v for k,v in _fixed.items() if v}
-_shown={p['contentid'] for v in courses.values() for x in v for p in x[3][:4]}
-_unc={}
-for _p in P:
-    if _p['contentid'] in _shown or not _p.get('lat') or not _p.get('lng'): continue
-    _k=_rk0(_p['addr'])
-    if _k: _unc.setdefault(_k,[]).append(_p)
-for _k,_ps in _unc.items():
-    _rem=sorted(_ps,key=lambda p:(_sgg(p),p['title']));_n=0
-    while _rem:
-        _seed=_rem.pop(0);_grp=[_seed]
-        # [FIX] 2026-12-12: 자동 코스는 같은 시·군·구 안의 장소끼리만 묶는다(예전엔 25km 안이면 다른 구·군 장소도 섞여
-        #       "노원구 코스에 성동구 장소", "경남 고성군 코스에 남해 장소"처럼 라벨과 실제 장소가 어긋났다). 같은 구·군에서
-        #       짝을 못 찾은 1곳은 코스를 만들지 않는다(전체 목록에는 그대로 보인다).
-        _T=leg_max(_k)   # [FIX] 2026-12-14: 구간 거리 기준(도심 10km / 그 외 20km)을 넘지 않게만 묶는다(예전엔 최대 50km)
-        for _lim in sorted({l for l in (6,12,25,50) if l<=_T}|{_T}):
-            _cand=sorted([q for q in _rem if _sgg(q)==_sgg(_seed) and d(_seed,q)<=_lim],key=lambda q:d(_seed,q))
-            for q in _cand:
-                if len(_grp)>=4: break
-                if q not in _grp and _ok(_grp+[q],_T): _grp.append(q)
-            if len(_grp)>=3: break
-        if len(_grp)<2:
-            continue
-        _pcs=[x for x in split_chain(_nn(_grp)) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
-        _used={q['contentid'] for x in _pcs for q in x}
-        for q in _grp[1:]:
-            if q['contentid'] in _used: _rem.remove(q)   # 혼자 남은 곳은 다음 짝 찾기에 다시 쓴다
-        for _pc in _pcs:
-            _n+=1
-            courses.setdefault(_k,[]).append((f'auto-{_k}-{_n}',_k,SIDO[_k]+' '+_sgg(_pc[0]),_pc,len(_pc)))
+# [ADD] 2026-12-14(3): 요일별 코스. 장소의 hours 글자에서 "매주 쉬는 요일"(예: 매주 월요일 휴관)을 뽑아(scripts/explore/closed_days.py,
+#   장소에 closedDays="월화" 처럼 직접 적으면 그 값이 우선) 그 요일에 쉬는 곳을 빼고 코스를 다시 묶는다. 요일마다 만든 코스 중 같은 것은
+#   한 장으로 합치고, 카드에 data-dw(일~토 7칸, 1=그날 보임)를 달아 날짜 버튼(오늘·내일·주말·직접 선택)에 맞춰 보여 준다.
+#   · 첫 화면 숫자·메타 설명에 쓰는 코스 수는 쉬는 곳이 가장 적은 요일(REF) 기준이다.
+#   · 월 1~2회 쉬는 곳(첫째·셋째 월요일 등), 공휴일·임시휴관은 반영하지 않는다(방문 전 확인 안내 유지).
+_cdsp=_iu.spec_from_file_location('_cd','scripts/explore/closed_days.py'); _cdm=_iu.module_from_spec(_cdsp); _cdsp.loader.exec_module(_cdm)
+def _closed_py(p):   # 월=0 … 일=6
+    if 'closedDays' in p:
+        return {_cdm.D.index(c) for c in str(p.get('closedDays') or '') if c in _cdm.D}
+    return _cdm.parse(p.get('hours'),p['title'])[0]
+_CL={p['contentid']:_closed_py(p) for p in P}
+def build_courses(closed,verbose=False):
+    _log=print if verbose else (lambda *a:None)
+    _fixed={}
+    for _k,_v in _raw.items():
+        _nv=[]
+        for (_slug,_key,_area,_ps0,_n) in _v:
+            _ps=[p for p in _ps0 if p['contentid'] not in closed]
+            if len(_ps)<2: _log('DROP',_slug,'(쉬는 곳을 빼면 2곳 미만)'); continue
+            _short=_area.split(' ',1)[1] if ' ' in _area else _area
+            _same=[p for p in _ps if _short.startswith('세종') or _sgg(p)==_short]
+            if len(_same)>=2: _ps=_same
+            _g=fit_group(_ps,leg_max(_key))
+            if len(_g)<2: _log('DROP',_slug,'(구간이 길어 2곳 미만)'); continue
+            if len(_g)<min(4,len(_ps)): _log('SPLIT',_slug,len(_ps),'->',len(_g))
+            _pcs=[x for x in split_chain(_g) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
+            if not _pcs: _log('DROP',_slug,'(나눈 뒤 2곳 미만)'); continue
+            if len(_pcs)>1 or len(_pcs[0])<len(_g): _log('CUT',_slug,[len(x) for x in _pcs])
+            for _j,_pc in enumerate(_pcs):
+                # 첫 코스는 코스 글 주소를 그대로 쓰고, 나뉜 나머지는 자동 코스처럼 따로 번호를 붙인다(코스 글 링크 없음)
+                _nv.append((_slug if _j==0 else f'auto-{_slug}-{_j+1}',_key,_area,_pc,_n))   # 카드·지도에는 구간 기준을 통과한 곳만 쓴다(top[:4] 가 곧 _pc)
+        _fixed[_k]=_nv
+    cs={k:v for k,v in _fixed.items() if v}
+    _shown={p['contentid'] for v in cs.values() for x in v for p in x[3][:4]}
+    _unc={}
+    for _p in P:
+        if _p['contentid'] in _shown or _p['contentid'] in closed or not _p.get('lat') or not _p.get('lng'): continue
+        _k=_rk0(_p['addr'])
+        if _k: _unc.setdefault(_k,[]).append(_p)
+    for _k,_ps in _unc.items():
+        _rem=sorted(_ps,key=lambda p:(_sgg(p),p['title']));_n=0
+        while _rem:
+            _seed=_rem.pop(0);_grp=[_seed]
+            # [FIX] 2026-12-12: 자동 코스는 같은 시·군·구 안의 장소끼리만 묶는다(예전엔 25km 안이면 다른 구·군 장소도 섞여
+            #       "노원구 코스에 성동구 장소", "경남 고성군 코스에 남해 장소"처럼 라벨과 실제 장소가 어긋났다). 같은 구·군에서
+            #       짝을 못 찾은 1곳은 코스를 만들지 않는다(전체 목록에는 그대로 보인다).
+            _T=leg_max(_k)   # [FIX] 2026-12-14: 구간 거리 기준(도심 10km / 그 외 20km)을 넘지 않게만 묶는다(예전엔 최대 50km)
+            for _lim in sorted({l for l in (6,12,25,50) if l<=_T}|{_T}):
+                _cand=sorted([q for q in _rem if _sgg(q)==_sgg(_seed) and d(_seed,q)<=_lim],key=lambda q:d(_seed,q))
+                for q in _cand:
+                    if len(_grp)>=4: break
+                    if q not in _grp and _ok(_grp+[q],_T): _grp.append(q)
+                if len(_grp)>=3: break
+            if len(_grp)<2:
+                continue
+            _pcs=[x for x in split_chain(_nn(_grp)) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
+            _used={q['contentid'] for x in _pcs for q in x}
+            for q in _grp[1:]:
+                if q['contentid'] in _used: _rem.remove(q)   # 혼자 남은 곳은 다음 짝 찾기에 다시 쓴다
+            for _pc in _pcs:
+                _n+=1
+                cs.setdefault(_k,[]).append((f'auto-{_k}-{_n}',_k,SIDO[_k]+' '+_sgg(_pc[0]),_pc,len(_pc)))
+    return cs
+_JS2PY=lambda w:(w+6)%7                      # JS getDay(일=0) → 월=0
+_closed_by_wd={w:frozenset(c for c,s_ in _CL.items() if _JS2PY(w) in s_) for w in range(7)}
+REF=min(range(7),key=lambda w:(len(_closed_by_wd[w]),0 if w==6 else 1))   # 쉬는 곳이 가장 적은 요일(동률이면 토요일)
+_memo={}; _byd={}
+for _w in [REF]+[w for w in range(7) if w!=REF]:
+    _sigk=_closed_by_wd[_w]
+    if _sigk not in _memo: _memo[_sigk]=build_courses(_sigk,verbose=(_w==REF))
+    _byd[_w]=_memo[_sigk]
+_cnt_ref={k:len(v) for k,v in _byd[REF].items()}
+print('요일별 쉬는 곳(일~토):',[len(_closed_by_wd[w]) for w in range(7)],'기준 요일',REF,'· 요일별 코스 수',[sum(len(v) for v in _byd[w].values()) for w in range(7)])
+courses={}; _seen={}; _used_slugs=set(); _autoN={}
+for _w in [REF]+[w for w in range(7) if w!=REF]:
+    for _k,_v in _byd[_w].items():
+        for (_slug,_key,_area,_ps,_n) in _v:
+            _sg=(_key,tuple(sorted(p['contentid'] for p in _ps[:4])))
+            if _sg not in _seen:
+                _post=None
+                if _slug.startswith('auto-'):
+                    _autoN[_key]=_autoN.get(_key,0)+1; _fs=f'auto-{_key}-{_autoN[_key]}'
+                else:
+                    _post=_slug; _fs=_slug; _j=2
+                    while _fs in _used_slugs: _fs=f'{_slug}-v{_j}'; _j+=1
+                _used_slugs.add(_fs)
+                _e=[_fs,_key,_area,_ps,_n,_post,['0']*7]
+                courses.setdefault(_key,[]).append(_e); _seen[_sg]=_e
+            _seen[_sg][6][_w]='1'
+for _v in courses.values():
+    for _e in _v: _e[6]=''.join(_e[6])
 TOPICS=[('mus','🏛️','박물관·전시',('박물관','미술관','전시','기념관','역사관','문화관','아트','뮤지엄','문학관')),
  ('sci','🔬','과학·체험',('과학','천문','체험','로봇','키자니아','우주','생태','교육')),
  ('park','🌳','공원·자연',('공원','수목원','숲','호수','해변','정원','휴양림','산책','저수지','강변','마을','섬')),
@@ -155,7 +199,7 @@ PKFEE={}
 for _p in P:
     if _p.get('parking') in ('free','paid'): PKFEE[_p['contentid']]=_p['parking']
 PKSET|=set(PKFEE)
-def card(slug,key,area,allp,n_all):
+def card(slug,key,area,allp,n_all,post=None,mask=None):
     top=allp[:4]
     stops=[top[0]]; rest=top[1:]
     while rest:
@@ -173,9 +217,9 @@ def card(slug,key,area,allp,n_all):
     th=''.join(f'<i style="background-image:url(\'{img_or_ph(x)}\')"></i>' for x in (stops+stops)[:3])
     area_short=area.split(' ',1)[1] if ' ' in area else area
     tps=sorted({t for x in stops for t in topics_of(x['title'])}); fee=fee_of(stops)
-    return f'''<article class="card" data-id="{slug}" data-stops="{html.escape(json.dumps([[float(x['lat']),float(x['lng']),x['title']] for x in stops],ensure_ascii=False))}" data-lat="{sum(float(x['lat']) for x in stops)/len(stops):.5f}" data-lng="{sum(float(x['lng']) for x in stops)/len(stops):.5f}" data-in="{sum(1 for x in stops if x.get('placeType')=='실내')}" data-ar="{html.escape(area_short)}" data-tp="{' '.join(tps)}" data-fee="{fee}" data-pk="{sum(1 for x in stops if x['contentid'] in PKSET)}"><div class="thumbs">{th}</div><div class="body"><div class="reg">{html.escape(area)}{" · 자동 추천" if slug.startswith("auto-") else ""}</div><h3>{html.escape(area_short)} 하루 코스</h3>
+    return f'''<article class="card" data-id="{slug}" data-dw="{mask or '1111111'}" data-rf="{(mask or '1111111')[REF]}" data-stops="{html.escape(json.dumps([[float(x['lat']),float(x['lng']),x['title']] for x in stops],ensure_ascii=False))}" data-lat="{sum(float(x['lat']) for x in stops)/len(stops):.5f}" data-lng="{sum(float(x['lng']) for x in stops)/len(stops):.5f}" data-in="{sum(1 for x in stops if x.get('placeType')=='실내')}" data-ar="{html.escape(area_short)}" data-tp="{' '.join(tps)}" data-fee="{fee}" data-pk="{sum(1 for x in stops if x['contentid'] in PKSET)}"><div class="thumbs">{th}</div><div class="body"><div class="reg">{html.escape(area)}{" · 자동 추천" if slug.startswith("auto-") else ""}</div><h3>{html.escape(area_short)} 하루 코스</h3>
 <p class="dist"></p><p class="inb">🏠 이 코스 {len(stops)}곳 중 실내 {sum(1 for x in stops if x.get('placeType')=='실내')}곳 · 실내외 {sum(1 for x in stops if x.get('placeType')=='실내외')}곳</p><p class="sub">등록 {n_all}곳 중 대표 {len(stops)}곳 · <span style="white-space:nowrap">💰 요금 무료 {free}곳</span></p><ol>{li}</ol>
-<button type="button" class="go plan" data-course="{slug}">📅 이 코스로 일정표 만들기</button><a class="go2" href="/festival/?region={key}">🗺️ 지도로 보기</a>{"" if slug.startswith("auto-") else f'<a class="more" href="/blog/kids-course/{slug}.html">코스 전체 {n_all}곳 보기 →</a>'}</div></article>'''
+<button type="button" class="go plan" data-course="{slug}">📅 이 코스로 일정표 만들기</button><a class="go2" href="/festival/?region={key}">🗺️ 지도로 보기</a>{"" if (post or slug).startswith("auto-") else f'<a class="more" href="/blog/kids-course/{post or slug}.html">코스 전체 {n_all}곳 보기 →</a>'}</div></article>'''
 ICON={'seoul': '🗼', 'daejeon': '🔬', 'daegu': '🍎', 'busan': '🌉', 'incheon': '✈️', 'gyeonggi': '🏙️', 'sejong': '🏛️', 'gangwon': '⛰️', 'chungbuk': '🌿', 'gyeongbuk': '🏯', 'gyeongnam': '🌊', 'chungnam': '🌾', 'jeonbuk': '🍚', 'jeonnam': '🌴', 'gwangju': '🎨', 'ulsan': '🐋', 'jeju': '🍊'}
 TOP5=['seoul','daejeon','daegu','busan','incheon']
 ROW=TOP5+['gyeonggi','sejong','gangwon','chungbuk','gyeongbuk','gyeongnam','chungnam','jeonbuk','jeonnam','gwangju','ulsan','jeju']
@@ -183,20 +227,24 @@ secs='';chips='';tot=0;rbtn={};subrows=''
 for key,lab in SIDO.items():
     v=courses.get(key)
     if not v: continue
-    tot+=len(v)
-    rbtn[key]=f'<button type="button" class="rg" data-k="{key}"><span class="ic">{ICON[key]}<em>{len(v)}</em></span><span class="lb">{lab}</span></button>'
+    vr=_byd[REF].get(key,[])   # 첫 화면 숫자·설명은 기준 요일 코스로(요일을 바꾸면 JS가 다시 센다)
+    tot+=len(vr)
+    rbtn[key]=f'<button type="button" class="rg" data-k="{key}"><span class="ic">{ICON[key]}<em>{len(vr)}</em></span><span class="lb">{lab}</span></button>'
     if len(v)>1:
         _ac={}
         for x in v:
             _n=x[2].split(" ",1)[1] if " " in x[2] else x[2]
+            _ac.setdefault(_n,0)
+        for x in vr:
+            _n=x[2].split(" ",1)[1] if " " in x[2] else x[2]
             _ac[_n]=_ac.get(_n,0)+1
         _it=sorted(_ac.items(),key=lambda t:-t[1]); _fold=len(_it)>6
-        subrows+=f'<div class="subr fc{" xf fold" if _fold else ""}" data-g="ar"><button type="button" class="on" data-a="">{SIDO[key]} 전체 <span class="cn">{len(v)}</span></button>'+''.join(f'<button type="button" class="{"xh" if (_fold and i>=5) else ""}" data-a="{html.escape(n)}">{html.escape(n)} <span class="cn">{c}</span></button>' for i,(n,c) in enumerate(_it))+(f'<button type="button" class="xmore" data-x="1" data-n="{len(_it)-5}">+ {len(_it)-5}곳 전체 보기 ▾</button>' if _fold else '')+'</div>'
+        subrows+=f'<div class="subr fc{" xf fold" if _fold else ""}" data-g="ar"><button type="button" class="on" data-a="">{SIDO[key]} 전체 <span class="cn">{len(vr)}</span></button>'+''.join(f'<button type="button" class="{"xh" if (_fold and i>=5) else ""}" data-a="{html.escape(n)}">{html.escape(n)} <span class="cn">{c}</span></button>' for i,(n,c) in enumerate(_it))+(f'<button type="button" class="xmore" data-x="1" data-n="{len(_it)-5}">+ {len(_it)-5}곳 전체 보기 ▾</button>' if _fold else '')+'</div>'
     sub=subrows; subrows=''
-    shown={p['contentid'] for x in v for p in x[3][:4]}
+    shown={p['contentid'] for x in vr for p in x[3][:4]}
     tot_k=sum(1 for p in P if _rk0(p['addr'])==key)
     cov=f'<p class="nt cov">🗺 이 지역 아이랑 장소 <b>{tot_k}곳</b> 중 <b>{len(shown)}곳</b>이 코스에 담겨 보여요. 나머지는 코스에 못 담았거나 그날 쉬는 곳이에요. <a href="/festival/?region={key}">전체 목록으로 보기</a></p>'
-    secs+=f'<section id="r-{key}"><h2>{lab} <small>코스 {len(v)}개</small></h2>{sub}{cov}<div class="grid">'+''.join(card(*x) for x in v)+'</div></section>'
+    secs+=f'<section id="r-{key}"><h2>{lab} <small>코스 {len(vr)}개</small></h2>{sub}{cov}<div class="grid">'+''.join(card(*x) for x in v)+'</div></section>'
 tpl=open(ASSET+'/course_cards_sample.html',encoding='utf-8').read()
 css=re.search(r'<style>.*?</style>',tpl,flags=re.S).group(0).replace('</style>','''.chips{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.chip{text-decoration:none}
 section{scroll-margin-top:56px}h2{font-size:19px;margin:22px 0 10px}h2 small{font-size:13px;color:var(--sub);font-weight:700;margin-left:6px}
@@ -233,11 +281,14 @@ JS=r'''<script>
 (function(){var q=document.getElementById('q'),ind=document.getElementById('indoor'),res=document.getElementById('sres'),st='',tp='',fee='',pk='';
 var cards=[].slice.call(document.querySelectorAll('.card')),secs=[].slice.call(document.querySelectorAll('section[id^=r-]'));
 var bs=[].slice.call(document.querySelectorAll('.rg[data-k]')),sh=document.getElementById('sheet'),ov=document.getElementById('ov');
-cards.forEach(function(c){c._t=(c.textContent||'').replace(/\s+/g,'').toLowerCase();c._in=/실내/.test(c.textContent);c._tp=' '+(c.getAttribute('data-tp')||'')+' ';c._fee=c.getAttribute('data-fee');c._pk=+c.getAttribute('data-pk')||0;c._wo=(c.textContent.match(/🌳 실외/g)||[]).length;[].forEach.call(c.querySelectorAll('li'),function(l){if(l.textContent.indexOf('🌳 실외')>-1)l.classList.add('wo')});});
+cards.forEach(function(c){c._t=(c.textContent||'').replace(/\s+/g,'').toLowerCase();c._in=/실내/.test(c.textContent);c._tp=' '+(c.getAttribute('data-tp')||'')+' ';c._fee=c.getAttribute('data-fee');c._pk=+c.getAttribute('data-pk')||0;c._dw=c.getAttribute('data-dw')||'';c._wo=(c.textContent.match(/🌳 실외/g)||[]).length;[].forEach.call(c.querySelectorAll('li'),function(l){if(l.textContent.indexOf('🌳 실외')>-1)l.classList.add('wo')});});
 secs.forEach(function(s){s._ar='';});
 function sheet(on){sh.classList.toggle('on',on);ov.classList.toggle('on',on);}
+/* [ADD] 2026-12-14: 고른 날짜(없으면 오늘, 한국 시간)의 요일(일=0)에 열려 있는 코스만 보여 준다 */
+function curDay(){var s=window.__dsel;if(s){var p=String(s).split('-');if(p.length===3)return new Date(+p[0],+p[1]-1,+p[2]).getDay();}return new Date(Date.now()+9*3600000).getUTCDay();}
+function dayok(c){return !c._dw||c._dw.charAt(curDay())!=='0';}
 function run(){var w=q.value.replace(/\s+/g,'').toLowerCase(),n=0,sub=false;
-var tot0=0;secs.forEach(function(sec){var vis=0,c0=0,hc=0,am={},fo=sec.querySelector('.subr.fold'),hs={};if(fo)[].forEach.call(fo.querySelectorAll('button.xh'),function(x){hs[x.getAttribute('data-a')]=1});[].forEach.call(sec.querySelectorAll('.card'),function(c){var b0=(!w||c._t.indexOf(w)>-1)&&(!ind.checked||c._in)&&(!near||!rad||c._km<=rad)&&(!tp||c._tp.indexOf(' '+tp+' ')>-1)&&(!fee||c._fee===fee)&&(!pk||c._pk>0);var hid=!!(fo&&!sec._ar&&hs[c.getAttribute('data-ar')]);var ok=b0&&!hid&&(!sec._ar||c.getAttribute('data-ar')===sec._ar);if(b0&&hid)hc++;if(b0){c0++;var a0=c.getAttribute('data-ar');am[a0]=(am[a0]||0)+1}c.style.display=ok?'':'none';if(ok){vis++;n++}});sec.style.display=(vis||sec._ar)?'':'none';if(sec._ar)sub=true;
+var tot0=0;secs.forEach(function(sec){var vis=0,c0=0,hc=0,am={},fo=sec.querySelector('.subr.fold'),hs={};if(fo)[].forEach.call(fo.querySelectorAll('button.xh'),function(x){hs[x.getAttribute('data-a')]=1});[].forEach.call(sec.querySelectorAll('.card'),function(c){var b0=(!w||c._t.indexOf(w)>-1)&&(!ind.checked||c._in)&&(!near||!rad||c._km<=rad)&&(!tp||c._tp.indexOf(' '+tp+' ')>-1)&&(!fee||c._fee===fee)&&(!pk||c._pk>0)&&dayok(c);var hid=!!(fo&&!sec._ar&&hs[c.getAttribute('data-ar')]);var ok=b0&&!hid&&(!sec._ar||c.getAttribute('data-ar')===sec._ar);if(b0&&hid)hc++;if(b0){c0++;var a0=c.getAttribute('data-ar');am[a0]=(am[a0]||0)+1}c.style.display=ok?'':'none';if(ok){vis++;n++}});sec.style.display=(vis||sec._ar)?'':'none';if(sec._ar)sub=true;
 [].forEach.call(sec.querySelectorAll('.subr button'),function(b){if(b.hasAttribute('data-x'))return;var a=b.getAttribute('data-a'),n=a?(am[a]||0):c0,e=b.querySelector('.cn');if(e)e.textContent=n;if(a)b.classList.toggle('z',!n)});
 var xm=sec.querySelector('.xmore');if(xm)xm.textContent=fo?('+ '+xm.getAttribute('data-n')+'곳'+(hc?' · 코스 '+hc+'개':'')+' 전체 보기 ▾'):'접기 ▴';
 tot0+=c0;[].forEach.call(document.querySelectorAll('.rg[data-k="'+sec.id.slice(2)+'"]'),function(b){var e=b.querySelector('em');if(e)e.textContent=c0;b.classList.toggle('z',!c0)});});
@@ -271,12 +322,14 @@ var t={today:late?'🌙 저녁 6시 반이 지나 오늘 갈 수 있는 시간�
 tom:(auto?'🌙 저녁 6시 반이 지나 내일 코스를 먼저 보여드려요. ':'')+'📅 '+f(add(1))+' 운영시간 기준이에요.',
 wk:'📅 주말('+f(sat)+'·'+f(sun)+') 운영시간 기준이에요. 주말에만 여는 곳·휴관일은 방문 전 확인하세요.'}[k];note.textContent=t;}
 function setDate(d){var z=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(d<z)d=z;var mx=add(60);if(d>mx)d=mx;cur=d;btns.forEach(function(b){b.classList.remove('on')});cin.classList.add('on');dl.textContent='📆 '+f(d);pk.value=iso(d);
-var wk=d.getDay()===0||d.getDay()===6;note.textContent='📅 '+f(d)+' 운영시간 기준이에요.'+(wk?' 주말이라 평일과 운영시간이 다른 곳이 있어요.':' 평일엔 월요일 휴관인 곳이 많으니 방문 전 확인하세요.');}
+var wk=d.getDay()===0||d.getDay()===6;note.textContent='📅 '+f(d)+' 운영시간 기준이에요.'+(wk?' 주말이라 평일과 운영시간이 다른 곳이 있어요.':' 쉬는 요일이 확인된 곳은 이 날짜 코스에서 뺐어요. 공휴일·임시휴관은 방문 전 확인하세요.');}
 btns.forEach(function(b){b.addEventListener('click',function(){pick(b.getAttribute('data-d'),false)})});
 pk.addEventListener('change',function(){if(pk.value){var p=pk.value.split('-');setDate(new Date(+p[0],+p[1]-1,+p[2]))}});
 document.getElementById('dprev').addEventListener('click',function(){var base=cur||(function(){var a=btns.filter(function(b){return b.classList.contains('on')})[0];var k=a&&a.getAttribute('data-d');return k==='tom'?add(1):k==='wk'?sat:now})();setDate(add(-1,base))});
 document.getElementById('dnext').addEventListener('click',function(){var base=cur||(function(){var a=btns.filter(function(b){return b.classList.contains('on')})[0];var k=a&&a.getAttribute('data-d');return k==='tom'?add(1):k==='wk'?sat:now})();setDate(add(1,base))});
 pick(late?'tom':'today',late);})();
+/* [ADD] 날짜를 바꾸면(버튼·◀▶·직접 선택) 그 요일에 맞는 코스로 다시 보여 준다. 날짜 값(__dsel)을 먼저 넣는 쪽 리스너가 끝난 뒤 돌리려고 한 박자 늦춘다 */
+(function(){function again(){setTimeout(run,0)}document.getElementById('dbtn').addEventListener('click',again);document.getElementById('dprev').addEventListener('click',again);document.getElementById('dnext').addEventListener('click',again);document.getElementById('dpick').addEventListener('change',again);})();
 
 /* 내 주변 */
 var near=false,pos=null,rad=0,nearSec=null,nbtn=document.getElementById('nearbtn');
@@ -308,7 +361,7 @@ def _rk(a):
     return ''
 _pc={}
 for _p in P: _pc[_rk(_p['addr'])]=_pc.get(_rk(_p['addr']),0)+1
-_cards=''.join(f'<a class="rc" href="/festival/?region={k}" data-k="{k}"><b>{lab} 아이랑 나들이</b><span>장소 {_pc.get(k,0)}곳'+(f' · 코스 {len(courses[k])}개' if k in courses else '')+'</span></a>' for k,lab,_ in _REG)
+_cards=''.join(f'<a class="rc" href="/festival/?region={k}" data-k="{k}"><b>{lab} 아이랑 나들이</b><span>장소 {_pc.get(k,0)}곳'+(f' · 코스 {_cnt_ref[k]}개' if _cnt_ref.get(k) else '')+'</span></a>' for k,lab,_ in _REG)
 REGCARDS=f'<section id="region-cards" aria-label="지역별 아이랑 갈만한 곳 모음"><h2 class="rch">🗺️ 지역별 아이랑 갈만한 곳 모음</h2><p class="rcs">전국 17개 시·도, 장소 {len(P)}곳. 지역을 누르면 그 지역 코스·장소로 이동해요.</p><div class="rcg">{_cards}</div></section>\n'
 open(WORK+'/regcards.html','w',encoding='utf-8').write(REGCARDS)
 RCCSS=''
@@ -333,7 +386,7 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button><button type="button" data-v="60">60km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
 <div class="dt"><p class="rgt">언제 가나요?</p><div class="dbtn" id="dbtn"><button type="button" data-d="today"><b>오늘</b><span></span></button><button type="button" data-d="tom"><b>내일</b><span></span></button><button type="button" data-d="wk"><b>주말</b><span></span></button></div><div class="cal"><button type="button" id="dprev" aria-label="전날">◀</button><label class="cin" for="dpick"><span id="dlab">📆 날짜 직접 선택</span><input type="date" id="dpick"></label><button type="button" id="dnext" aria-label="다음날">▶</button></div><p class="nt nt-late" id="dnote"></p></div>
-<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요. 코스는 장소 사이가 도심 10km·그 밖의 지역 20km 안인 곳만 묶었고, 3곳 이상 코스는 15km가 넘는 구간에서 코스를 나눴어요. 2곳 코스에서 15km가 넘으면 🚗 차량 이동 권장을 붙였어요(실제 도로 거리는 더 길 수 있어요).</div>
+<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요. 코스는 장소 사이가 도심 10km·그 밖의 지역 20km 안인 곳만 묶었고, 3곳 이상 코스는 15km가 넘는 구간에서 코스를 나눴어요. 2곳 코스에서 15km가 넘으면 🚗 차량 이동 권장을 붙였어요(실제 도로 거리는 더 길 수 있어요). 매주 쉬는 요일이 확인된 곳은 고른 날짜에 열려 있는 곳만으로 코스를 다시 묶어 보여 줘요(월 1~2회 휴관·공휴일·임시휴관은 반영하지 못해요).</div>
 <div class="nt">📷 사진은 직접 퍼오지 않고 공공데이터(한국관광공사 TourAPI)에 등록된 사진만 불러와요. "사진 준비 중"인 곳은 자료에 사진이 올라오면 하루 3번 자동 갱신 때 채워져요.</div>
 {secs}
 </div>{MPNS['HTML']}</div>
@@ -344,11 +397,11 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 
 _out=[]
 for _k,_v in courses.items():
-    for (_slug,_key,_area,_ps,_n) in _v:
+    for (_slug,_key,_area,_ps,_n,*_x_) in _v:
         _top=_ps[:4]; _st=[_top[0]]; _rest=_top[1:]
         while _rest:
             _x=min(_rest,key=lambda p:d(_st[-1],p)); _rest.remove(_x); _st.append(_x)
         _out.append(dict(slug=_slug,k=_key,area=_area,n=_n,st=[dict(id=x['contentid'],t=x['title'],la=float(x['lat']),ln=float(x['lng']),pt=x.get('placeType') or '',c=x.get('costTag') or '',im=img(x.get('image'))) for x in _st]))
 json.dump(_out,open(WORK+'/courses.json','w',encoding='utf-8'),ensure_ascii=False)
 open(WORK+'/course_cards_all.html','w',encoding='utf-8').write(page)
-print(tot,page.count('<article'),len(page)//1024,'KB',{k:len(v) for k,v in courses.items()})
+print(tot,page.count('<article'),len(page)//1024,'KB',_cnt_ref)
