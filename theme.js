@@ -62,12 +62,17 @@
     var v = hsl(x[0], x[1], x[2]), neutral = Math.max(x[0], x[1], x[2]) - Math.min(x[0], x[1], x[2]) < 22;
     return out(neutral ? toRgb(222 / 360, 0.32, 0.11 + (1 - v[2]) * 0.6) : toRgb(v[0], Math.min(v[1] * 0.55, 0.45), 0.13 + (1 - v[2]) * 1.4), x[3]);
   }
-  function lightText(c) {                   // 진한 글자 → 밝은 글자
+  function lightText(c) {                   // 진한 글자 → 밝은 글자(일반 글자는 거의 흰색)
     var x = parseColor(c); if (!x || x[3] < 0.5) return null;
-    if (lum(x[0], x[1], x[2]) >= 0.30) return null;
+    var L = lum(x[0], x[1], x[2]);
     var v = hsl(x[0], x[1], x[2]), neutral = Math.max(x[0], x[1], x[2]) - Math.min(x[0], x[1], x[2]) < 28;
+    if (neutral) {
+      if (L >= 0.55) return null;
+      return out(L < 0.30 ? [241, 245, 249] : L < 0.40 ? [226, 232, 240] : [203, 213, 225], x[3]);
+    }
+    if (L >= 0.50) return null;
     var nl = Math.min(0.95, Math.max(0.74, 1.1 - v[2]));
-    return out(neutral ? toRgb(215 / 360, 0.25, nl) : toRgb(v[0], Math.min(v[1], 0.9) * 0.9, nl), x[3]);
+    return out(toRgb(v[0], Math.min(v[1], 0.9) * 0.9, nl), x[3]);
   }
   function darkBorder(c) {
     var x = parseColor(c); if (!x || x[3] < 0.3) return null;
@@ -103,11 +108,30 @@
     if (!node || node.nodeType !== 1) return;
     fixEl(node);
     var all = node.querySelectorAll ? node.querySelectorAll('[style]') : [];
-    for (var i = 0; i < all.length; i++) fixEl(all[i]);
+    for (var i = 0; i < all.length; i++) fixEl(all[i]);    markLinks(node);
+  }
+  var LKSKIP = 'header,footer,nav,#footer-placeholder,.hpbn,.hpb-panel,.hp-theme-btn,.bn-cta,script,style,ins,iframe,svg';
+  function markLinks(node) {                // 문장 속 파랑·보라 글자 링크 → 진한 주황(.hp-lk). 버튼·카드형 링크는 제외
+    var as = node.querySelectorAll ? Array.prototype.slice.call(node.querySelectorAll('a[href]')) : [];
+    if (node.tagName === 'A') as.push(node);
+    for (var i = 0; i < as.length; i++) {
+      var a = as[i];
+      if (a.closest && a.closest(LKSKIP)) continue;
+      var cs = getComputedStyle(a), c = parseColor(cs.color), ok = false;
+      if (c && cs.display === 'inline') {
+        var h = hsl(c[0], c[1], c[2]), hue = h[0] * 360, bg = parseColor(cs.backgroundColor);
+        ok = (a.classList.contains('hp-lk') || (h[1] >= 0.25 && hue >= 190 && hue <= 300)) &&
+             !(bg && bg[3] > 0.05) && cs.backgroundImage === 'none' &&
+             !(parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none') &&
+             !(a.querySelector && a.querySelector('div,p,img,h1,h2,h3,h4,ul'));
+      }
+      a.classList.toggle('hp-lk', ok);
+    }
   }
   function restoreAll() {
     var all = document.querySelectorAll('[data-hp-os]');
-    for (var i = 0; i < all.length; i++) { all[i].setAttribute('style', all[i].getAttribute('data-hp-os')); all[i].removeAttribute('data-hp-os'); }
+    for (var i = 0; i < all.length; i++) { all[i].setAttribute('style', all[i].getAttribute('data-hp-os')); all[i].removeAttribute('data-hp-os'); }    var lk = document.querySelectorAll('.hp-lk');
+    for (var j = 0; j < lk.length; j++) lk[j].classList.remove('hp-lk');
   }
   var mo = null, moTimer = 0, pending = [];
   function startWatch() {
@@ -121,7 +145,8 @@
     });
     mo.observe(document.body, { childList: true, subtree: true });
   }
-  function syncInline() { if (isDark()) { if (document.body) startWatch(); } else restoreAll(); }
+  function recheck() { if (isDark() && document.body) markLinks(document.body); }
+  function syncInline() { if (isDark()) { if (document.body) { startWatch(); setTimeout(recheck, 900); setTimeout(recheck, 2800); } } else restoreAll(); }
   function paint() {
     var on = isDark();
     var m = document.querySelector('meta[name="theme-color"]');
