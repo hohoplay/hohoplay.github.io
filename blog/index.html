@@ -1551,7 +1551,8 @@
         async function loadCommunityFeed() {
             const wrap = document.getElementById('community-feed');
             if (!wrap) return;
-            wrap.innerHTML = '<div class="bbs-loading">⏳ 불러오는 중...</div>';
+            // [FIX] 2026-12-14: 정적 글 목록이 이미 들어 있으면 빈 '불러오는 중…' 카드로 갈아끼우지 않고 목록을 그대로 보여준다.
+            if (!wrap.firstElementChild) wrap.innerHTML = '<div class="bbs-loading">⏳ 불러오는 중...</div>';
             try {
                 const r = await fetch(POSTS_API + '?_=' + Date.now(), { cache: 'no-store' });
                 const data = await r.json();
@@ -1611,14 +1612,14 @@
 
                 await viewCommunityPost(startId, false);
             } catch (e) {
-                wrap.innerHTML = '<div class="bbs-loading">❌ 불러오기 실패. 잠시 후 다시 시도해주세요.</div>';
+                if (!wrap.firstElementChild) wrap.innerHTML = '<div class="bbs-loading">❌ 불러오기 실패. 잠시 후 다시 시도해주세요.</div>';
             }
         }
 
         async function viewCommunityPost(id, scroll) {
             const wrap = document.getElementById('community-feed');
             if (!wrap) return;
-            wrap.innerHTML = '<div class="bbs-loading">⏳ 불러오는 중...</div>';
+            if (scroll || !wrap.firstElementChild) wrap.innerHTML = '<div class="bbs-loading">⏳ 불러오는 중...</div>';
             try {
                 const dr = await fetch(POSTS_API + '/' + id + '?_=' + Date.now(), { cache: 'no-store' });
                 const ddata = await dr.json();
@@ -1712,7 +1713,7 @@
                 loadCommunityComments(post.id);
                 if (scroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } catch (e) {
-                wrap.innerHTML = '<div class="bbs-loading">❌ 불러오기 실패. 잠시 후 다시 시도해주세요.</div>';
+                if (scroll || !wrap.firstElementChild) wrap.innerHTML = '<div class="bbs-loading">❌ 불러오기 실패. 잠시 후 다시 시도해주세요.</div>';
             }
         }
 
