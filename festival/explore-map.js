@@ -24,7 +24,7 @@
   var BOX = { seoul: [37.7, 37.4, 126.8, 127.2], busan: [35.3, 35.0, 128.9, 129.3], daegu: [35.95, 35.75, 128.45, 128.75], incheon: [37.6, 37.3, 126.4, 126.8], daejeon: [36.5, 36.2, 127.2, 127.55], sejong: [36.7, 36.4, 127.1, 127.4], gyeonggi: [38.0, 36.9, 126.4, 127.7], gangwon: [38.4, 37.0, 127.5, 129.3], chungbuk: [37.2, 36.0, 127.3, 128.5], gyeongbuk: [37.0, 35.7, 128.1, 129.5], gyeongnam: [35.7, 34.7, 127.7, 129.2], chungnam: [37.0, 36.0, 125.9, 127.4], jeonbuk: [36.2, 35.3, 126.4, 127.7], jeonnam: [35.4, 34.3, 126.1, 127.5], gwangju: [35.3, 35.0, 126.7, 127.0], ulsan: [35.7, 35.4, 129.0, 129.45], jeju: [33.6, 33.15, 126.1, 126.95] };
 
   var K = { ready: false };
-  var map, clusterer = null, pts = [], markers = [], labelOv = [], routeOv = [], line = null, lineHalo = null, dotOv = [], lineSeq = 0, selId = null, courseMode = false;
+  var map, clusterer = null, pts = [], markers = [], labelOv = [], routeOv = [], line = null, lineHalo = null, dotOv = [], lineSeq = 0, routeTok = 0, selId = null, courseMode = false;
   var loading = false, waiters = [], mobOpen = false;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -77,7 +77,7 @@
   function clearRoute() {
     hidePop();
     routeOv.forEach(function (o) { o.setMap(null); }); routeOv = [];
-    lineSeq++;
+    lineSeq++; routeTok++;
     if (line) { line.setMap(null); line = null; }
     if (lineHalo) { lineHalo.setMap(null); lineHalo = null; }
     dotOv.forEach(function (o) { o.setMap(null); }); dotOv = [];
@@ -112,7 +112,7 @@
     }
     return false;
   }
-  function drawDots(path, seq) {
+  function drawDots(path, seq) {   /* path: 정류장 좌표(도로 선 말고 정류장끼리 이은 직선) */
     if (seq !== lineSeq || !map) return;
     for (var i = 1; i < path.length; i++) {
       var a = path[i - 1], b = path[i], km = hav(a.getLat(), a.getLng(), b.getLat(), b.getLng());
@@ -124,7 +124,36 @@
       }
     }
   }
-  function showLine(path) {
+  /* [ADD 2026-12-14] 코스 선을 도로를 따라 그린다. 장소끼리 직선으로 이으면 강·산을 가로질러(예: 임진강 건너 구간) 실제로 갈 수 없는 선이 되기 때문.
+     OSRM 공개 길찾기(router.project-osrm.org, 브라우저에서 바로 호출)로 정류장을 순서대로 지나는 도로 경로를 받아 선으로 쓴다.
+     한 코스에 요청 1번이고 결과는 이 화면에서 기억해 두며, 응답이 늦거나 실패하면 예전처럼 직선으로 그린다(선이 안 보이는 일이 없게). */
+  var roadCache = {};
+  function roadPath(st, cb) {
+    var key = st.map(function (x) { return (+x[0]).toFixed(5) + ',' + (+x[1]).toFixed(5); }).join(';');
+    if (roadCache[key]) { cb(roadCache[key]); return; }
+    if (!window.fetch) { cb(null); return; }
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + st.map(function (x) { return (+x[1]) + ',' + (+x[0]); }).join(';') + '?overview=full&geometries=geojson';
+    fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(tm);
+      var c = j && j.code === 'Ok' && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+      if (!c || c.length < 2) { cb(null); return; }
+      var out = c.map(function (q) { return ll(q[1], q[0]); });
+      roadCache[key] = out; cb(out);
+    }).catch(function () { clearTimeout(tm); cb(null); });
+  }
+  function clearLineOnly() {
+    if (line) { line.setMap(null); line = null; }
+    if (lineHalo) { lineHalo.setMap(null); lineHalo = null; }
+    dotOv.forEach(function (o) { o.setMap(null); }); dotOv = [];
+  }
+  function showCourseLine(st, path) {
+    var tok = routeTok, drawn = false;
+    function draw(p) { if (tok !== routeTok || !map) return; clearLineOnly(); showLine(p, path); drawn = true; }
+    var t = setTimeout(function () { if (!drawn) draw(path); }, 900);   /* 0.9초 안에 도로 경로가 안 오면 우선 직선, 늦게 오면 도로로 바꾼다 */
+    roadPath(st, function (rp) { clearTimeout(t); if (rp) draw(rp); else if (!drawn) draw(path); });
+  }
+  function showLine(path, dotPath) {
     var seq = ++lineSeq;
     lineHalo = new kakao.maps.Polyline({ path: path, strokeWeight: 8, strokeColor: '#ffffff', strokeOpacity: 0.85, strokeStyle: 'solid' });
     line = new kakao.maps.Polyline({ path: path, strokeWeight: 4, strokeColor: '#4338ca', strokeOpacity: 0.95, strokeStyle: 'dash' });
@@ -133,7 +162,7 @@
       if (seq !== lineSeq || !line) return;
       try { lineHalo.setMap(null); line.setMap(null); lineHalo.setMap(map); line.setMap(map); } catch (e) { }
     }, 350);
-    setTimeout(function () { if (seq === lineSeq && !lineVisible()) drawDots(path, seq); }, 1000);
+    setTimeout(function () { if (seq === lineSeq && !lineVisible()) drawDots(dotPath || path, seq); }, 1000);
   }
   K.focus = function (id, st, la, ln, el) {
     if (!K.ready) return;
@@ -152,7 +181,7 @@
       });
       var b = new kakao.maps.LatLngBounds(); path.forEach(function (p) { b.extend(p); });
       map.setBounds(b, 80, 80, 80, 80);
-      if (path.length >= 2) showLine(path);
+      if (path.length >= 2) showCourseLine(st, path);
     } else {
       var t = (window.ITEMS || []).filter(function (x) { return x.id === id; })[0];
       map.setLevel(4); map.setCenter(ll(la, ln));
