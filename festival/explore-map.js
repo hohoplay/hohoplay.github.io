@@ -108,7 +108,8 @@
     var ps = document.querySelectorAll('#kmap svg path');
     for (var i = 0; i < ps.length; i++) {
       var st = String(ps[i].getAttribute('stroke') || '').toLowerCase();
-      if (st.indexOf('4338ca') > -1) { var r = ps[i].getBoundingClientRect(); if (r.width + r.height > 8) return true; }
+      try { if (st.indexOf('4338ca') < 0) st += ' ' + String(getComputedStyle(ps[i]).stroke || '').toLowerCase().replace(/\s/g, ''); } catch (e) { }   /* [FIX 2026-12-14] 색이 rgb(67,56,202) 로 적혀 있어도 같은 선으로 본다 */
+      if (st.indexOf('4338ca') > -1 || st.indexOf('rgb(67,56,202)') > -1) { var r = ps[i].getBoundingClientRect(); if (r.width + r.height > 8) return true; }
     }
     return false;
   }
@@ -149,7 +150,7 @@
   }
   function showCourseLine(st, path) {
     var tok = routeTok, drawn = false;
-    function draw(p) { if (tok !== routeTok || !map) return; clearLineOnly(); showLine(p, path); drawn = true; }
+    function draw(p) { if (tok !== routeTok || !map) return; clearLineOnly(); showLine(p, p === path ? path : sampleLine(p)); drawn = true; }
     var t = setTimeout(function () { if (!drawn) draw(path); }, 900);   /* 0.9초 안에 도로 경로가 안 오면 우선 직선, 늦게 오면 도로로 바꾼다 */
     roadPath(st, function (rp) { clearTimeout(t); if (rp) draw(rp); else if (!drawn) draw(path); });
   }
@@ -162,7 +163,20 @@
       if (seq !== lineSeq || !line) return;
       try { lineHalo.setMap(null); line.setMap(null); lineHalo.setMap(map); line.setMap(map); } catch (e) { }
     }, 350);
-    setTimeout(function () { if (seq === lineSeq && !lineVisible()) drawDots(dotPath || path, seq); }, 1000);
+    setTimeout(function () {
+      if (seq === lineSeq && !lineVisible()) {
+        drawDots(dotPath || path, seq);
+        /* [FIX 2026-12-14] 선이 늦게 그려져 잠깐 안 보인 것뿐이면 점이 선 옆에 남지 않게, 1.5초 뒤 선이 보이면 점을 걷는다 */
+        setTimeout(function () { if (seq === lineSeq && lineVisible()) { dotOv.forEach(function (o) { o.setMap(null); }); dotOv = []; } }, 1500);
+      }
+    }, 1000);
+  }
+  /* 도로 경로는 점이 수백 개라, 점 대체 표시용으로는 40곳쯤만 골라 쓴다 */
+  function sampleLine(p) {
+    if (p.length <= 40) return p;
+    var out = [], step = (p.length - 1) / 39;
+    for (var i = 0; i < 40; i++) out.push(p[Math.round(i * step)]);
+    return out;
   }
   K.focus = function (id, st, la, ln, el) {
     if (!K.ready) return;
