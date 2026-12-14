@@ -165,7 +165,12 @@ datejs2=datejs2.replace('내일 코스를 먼저 보여드려요. ','내일 날�
 import json as _j2
 JS=JS.replace('__REGS__',_j2.dumps([[k,l] for k,l in SIDO_ORDER],ensure_ascii=False)).replace('__DATA__',json.dumps(items,ensure_ascii=False,separators=(',',':'))).replace('__DATEJS__',datejs2)
 import re as _r
-m=_r.search(r'데이터 기준일: ([0-9.]+ [0-9:]+)',FOOT)
+# [FIX] 2026-12-14: 맨 위 "기준" 시각은 축제 정보를 가져온 시각(fetch_data.py 가 festival/map.html 의 DATA_UPDATED 마커에 적는 값)으로 한다.
+#   예전엔 scripts/explore/footer_part.html 에 박혀 있던 옛 날짜(2026.11.27)를 읽어, 아래 데이터 안내의 기준일과 서로 달라 보였다.
+m=None
+try: m=_r.search(r'DATA_UPDATED_START -->데이터 기준일: ([0-9.]+ [0-9:]+)',open('festival/map.html',encoding='utf-8').read())
+except Exception: m=None
+if not m: m=_r.search(r'데이터 기준일: ([0-9.]+ [0-9:]+)',FOOT)
 ST=('기준 '+m.group(1)) if m else '기준일 확인'
 MPNS={}
 exec(open(ASSET+'/mappane.py',encoding='utf-8').read(),MPNS)

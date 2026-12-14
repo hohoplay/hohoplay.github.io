@@ -226,8 +226,14 @@ def stats(root):
 def post(s, root, work):
     kst = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
     today_txt = f'{kst.year}.{kst.month:02d}.{kst.day:02d}'
+    # [FIX] 2026-12-14: 데이터 안내의 기준 시각도 맨 위 "축제 정보 … 기준"과 같은 값(축제 정보를 가져온 시각)으로 맞춘다. 못 읽으면 오늘 날짜.
+    try:
+        _fm = re.search(r'DATA_UPDATED_START -->데이터 기준일: ([0-9.]+ [0-9:]+)', open(os.path.join(root, MAP_REL), encoding='utf-8').read())
+    except Exception:
+        _fm = None
+    fest_txt = _fm.group(1) if _fm else today_txt
     n, indoor, free = stats(root)
-    ncourse = len(re.findall(r'<article class="card"[^>]*data-rf="1"', s))   # [FIX] 2026-12-14: 요일별 카드가 함께 들어 있어 기준 요일에 보이는 카드만 센다
+    ncourse = len(re.findall(r'<article class="card"[^>]*data-rf="1"', s)) or len(re.findall(r'<article class="card"', s))   # [FIX] 2026-12-14: 요일별 카드가 함께 들어 있어 기준 요일에 보이는 카드만 센다
     nfest = len(re.findall(r'"t":"f"', s))
 
     # 1) 머리말 교체 ----------------------------------------------------------------------------
@@ -323,7 +329,7 @@ def post(s, root, work):
                 # [ADD] 2026-11-30: 지역 카드·함께 보면 좋은 페이지에 마우스를 올리면 테두리 선과 제목 밑줄이 나오게(웹게임 카드와 같은 효과). 
                 '.rc,.xl a{transition:border-color .15s}.rc:hover,.xl a:hover{border-color:var(--pri,#4f46e5)}.rc:hover b,.xl a:hover{color:var(--pri,#4f46e5)}.rc:hover b{text-decoration:underline;text-underline-offset:3px}</style>')
     notice = f'''<div id="data-notice" role="note"><h2>📌 이 페이지의 데이터 안내</h2>
-<p>축제 정보는 하루 최대 3회 자동으로 확인해 바뀐 내용이 있을 때 업데이트돼요. 데이터 기준일은 <b>{today_txt}</b>(KST)이고, 축제는 한국관광공사 TourAPI·공공데이터포털 정보예요.</p>
+<p>축제 정보는 하루 최대 3회 자동으로 확인해 바뀐 내용이 있을 때 업데이트돼요. 축제 정보 기준 시각은 <b>{fest_txt}</b>(KST)이고, 축제는 한국관광공사 TourAPI·공공데이터포털 정보예요.</p>
 <p>아이랑 갈만한 곳 <b>{n}곳</b>은 호호플레이가 고르고 공개된 안내로 확인해 정리했어요. 그중 실내·실내외 장소가 <b>{indoor}곳</b>, 입장료가 없는 곳이 <b>{free}곳</b>이에요. 코스 추천 {ncourse}개는 같은 구·군에 모여 있는 장소를 묶은 거라, 쉬는 날이나 운영시간은 방문 전에 꼭 확인해 주세요.</p>
 <p>사진은 직접 퍼오지 않고 한국관광공사 공공데이터(TourAPI)에 등록된 사진만 불러와요. 사진이 없는 곳은 "사진 준비 중"으로 보이고, 자료에 사진이 올라오면 하루 3번 자동 갱신 때 채워져요. 자료에 사진이 없는 곳은 계속 준비 중일 수 있어요.</p>
 <p>사용법: 지역·날짜·실내외·이용요금으로 좁히고, 비·눈 예보나 한파가 있는 날은 실내 코스가 먼저 나와요. 내 주변 버튼은 누를 때만 위치를 물어봐요. 지도로 한눈에 보려면 <a href="#map" class="openmap">지도 보기</a>를 눌러 보세요. 일정·요금·운영시간은 바뀔 수 있으니 방문 전 상세 페이지와 공식 안내를 꼭 확인해 주세요.</p></div>
