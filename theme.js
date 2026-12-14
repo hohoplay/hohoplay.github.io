@@ -13,7 +13,8 @@
     /^\/(terms|privacy|about|partner|contact|guide)\/(index\.html)?$/,  // 약관·방침·소개·제휴·문의·FAQ
     /^\/blog\/(index\.html)?$/,                                     // 고객센터
     /^\/blog\/(posts|magazine)\//,                                  // 커뮤니티 글·호호 매거진
-    /^\/festival\/(tools|worldcup|roulette|pick|camping-worldcup|today-outing|today-game)\.html$/,   // 나들이 도구
+    /^\/festival\/(tools|worldcup|roulette|pick|camping-worldcup|today-outing|today-game|poster|plan-guide)\.html$/,   // 나들이 도구·포스터·일정표
+    /^\/festival\/(index\.html)?$/,                                  // 아이랑 나들이(코스 추천·목록). 지도(map.html)·장소 상세는 제외
     /^\/(fortune|dream)\//,                                         // 운세
     /^\/(game|quiz|vote)\/(index\.html)?$/,                         // 게임 목록·퀴즈·투표
     /^\/(mgame\d+|hoya-typing-rpg|hoho-typing-fps|hoho-tile-match|word-puzzle-dungeon|jelly-pop-7|hoya-proverb-typing|hoho-run|hoho-racing|hoho-dash|hoho-cherry-blossom-typing)\.html$/   // 게임 페이지
@@ -21,7 +22,7 @@
   var ok = false;
   for (var i = 0; i < ALLOW.length; i++) { if (ALLOW[i].test(p)) { ok = true; break; } }
   var root = document.documentElement;
-  if (!ok) { root.classList.remove('hp-dark'); return; }
+  if (!ok) { root.classList.remove('hp-dark', 'hp-wait'); return; }
   var LEGACY = (ALLOW[0].test(p) || ALLOW[1].test(p) || ALLOW[2].test(p) || ALLOW[3].test(p)) && !/^\/partner\//.test(p);   // 제휴 페이지는 CSS를 스크립트로 넣어서 즉석 변환 쪽   // 처음 적용한 글 페이지는 theme.css 로, 나머지(도구·운세·게임)는 페이지의 CSS를 읽어 즉석에서 변환
 
   var KEY = 'hp-theme';
@@ -73,7 +74,7 @@
   function lightText(c) {                   // 진한 글자 → 밝은 글자(일반 글자는 거의 흰색)
     var x = parseColor(c); if (!x || x[3] < 0.5) return null;
     var L = lum(x[0], x[1], x[2]);
-    var v = hsl(x[0], x[1], x[2]), neutral = Math.max(x[0], x[1], x[2]) - Math.min(x[0], x[1], x[2]) < 28;
+    var v = hsl(x[0], x[1], x[2]), neutral = Math.max(x[0], x[1], x[2]) - Math.min(x[0], x[1], x[2]) < 42;
     if (neutral) {
       if (L >= 0.55) return null;
       return out(L < 0.30 ? [241, 245, 249] : L < 0.40 ? [226, 232, 240] : [203, 213, 225], x[3]);
@@ -116,17 +117,40 @@
     if (L < 0.25 && VAR_TX_LIKE.test(name) && !VAR_TXT_SKIP.test(name)) return lightText(val);
     return null;
   }
+  var rootVars = null;
+  function hexRgb(v) {
+    var hx = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((v || '').trim()); if (!hx) return v;
+    var h6 = hx[1].length === 3 ? hx[1].replace(/./g, '$&$&') : hx[1];
+    return 'rgb(' + parseInt(h6.substr(0, 2), 16) + ',' + parseInt(h6.substr(2, 2), 16) + ',' + parseInt(h6.substr(4, 2), 16) + ')';
+  }
+  function collectRootVars() {              // 페이지의 :root { --이름: 색 } 를 모아 둠(var(--이름)을 실제 색으로 바꿔서 변환하려고)
+    rootVars = {};
+    var sheets = document.styleSheets;
+    for (var i = 0; i < sheets.length; i++) {
+      var rules; try { rules = sheets[i].cssRules; } catch (e) { continue; }
+      if (!rules) continue;
+      for (var k = 0; k < rules.length; k++) {
+        var r = rules[k]; if (r.type !== 1 || !/^(:root|html)$/.test((r.selectorText || '').trim())) continue;
+        for (var j = 0; j < r.style.length; j++) { var n = r.style[j]; if (n.indexOf('--') === 0) rootVars[n] = hexRgb(r.style.getPropertyValue(n)); }
+      }
+    }
+  }
+  function resolveVars(v) {
+    return v.replace(/var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)/g, function (m, n) { return rootVars && rootVars[n] ? rootVars[n] : m; });
+  }
   function ruleText(rule, out) {
     if (rule.type === 1) {                                           // 일반 규칙
       var sel = rule.selectorText || '', st = rule.style, decl = [], vars = [];
       if (/::-webkit|::selection|\.bn-|@/.test(sel)) return;
       var isRoot = /^(:root|html)$/.test(sel.trim());
-      var keepTx = false, bgv = st.getPropertyValue('background-color') + ' ' + st.getPropertyValue('background');
+      var keepTx = false, bgv = resolveVars(st.getPropertyValue('background-color') + ' ' + st.getPropertyValue('background'));
       bgv.replace(/rgba?\([^)]*\)/g, function (t) { var cc = parseColor(t); if (cc && cc[3] > 0.5 && isVivid(cc)) keepTx = true; return t; });
-      if (/var\(/.test(st.getPropertyValue('background') + st.getPropertyValue('background-color'))) keepTx = true;   // 배경이 변수면 글자색도 그대로
+      if (/var\(/.test(bgv)) keepTx = true;   // 풀 수 없는 변수 배경이면 글자색도 그대로
       for (var i = 0; i < st.length; i++) {
         var pn = st[i], pv = st.getPropertyValue(pn);
-        if (!pv || /var\(/.test(pv)) continue;
+        if (!pv) continue;
+        if (/var\(/.test(pv) && DYN_PROPS[pn]) pv = resolveVars(pv);
+        if (/var\(/.test(pv)) continue;
         if (isRoot && pn.indexOf('--') === 0) { var mv = mapVar(pn, pv.trim()); if (mv) vars.push(pn + ':' + mv); continue; }
         var kind = DYN_PROPS[pn]; if (!kind) continue;
         if (kind === 'tx' && keepTx) continue;
@@ -152,10 +176,14 @@
       if (inner.length) out.push((rule.type === 4 ? '@media ' : '@supports ') + (rule.conditionText || (rule.media && rule.media.mediaText) || '') + '{' + inner.join('') + '}');
     }
   }
-  function markStage() { var g = document.getElementById('play-game'); if (g && g.nextElementSibling) g.nextElementSibling.setAttribute('data-hp-stage', '1'); }
+  function markStage() {                   // 색을 건드리지 않을 곳: 게임 화면(#play-game 다음 블록), 아이랑 나들이의 카카오 지도(#pcmap)
+    var g = document.getElementById('play-game'); if (g && g.nextElementSibling) g.nextElementSibling.setAttribute('data-hp-stage', '1');
+    var m = document.getElementById('pcmap'); if (m) m.setAttribute('data-hp-stage', '1');
+  }
   function dynAll() {
     if (LEGACY || !isDark()) return;
     markStage();
+    if (!rootVars) collectRootVars();
     var sheets = document.styleSheets, add = [];
     for (var i = 0; i < sheets.length; i++) {
       var sh = sheets[i], node = sh.ownerNode;
@@ -223,7 +251,14 @@
     for (var j = 0; j < lk.length; j++) lk[j].classList.remove('hp-lk');
   }
   var mo = null, moTimer = 0, pending = [];
+  var headMo = null, headTimer = 0;
+  function watchHead() {                    // 스크립트가 나중에 <head> 에 넣는 <style> 도 변환
+    if (LEGACY || headMo || !window.MutationObserver || !document.head) return;
+    headMo = new MutationObserver(function () { clearTimeout(headTimer); headTimer = setTimeout(dynAll, 30); });
+    headMo.observe(document.head, { childList: true });
+  }
   function startWatch() {
+    watchHead();
     dynAll();
     fixTree(document.body);
     if (mo || !window.MutationObserver) return;
@@ -263,7 +298,7 @@
     btn.setAttribute('aria-label', on ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기');
     btn.title = on ? '라이트 모드' : '다크 모드';
   }
-  function set(on) { root.classList.toggle('hp-dark', on); put(on ? 'dark' : 'light'); paint(); syncInline(); }
+  function set(on) { root.classList.toggle('hp-dark', on); if (!on) root.classList.remove('hp-wait'); put(on ? 'dark' : 'light'); paint(); syncInline(); }
 
   root.classList.toggle('hp-dark', get() === 'dark');
 
@@ -296,4 +331,15 @@
   })();
   paint();
   if (document.body) syncInline(); else document.addEventListener('DOMContentLoaded', syncInline);
+
+  /* ── 페이지 머리말의 짧은 코드가 다크 모드 방문자에게 'hp-wait'(본문 잠깐 숨김, 배경만 어둡게)를 걸어 둠 → 변환이 끝나면 보여 줘서 흰 화면이 안 비치게 함 ── */
+  function reveal() { root.classList.remove('hp-wait'); }
+  if (root.classList.contains('hp-wait')) {
+    if (!isDark()) reveal();
+    else {
+      var shown = false;
+      var go = function () { if (shown) return; shown = true; if (document.body) syncInline(); (window.requestAnimationFrame || setTimeout)(function () { (window.requestAnimationFrame || setTimeout)(reveal); }); };
+      if (document.readyState === 'complete') go(); else { window.addEventListener('load', go); setTimeout(go, 1500); }
+    }
+  }
 })();
