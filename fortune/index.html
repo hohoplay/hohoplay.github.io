@@ -202,6 +202,22 @@
     })();
     </script>
 <script>window.__fortuneQueryTab=(function(){try{return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();</script>
+<!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
+<style id="no-drag-style">
+html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-ms-user-select:text;user-select:text}
+img,a{-webkit-user-drag:none;user-drag:none}
+</style>
+<script>
+(function(){
+  function inField(t){
+    if(t && t.nodeType===3) t=t.parentElement;
+    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart',function(e){ e.preventDefault(); });
+})();
+</script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
