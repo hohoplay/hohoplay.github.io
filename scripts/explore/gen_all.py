@@ -54,6 +54,16 @@ def _nn(top):
 def _ok(top,T):
     st=_nn(top)
     return all(d(st[i],st[i+1])<=T for i in range(len(st)-1))
+# [ADD] 2026-12-14(2): 3곳 이상 코스는 "🚗 차량 이동 권장"(15km 초과) 구간을 사이에 끼우지 않는다.
+#   · 순서대로 이은 장소 줄에서 15km 를 넘는 구간이 있으면 가장 긴 구간에서 코스를 둘로 나눈다(나뉜 쪽에 또 있으면 반복).
+#   · 2곳짜리 코스는 구간이 하나뿐이라 더 나누지 않는다(그 구간은 20km 이하이고, 15km 넘으면 🚗 안내만 붙는다).
+#   · 혼자 남은 1곳은 이 코스에서 빠지고, 같은 시·군·구 짝이 있으면 자동 코스로 다시 묶인다.
+def split_chain(st):
+    if len(st)<=2: return [st]
+    legs=[d(st[i],st[i+1]) for i in range(len(st)-1)]
+    if max(legs)<=LEG_CAR_NOTE: return [st]
+    i=legs.index(max(legs))
+    return split_chain(st[:i+1])+split_chain(st[i+1:])
 def fit_group(cands,T,maxn=4):
     """cands 를 앞에서부터 보며 모든 구간이 T 이하인 최대 maxn곳을 고른다(첫 장소 기준을 먼저, 더 많이 묶이는 기준이 있으면 그쪽)."""
     best=[]
@@ -76,7 +86,12 @@ for _k,_v in courses.items():
         _g=fit_group(_ps,leg_max(_key))
         if len(_g)<2: print('DROP',_slug,'(구간이 길어 2곳 미만)'); continue
         if len(_g)<min(4,len(_ps)): print('SPLIT',_slug,len(_ps),'->',len(_g))
-        _nv.append((_slug,_key,_area,_g,_n))   # 카드·지도에는 구간 기준을 통과한 곳만 쓴다(top[:4] 가 곧 _g)
+        _pcs=[x for x in split_chain(_g) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
+        if not _pcs: print('DROP',_slug,'(나눈 뒤 2곳 미만)'); continue
+        if len(_pcs)>1 or len(_pcs[0])<len(_g): print('CUT',_slug,[len(x) for x in _pcs])
+        for _j,_pc in enumerate(_pcs):
+            # 첫 코스는 코스 글 주소를 그대로 쓰고, 나뉜 나머지는 자동 코스처럼 따로 번호를 붙인다(코스 글 링크 없음)
+            _nv.append((_slug if _j==0 else f'auto-{_slug}-{_j+1}',_key,_area,_pc,_n))   # 카드·지도에는 구간 기준을 통과한 곳만 쓴다(top[:4] 가 곧 _pc)
     _fixed[_k]=_nv
 courses={k:v for k,v in _fixed.items() if v}
 _shown={p['contentid'] for v in courses.values() for x in v for p in x[3][:4]}
@@ -101,9 +116,13 @@ for _k,_ps in _unc.items():
             if len(_grp)>=3: break
         if len(_grp)<2:
             continue
-        for q in _grp[1:]: _rem.remove(q)
-        _n+=1
-        courses.setdefault(_k,[]).append((f'auto-{_k}-{_n}',_k,SIDO[_k]+' '+_sgg(_seed),_grp,len(_grp)))
+        _pcs=[x for x in split_chain(_nn(_grp)) if len(x)>=2]   # [ADD] 2026-12-14(2) 15km 넘는 구간에서 코스를 나눈다
+        _used={q['contentid'] for x in _pcs for q in x}
+        for q in _grp[1:]:
+            if q['contentid'] in _used: _rem.remove(q)   # 혼자 남은 곳은 다음 짝 찾기에 다시 쓴다
+        for _pc in _pcs:
+            _n+=1
+            courses.setdefault(_k,[]).append((f'auto-{_k}-{_n}',_k,SIDO[_k]+' '+_sgg(_pc[0]),_pc,len(_pc)))
 TOPICS=[('mus','🏛️','박물관·전시',('박물관','미술관','전시','기념관','역사관','문화관','아트','뮤지엄','문학관')),
  ('sci','🔬','과학·체험',('과학','천문','체험','로봇','키자니아','우주','생태','교육')),
  ('park','🌳','공원·자연',('공원','수목원','숲','호수','해변','정원','휴양림','산책','저수지','강변','마을','섬')),
@@ -314,7 +333,7 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button><button type="button" data-v="60">60km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
 <div class="dt"><p class="rgt">언제 가나요?</p><div class="dbtn" id="dbtn"><button type="button" data-d="today"><b>오늘</b><span></span></button><button type="button" data-d="tom"><b>내일</b><span></span></button><button type="button" data-d="wk"><b>주말</b><span></span></button></div><div class="cal"><button type="button" id="dprev" aria-label="전날">◀</button><label class="cin" for="dpick"><span id="dlab">📆 날짜 직접 선택</span><input type="date" id="dpick"></label><button type="button" id="dnext" aria-label="다음날">▶</button></div><p class="nt nt-late" id="dnote"></p></div>
-<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요. 코스는 장소 사이가 도심 10km·그 밖의 지역 20km 안인 곳만 묶었고, 15km가 넘는 구간엔 🚗 차량 이동 권장을 붙였어요(실제 도로 거리는 더 길 수 있어요).</div>
+<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요. 코스는 장소 사이가 도심 10km·그 밖의 지역 20km 안인 곳만 묶었고, 3곳 이상 코스는 15km가 넘는 구간에서 코스를 나눴어요. 2곳 코스에서 15km가 넘으면 🚗 차량 이동 권장을 붙였어요(실제 도로 거리는 더 길 수 있어요).</div>
 <div class="nt">📷 사진은 직접 퍼오지 않고 공공데이터(한국관광공사 TourAPI)에 등록된 사진만 불러와요. "사진 준비 중"인 곳은 자료에 사진이 올라오면 하루 3번 자동 갱신 때 채워져요.</div>
 {secs}
 </div>{MPNS['HTML']}</div>
