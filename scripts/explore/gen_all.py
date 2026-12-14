@@ -33,16 +33,58 @@ def _rk0(a):
     for k,ps in _RKS:
         if any(t.startswith(x) for x in ps): return k
     return ''
+def _sgg(p):
+    t=p['addr'].split()
+    if t and t[0].startswith('세종'): return '세종시'   # [FIX] 세종은 도로명(다솜3로 등)이 구 자리에 와서 '세종시' 하나로 묶는다
+    return t[1] if len(t)>1 else t[0]
+
+# [ADD] 2026-12-14: 코스 안 "장소 → 장소" 한 구간(직선거리)이 너무 길면 코스를 나눈다.
+#   · 도심(서울·광역시)은 10km, 그 밖의 시·군은 20km 를 넘는 구간이 생기면 그 장소는 이 코스에서 뺀다(빠진 장소는
+#     다른 자동 코스로 다시 묶이거나, 짝이 없으면 코스에는 안 나오고 전체목록·지도·상세페이지에는 그대로 있다).
+#   · 15km 를 넘는 구간에는 "🚗 차량 이동 권장"을 붙인다. 기준을 바꿀 땐 아래 세 숫자만 고치면 된다.
+#   · 같은 시·군·구 장소만 묶는다(코스 글 카드도 라벨 지역과 다른 장소는 뺀다). 2곳 미만이면 코스를 만들지 않는다.
+METRO_KEYS={'seoul','busan','daegu','incheon','daejeon','gwangju','ulsan'}
+LEG_MAX_METRO=10; LEG_MAX_OTHER=20; LEG_CAR_NOTE=15
+def leg_max(key): return LEG_MAX_METRO if key in METRO_KEYS else LEG_MAX_OTHER
+def _nn(top):
+    st=[top[0]]; rest=list(top[1:])
+    while rest:
+        n=min(rest,key=lambda p:d(st[-1],p)); rest.remove(n); st.append(n)
+    return st
+def _ok(top,T):
+    st=_nn(top)
+    return all(d(st[i],st[i+1])<=T for i in range(len(st)-1))
+def fit_group(cands,T,maxn=4):
+    """cands 를 앞에서부터 보며 모든 구간이 T 이하인 최대 maxn곳을 고른다(첫 장소 기준을 먼저, 더 많이 묶이는 기준이 있으면 그쪽)."""
+    best=[]
+    for s in range(len(cands)):
+        ch=[cands[s]]
+        for q in cands:
+            if len(ch)>=maxn: break
+            if q is cands[s]: continue
+            if _ok(ch+[q],T): ch.append(q)
+        if len(ch)>len(best): best=ch
+        if len(best)>=maxn: break
+    return _nn(best) if best else []
+_fixed={}
+for _k,_v in courses.items():
+    _nv=[]
+    for (_slug,_key,_area,_ps,_n) in _v:
+        _short=_area.split(' ',1)[1] if ' ' in _area else _area
+        _same=[p for p in _ps if _short.startswith('세종') or _sgg(p)==_short]
+        if len(_same)>=2: _ps=_same
+        _g=fit_group(_ps,leg_max(_key))
+        if len(_g)<2: print('DROP',_slug,'(구간이 길어 2곳 미만)'); continue
+        if len(_g)<min(4,len(_ps)): print('SPLIT',_slug,len(_ps),'->',len(_g))
+        _nv.append((_slug,_key,_area,_g,_n))   # 카드·지도에는 구간 기준을 통과한 곳만 쓴다(top[:4] 가 곧 _g)
+    _fixed[_k]=_nv
+courses={k:v for k,v in _fixed.items() if v}
 _shown={p['contentid'] for v in courses.values() for x in v for p in x[3][:4]}
 _unc={}
 for _p in P:
     if _p['contentid'] in _shown or not _p.get('lat') or not _p.get('lng'): continue
     _k=_rk0(_p['addr'])
     if _k: _unc.setdefault(_k,[]).append(_p)
-def _sgg(p):
-    t=p['addr'].split()
-    if t and t[0].startswith('세종'): return '세종시'   # [FIX] 세종은 도로명(다솜3로 등)이 구 자리에 와서 '세종시' 하나로 묶는다
-    return t[1] if len(t)>1 else t[0]
 for _k,_ps in _unc.items():
     _rem=sorted(_ps,key=lambda p:(_sgg(p),p['title']));_n=0
     while _rem:
@@ -50,11 +92,12 @@ for _k,_ps in _unc.items():
         # [FIX] 2026-12-12: 자동 코스는 같은 시·군·구 안의 장소끼리만 묶는다(예전엔 25km 안이면 다른 구·군 장소도 섞여
         #       "노원구 코스에 성동구 장소", "경남 고성군 코스에 남해 장소"처럼 라벨과 실제 장소가 어긋났다). 같은 구·군에서
         #       짝을 못 찾은 1곳은 코스를 만들지 않는다(전체 목록에는 그대로 보인다).
-        for _lim in (6,12,25,50):
+        _T=leg_max(_k)   # [FIX] 2026-12-14: 구간 거리 기준(도심 10km / 그 외 20km)을 넘지 않게만 묶는다(예전엔 최대 50km)
+        for _lim in sorted({l for l in (6,12,25,50) if l<=_T}|{_T}):
             _cand=sorted([q for q in _rem if _sgg(q)==_sgg(_seed) and d(_seed,q)<=_lim],key=lambda q:d(_seed,q))
             for q in _cand:
                 if len(_grp)>=4: break
-                if q not in _grp: _grp.append(q)
+                if q not in _grp and _ok(_grp+[q],_T): _grp.append(q)
             if len(_grp)>=3: break
         if len(_grp)<2:
             continue
@@ -107,7 +150,7 @@ def card(slug,key,area,allp,n_all):
         pkt={'free':'🅿️ 주차 무료','paid':'🅿️ 주차 유료'}.get(PKFEE.get(x['contentid'])) or ('🅿️ 주차 가능' if x['contentid'] in PKSET else '')
         mt=' · '.join(f'<span style="white-space:nowrap">{t}</span>' for t in (tag,cost,pkt) if t)
         li+=f'<li><a href="/festival/detail/{x["contentid"]}.html"><span class="n">{i+1}</span><span class="t">{html.escape(x["title"])}</span><span class="m">{mt}</span></a></li>'
-        if i<len(km): li+=f'<li class="mv">↓ 약 {km[i]:.1f}km</li>'
+        if i<len(km): li+=f'<li class="mv">↓ 약 {km[i]:.1f}km'+(' · 🚗 차량 이동 권장' if km[i]>LEG_CAR_NOTE else '')+'</li>'
     th=''.join(f'<i style="background-image:url(\'{img_or_ph(x)}\')"></i>' for x in (stops+stops)[:3])
     area_short=area.split(' ',1)[1] if ' ' in area else area
     tps=sorted({t for x in stops for t in topics_of(x['title'])}); fee=fee_of(stops)
@@ -271,7 +314,7 @@ page=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="
 <div class="fr rad" id="rad"><p class="rgt">📍 내 주변 반경</p><div class="fc" data-g="rad"><button type="button" class="on" data-v="">전체</button><button type="button" data-v="5">5km</button><button type="button" data-v="10">10km</button><button type="button" data-v="30">30km</button><button type="button" data-v="60">60km</button></div></div>
 <div class="nt nlocn" id="nlocn" style="display:none"></div>
 <div class="dt"><p class="rgt">언제 가나요?</p><div class="dbtn" id="dbtn"><button type="button" data-d="today"><b>오늘</b><span></span></button><button type="button" data-d="tom"><b>내일</b><span></span></button><button type="button" data-d="wk"><b>주말</b><span></span></button></div><div class="cal"><button type="button" id="dprev" aria-label="전날">◀</button><label class="cin" for="dpick"><span id="dlab">📆 날짜 직접 선택</span><input type="date" id="dpick"></label><button type="button" id="dnext" aria-label="다음날">▶</button></div><p class="nt nt-late" id="dnote"></p></div>
-<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요.</div>
+<div class="nt">⏱ 예상 시간은 운영시간과 이동시간(직선거리 기준)으로 계산한 대략치예요. 방문 전 공식 운영시간을 꼭 확인하세요. 코스는 장소 사이가 도심 10km·그 밖의 지역 20km 안인 곳만 묶었고, 15km가 넘는 구간엔 🚗 차량 이동 권장을 붙였어요(실제 도로 거리는 더 길 수 있어요).</div>
 <div class="nt">📷 사진은 직접 퍼오지 않고 공공데이터(한국관광공사 TourAPI)에 등록된 사진만 불러와요. "사진 준비 중"인 곳은 자료에 사진이 올라오면 하루 3번 자동 갱신 때 채워져요.</div>
 {secs}
 </div>{MPNS['HTML']}</div>
