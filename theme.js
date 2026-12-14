@@ -1,6 +1,7 @@
 /* HOHO PLAY 다크 모드 — /theme.js
  * 켜는 곳: footer.html 의 숨은 이미지 onload (nav-mega.js 와 같은 방식). 지워도 사이트는 정상 동작하고 라이트 모드로만 보임.
- * 적용 범위: 아래 ALLOW 에 있는 글 위주 페이지만. 나들이 지도·장소 상세·축제(/festival/), 게임, 운세 등은 아무것도 바꾸지 않음.
+ * 적용 범위: 아래 ALLOW 에 있는 페이지만(홈·약관류·고객센터·매거진·나들이 도구·운세·게임). 나들이 지도·장소 상세·축제 포스터 등은 아무것도 바꾸지 않음.
+ * 게임 화면(#play-game 바로 다음 블록)은 색을 건드리지 않음. 도구·운세·게임 페이지는 페이지 CSS를 읽어 어두운 버전을 즉석에서 만들어 <style id="hp-dyn"> 에 넣음.
  * 저장: localStorage 'hp-theme' = 'dark' | 'light' (기본은 라이트). */
 (function () {
   if (window.__hpTheme) return;
@@ -11,12 +12,17 @@
     /^\/(index\.html)?$/,                                           // 홈
     /^\/(terms|privacy|about|partner|contact|guide)\/(index\.html)?$/,  // 약관·방침·소개·제휴·문의·FAQ
     /^\/blog\/(index\.html)?$/,                                     // 고객센터
-    /^\/blog\/(posts|magazine)\//                                   // 커뮤니티 글·호호 매거진
+    /^\/blog\/(posts|magazine)\//,                                  // 커뮤니티 글·호호 매거진
+    /^\/festival\/(tools|worldcup|roulette|pick|camping-worldcup|today-outing|today-game)\.html$/,   // 나들이 도구
+    /^\/(fortune|dream)\//,                                         // 운세
+    /^\/(game|quiz|vote)\/(index\.html)?$/,                         // 게임 목록·퀴즈·투표
+    /^\/(mgame\d+|hoya-typing-rpg|hoho-typing-fps|hoho-tile-match|word-puzzle-dungeon|jelly-pop-7|hoya-proverb-typing|hoho-run|hoho-racing|hoho-dash|hoho-cherry-blossom-typing)\.html$/   // 게임 페이지
   ];
   var ok = false;
   for (var i = 0; i < ALLOW.length; i++) { if (ALLOW[i].test(p)) { ok = true; break; } }
   var root = document.documentElement;
   if (!ok) { root.classList.remove('hp-dark'); return; }
+  var LEGACY = (ALLOW[0].test(p) || ALLOW[1].test(p) || ALLOW[2].test(p) || ALLOW[3].test(p)) && !/^\/partner\//.test(p);   // 제휴 페이지는 CSS를 스크립트로 넣어서 즉석 변환 쪽   // 처음 적용한 글 페이지는 theme.css 로, 나머지(도구·운세·게임)는 페이지의 CSS를 읽어 즉석에서 변환
 
   var KEY = 'hp-theme';
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -56,9 +62,11 @@
     return [Math.round(f(p, q, h + 1 / 3) * 255), Math.round(f(p, q, h) * 255), Math.round(f(p, q, h - 1 / 3) * 255)];
   }
   function out(rgb, a) { return a < 1 ? 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')' : 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'; }
+  function isVivid(x) { var v = hsl(x[0], x[1], x[2]); return v[1] >= 0.6 && v[2] >= 0.35 && v[2] <= 0.75; }   // 노랑·초록 버튼 같은 선명한 브랜드색
   function darkBg(c) {                      // 연한 배경 → 어두운 배경(색상은 살짝 유지)
     var x = parseColor(c); if (!x || x[3] < 0.3) return null;
     if (lum(x[0], x[1], x[2]) <= 0.6) return null;
+    if (isVivid(x)) return null;
     var v = hsl(x[0], x[1], x[2]), neutral = Math.max(x[0], x[1], x[2]) - Math.min(x[0], x[1], x[2]) < 22;
     return out(neutral ? toRgb(222 / 360, 0.32, 0.11 + (1 - v[2]) * 0.6) : toRgb(v[0], Math.min(v[1] * 0.55, 0.45), 0.13 + (1 - v[2]) * 1.4), x[3]);
   }
@@ -85,7 +93,86 @@
     var r = g.replace(/rgba?\([^)]*\)/g, function (t) { var d = darkBg(t); if (d) { ch = true; return d; } return t; });
     return ch ? r : null;
   }
-  var SKIP = 'ins,iframe,svg,footer,#footer-placeholder,.hpb-panel,.hp-theme-btn,script,style';
+  /* ── 페이지 자체 CSS(<style>·스크립트로 넣는 CSS·:root 변수)를 읽어 어두운 버전을 만들어 <style id="hp-dyn"> 에 넣음 ── */
+  var dynEl = null, dynDone = [];
+  function tokColor(t) { return t === 'white' ? [255, 255, 255, 1] : parseColor(t); }
+  function mapTokens(val, fn) {
+    var ch = false;
+    var r = val.replace(/rgba?\([^)]*\)|\bwhite\b/g, function (t) {
+      var d = fn(t === 'white' ? 'rgb(255,255,255)' : t); if (d) { ch = true; return d; } return t;
+    });
+    return ch ? r : null;
+  }
+  var DYN_PROPS = { 'background': 'bg', 'background-color': 'bg', 'color': 'tx', 'border': 'bd', 'border-color': 'bd', 'border-top': 'bd', 'border-bottom': 'bd', 'border-left': 'bd', 'border-right': 'bd', 'border-top-color': 'bd', 'border-bottom-color': 'bd', 'border-left-color': 'bd', 'border-right-color': 'bd', 'outline': 'bd' };
+  var VAR_TXT_SKIP = /bg|surface|fill|panel|card|btn|button|shadow|grad|bar|tile|cell|board/i;
+  var VAR_BG_LIKE = /bg|background|surface|card|panel|line|border|bd|soft|pale|tint|paper|white|light|wash|fill/i;
+  var VAR_TX_LIKE = /(^|-)(pd|tx|text|ink|fg|dark|title|head|heading|body|font|muted|sub|strong)(-|$)/i;
+  function mapVar(name, val) {
+    var hx = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(val);
+    if (hx) { var h6 = hx[1].length === 3 ? hx[1].replace(/./g, '$&$&') : hx[1]; val = 'rgb(' + parseInt(h6.substr(0, 2), 16) + ',' + parseInt(h6.substr(2, 2), 16) + ',' + parseInt(h6.substr(4, 2), 16) + ')'; }
+    var x = parseColor(val); if (!x || x[3] < 0.5) return null;
+    var L = lum(x[0], x[1], x[2]);
+    if (L > 0.6 && VAR_BG_LIKE.test(name) && !/text|tx|ink|fg|font/i.test(name)) return /line|border|bd|stroke|divid/i.test(name) ? darkBorder(val) || darkBg(val) : darkBg(val);
+    if (L < 0.25 && VAR_TX_LIKE.test(name) && !VAR_TXT_SKIP.test(name)) return lightText(val);
+    return null;
+  }
+  function ruleText(rule, out) {
+    if (rule.type === 1) {                                           // 일반 규칙
+      var sel = rule.selectorText || '', st = rule.style, decl = [], vars = [];
+      if (/::-webkit|::selection|\.bn-|@/.test(sel)) return;
+      var isRoot = /^(:root|html)$/.test(sel.trim());
+      var keepTx = false, bgv = st.getPropertyValue('background-color') + ' ' + st.getPropertyValue('background');
+      bgv.replace(/rgba?\([^)]*\)/g, function (t) { var cc = parseColor(t); if (cc && cc[3] > 0.5 && isVivid(cc)) keepTx = true; return t; });
+      if (/var\(/.test(st.getPropertyValue('background') + st.getPropertyValue('background-color'))) keepTx = true;   // 배경이 변수면 글자색도 그대로
+      for (var i = 0; i < st.length; i++) {
+        var pn = st[i], pv = st.getPropertyValue(pn);
+        if (!pv || /var\(/.test(pv)) continue;
+        if (isRoot && pn.indexOf('--') === 0) { var mv = mapVar(pn, pv.trim()); if (mv) vars.push(pn + ':' + mv); continue; }
+        var kind = DYN_PROPS[pn]; if (!kind) continue;
+        if (kind === 'tx' && keepTx) continue;
+        var nv = mapTokens(pv, function (t) {
+          var c = tokColor(t); if (!c) return null;
+          return kind === 'bg' ? darkBg(t) : kind === 'tx' ? lightText(t) : darkBorder(t);
+        });
+        if (nv) decl.push(pn + ':' + nv + '!important');
+      }
+      if (vars.length) out.push('html.hp-dark{' + vars.join(';') + '}');
+      if (decl.length && !isRoot) {
+        var parts = sel.split(','), pref = [];
+        for (var k = 0; k < parts.length; k++) {
+          var q = parts[k].trim().replace(/^html\s+/, ''); if (!q || q === 'html' || q === ':root') continue;
+          var pe = q.search(/::|:(before|after|first-line|first-letter)\b/), NOT = ':not([data-hp-stage]):not([data-hp-stage] *)';
+          pref.push('html.hp-dark ' + (pe >= 0 ? q.slice(0, pe) + NOT + q.slice(pe) : q + NOT));     // 게임 화면(#play-game 다음 블록)은 그대로 둠
+        }
+        if (pref.length) out.push(pref.join(',') + '{' + decl.join(';') + '}');
+      }
+    } else if ((rule.type === 4 || rule.type === 12) && rule.cssRules) {   // @media / @supports
+      var inner = [];
+      for (var j = 0; j < rule.cssRules.length; j++) ruleText(rule.cssRules[j], inner);
+      if (inner.length) out.push((rule.type === 4 ? '@media ' : '@supports ') + (rule.conditionText || (rule.media && rule.media.mediaText) || '') + '{' + inner.join('') + '}');
+    }
+  }
+  function markStage() { var g = document.getElementById('play-game'); if (g && g.nextElementSibling) g.nextElementSibling.setAttribute('data-hp-stage', '1'); }
+  function dynAll() {
+    if (LEGACY || !isDark()) return;
+    markStage();
+    var sheets = document.styleSheets, add = [];
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i], node = sh.ownerNode;
+      if (dynDone.indexOf(sh) >= 0) continue;
+      if (node && (node.id === 'hp-dyn' || node.getAttribute && /^\/theme\.css/.test(node.getAttribute('href') || ''))) { dynDone.push(sh); continue; }
+      var rules; try { rules = sh.cssRules; } catch (e) { dynDone.push(sh); continue; }       // 다른 사이트 CSS는 읽을 수 없음
+      if (!rules) continue;
+      if (node && node.tagName === 'STYLE' && /--tw-/.test(node.textContent || '') && /tailwind/i.test(node.textContent || '')) { dynDone.push(sh); continue; }   // Tailwind 는 theme.css 가 처리
+      dynDone.push(sh);
+      for (var k = 0; k < rules.length; k++) ruleText(rules[k], add);
+    }
+    if (!add.length) return;
+    if (!dynEl) { dynEl = document.createElement('style'); dynEl.id = 'hp-dyn'; document.head.appendChild(dynEl); }
+    dynEl.appendChild(document.createTextNode(add.join('\n')));
+  }
+  function dynClear() { if (dynEl) { dynEl.textContent = ''; } dynDone = []; if (dynEl) dynDone.push(dynEl.sheet); }
+  var SKIP = 'ins,iframe,svg,footer,#footer-placeholder,.hpb-panel,.hp-theme-btn,script,style,[data-hp-stage]';
   function fixEl(el) {
     if (!el || el.nodeType !== 1 || !el.hasAttribute('style') || el.hasAttribute('data-hp-os')) return;
     if (el.closest && el.closest(SKIP)) return;
@@ -103,6 +190,7 @@
     if (!set.length) return;
     el.setAttribute('data-hp-os', orig);
     set.forEach(function (p) { st.setProperty(p[0], p[1], 'important'); });
+    el.__hpMine = el.getAttribute('style');
   }
   function fixTree(node) {
     if (!node || node.nodeType !== 1) return;
@@ -110,7 +198,7 @@
     var all = node.querySelectorAll ? node.querySelectorAll('[style]') : [];
     for (var i = 0; i < all.length; i++) fixEl(all[i]);    markLinks(node);
   }
-  var LKSKIP = 'header,footer,nav,#footer-placeholder,.hpbn,.hpb-panel,.hp-theme-btn,.bn-cta,script,style,ins,iframe,svg';
+  var LKSKIP = 'header,footer,nav,#footer-placeholder,.hpbn,.hpb-panel,.hp-theme-btn,.bn-cta,script,style,ins,iframe,svg,[data-hp-stage]';
   function markLinks(node) {                // 문장 속 파랑·보라 글자 링크 → 진한 주황(.hp-lk). 버튼·카드형 링크는 제외
     var as = node.querySelectorAll ? Array.prototype.slice.call(node.querySelectorAll('a[href]')) : [];
     if (node.tagName === 'A') as.push(node);
@@ -130,20 +218,35 @@
   }
   function restoreAll() {
     var all = document.querySelectorAll('[data-hp-os]');
-    for (var i = 0; i < all.length; i++) { all[i].setAttribute('style', all[i].getAttribute('data-hp-os')); all[i].removeAttribute('data-hp-os'); }    var lk = document.querySelectorAll('.hp-lk');
+    for (var i = 0; i < all.length; i++) { all[i].setAttribute('style', all[i].getAttribute('data-hp-os')); all[i].removeAttribute('data-hp-os'); }    dynClear();
+    var lk = document.querySelectorAll('.hp-lk');
     for (var j = 0; j < lk.length; j++) lk[j].classList.remove('hp-lk');
   }
   var mo = null, moTimer = 0, pending = [];
   function startWatch() {
+    dynAll();
     fixTree(document.body);
     if (mo || !window.MutationObserver) return;
+    var pendAttr = [];
     mo = new MutationObserver(function (list) {
       if (!isDark()) return;
-      for (var i = 0; i < list.length; i++) for (var j = 0; j < list[i].addedNodes.length; j++) pending.push(list[i].addedNodes[j]);
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i], tg = r.target;
+        if (tg && tg.closest && tg.closest('[data-hp-stage]')) continue;
+        if (r.type === 'attributes') {                                   // 스크립트가 style 을 바꿈(선택 버튼 등) → 다시 어둡게
+          if (tg.hasAttribute('data-hp-os') && tg.getAttribute('style') === tg.__hpMine) continue;   // 우리가 바꾼 것
+          pendAttr.push(tg); continue;
+        }
+        for (var j = 0; j < r.addedNodes.length; j++) pending.push(r.addedNodes[j]);
+      }
       clearTimeout(moTimer);
-      moTimer = setTimeout(function () { var p = pending; pending = []; for (var k = 0; k < p.length; k++) fixTree(p[k]); }, 60);
+      moTimer = setTimeout(function () {
+        var p = pending, pa = pendAttr; pending = []; pendAttr = []; dynAll();
+        for (var k = 0; k < p.length; k++) fixTree(p[k]);
+        for (var m = 0; m < pa.length; m++) { if (pa[m].hasAttribute('data-hp-os')) pa[m].removeAttribute('data-hp-os'); fixEl(pa[m]); }
+      }, 60);
     });
-    mo.observe(document.body, { childList: true, subtree: true });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   }
   function recheck() { if (isDark() && document.body) markLinks(document.body); }
   function syncInline() { if (isDark()) { if (document.body) { startWatch(); setTimeout(recheck, 900); setTimeout(recheck, 2800); } } else restoreAll(); }
