@@ -1,0 +1,72 @@
+name: Inject Theme Head
+
+# 다크 모드를 쓰는 페이지의 <head> 에 '다크 모드 머리말'(짧은 코드)을 넣습니다.
+#   - 다크 모드를 켜 둔 방문자가 다른 페이지로 넘어갈 때 흰 화면이 잠깐 비치는 것을 없애 줍니다(라이트 모드 방문자·검색 로봇에는 영향 없음).
+#   - 이미 들어 있으면 아무것도 바꾸지 않고(커밋 없음), 여러 번 실행해도 결과는 같습니다. 대상 목록은 scripts/inject_theme_head.py 맨 위를 보세요.
+#   - 새로 만들어진 매거진·블로그 글에도 매일 한 번 자동으로 넣습니다.
+#
+# 실행 방법
+#   1) 수동: Actions 탭 → "Inject Theme Head" → Run workflow
+#   2) 자동: 이 스크립트가 올라왔을 때 · 메인(index.html)이나 블로그/매거진 글이 올라왔을 때 · 매일 새벽 2시 40분(한국 시간)
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "40 17 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/inject_theme_head.py"
+      - "index.html"
+      - "blog/posts/**"
+      - "blog/magazine/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inject-theme-head
+  cancel-in-progress: false
+
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 다크 모드 머리말 넣기
+        run: python3 scripts/inject_theme_head.py
+
+      - name: 변경사항 커밋 및 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # 다른 워크플로와 동시에 돌아 push 가 거절되면, 충돌을 풀려고 하지 않고 최신 main 으로 되돌린 뒤
+          # 머리말 넣기를 처음부터 다시 계산해서 올린다(결과가 같게 만들어져 있어 안전하다, 최대 4번).
+          for i in 1 2 3 4; do
+            git add -A
+            if git diff --cached --quiet; then
+              echo "변경된 내용이 없습니다 — 커밋하지 않습니다."
+              exit 0
+            fi
+            git commit -m "chore: 다크 모드 머리말 추가(페이지 이동 시 흰 화면 방지)"
+            if git push origin HEAD:main; then
+              echo "push 성공"
+              exit 0
+            fi
+            echo "push 거절 — 최신 main 으로 맞춘 뒤 다시 계산합니다 ($i/4)"
+            git fetch origin main
+            git reset --hard origin/main
+            python3 scripts/inject_theme_head.py
+            sleep $((i * 5))
+          done
+          echo "push 4번 모두 실패"
+          exit 1
