@@ -227,7 +227,7 @@ def post(s, root, work):
     kst = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
     today_txt = f'{kst.year}.{kst.month:02d}.{kst.day:02d}'
     n, indoor, free = stats(root)
-    ncourse = len(re.findall(r'<article class="card"', s))
+    ncourse = len(re.findall(r'<article class="card"[^>]*data-rf="1"', s))   # [FIX] 2026-12-14: 요일별 카드가 함께 들어 있어 기준 요일에 보이는 카드만 센다
     nfest = len(re.findall(r'"t":"f"', s))
 
     # 1) 머리말 교체 ----------------------------------------------------------------------------
