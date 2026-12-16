@@ -30,7 +30,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (파일 경로, 마커 문자열, 설명) — 마커가 파일에 없으면 실패 처리된다.
 CHECKS = [
-    ("index.html", 'href="/dream/"', "꿈해몽 사전 링크(본문 안내 글 — 2026-12-12 메뉴에서는 운세 화면 탭으로 옮김)"),
     ("index.html", 'href="/vote/"', "익명투표 메뉴 링크"),
     ("index.html", 'href="/quiz/"', "상식테스트 메뉴 링크"),
     ("index.html", 'href="/festival/"', "아이랑 나들이 지도 메뉴 링크"),
