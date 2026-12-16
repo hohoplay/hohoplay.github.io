@@ -1233,11 +1233,26 @@ body { font-family: 'Noto Sans KR', sans-serif; }
 .rp-card:hover { border-color: #818cf8; box-shadow: 0 6px 18px rgba(79,70,229,.10); }
 .rp-card b { display: block; font-size: 14.5px; font-weight: 900; color: #312e81; margin-bottom: 4px; }
 .rp-card span { display: block; font-size: 12.5px; line-height: 1.5; color: #64748b; word-break: keep-all; }
+/* [ADD] 2026-12-17: 목록(왼쪽) + 오른쪽 칸(추천 매거진·함께 보면 좋은 페이지). 좁은 화면(1024px 미만)에서는 목록 아래로 내려간다.
+   색은 기존 .rp-card/.rp-title 를 그대로 써서 다크 모드(theme.css)도 따로 손볼 필요가 없다. */
+.mm-layout { display: block; }
+.mm-side { margin-top: 8px; }
+.rp-block { margin: 30px 0 6px; }
+.mm-side .rp-card b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 1024px) {
+    .mm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
+    .mm-side { position: sticky; top: 96px; margin-top: 0; max-height: calc(100vh - 112px); overflow-y: auto; scrollbar-width: none; }
+    .mm-side::-webkit-scrollbar { display: none; }
+    .rp-block:first-child { margin-top: 0; }
+    .mm-side .rp-grid { grid-template-columns: 1fr; }
+}
 </style>
 %%MM_STYLE%%</head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 %%HEADER%%
-<main class="flex-grow max-w-3xl mx-auto w-full px-4 py-10">
+<main class="flex-grow max-w-5xl mx-auto w-full px-4 py-10">
+<div class="mm-layout">
+<div class="mm-main">
 <h1 style="font-size:1.6rem;font-weight:900;margin-bottom:6px">%%H1%%</h1>
 <p class="intro">%%INTRO%%</p>
 %%CHIPS%%
@@ -1246,18 +1261,14 @@ body { font-family: 'Noto Sans KR', sans-serif; }
 </ul>
 %%PAGER%%
 %%BACK%%
-
-<!-- [CHANGE] 2026-11-30: 호호픽(자바스크립트로 불러오던 블록)을 없애고, 목록 페이지 아래에
-     나들이 지도·도구 모음·축제 포스터로 이어지는 "관련 페이지" 링크를 정적 HTML(진짜 <a>)로 둔다. -->
-<section class="related-pages" aria-label="관련 페이지">
-<h2 class="rp-title">🔗 함께 보면 좋은 페이지</h2>
-<div class="rp-grid">
-<a class="rp-card" href="/festival/"><b>🗺️ 아이랑 나들이 지도</b><span>전국 축제와 아이랑 가볼 만한 곳을 지도에서 찾아보세요.</span></a>
-<a class="rp-card" href="/festival/tools.html"><b>🧰 도구 모음</b><span>월드컵·룰렛·코스 추천으로 오늘 어디 갈지 정해 보세요.</span></a>
-<a class="rp-card" href="/festival/poster.html"><b>🎪 축제 포스터</b><span>지금 가볼 만한 전국 축제를 사진으로 보세요.</span></a>
 </div>
-</section>
 
+<!-- [CHANGE] 2026-12-17: 목록 아래에 있던 "함께 보면 좋은 페이지"를 오른쪽 칸으로 옮기고 "추천 매거진 5개"를 위에 더했다.
+     (2026-11-30: 호호픽 같은 자바스크립트 블록 없이 정적 HTML 진짜 <a> 로만 둔다는 원칙은 그대로) -->
+<aside class="mm-side" aria-label="추천 글과 관련 페이지">
+%%ASIDE%%
+</aside>
+</div>
 </main>
 %%FOOTER%%
 </body>
@@ -1317,7 +1328,51 @@ def _archive_items_html(magazine_posts, post_excerpts, post_lanes, with_badge, e
     return "\n".join(rows)
 
 
-def _render_archive_page(*, doc_title, desc, canonical, noindex, h1, intro, chips_html, items_html, back_html, pager_html=""):
+# [ADD] 2026-12-17: 목록 오른쪽 칸 "추천 매거진" — 조회수 순위가 아니라 운영자가 고른 글이다(그래서 이름도 '인기'가 아니라 '추천').
+# 글 번호를 순서대로 적으면 된다(1번째가 맨 위). 없어졌거나 매거진이 아닌 글 번호는 자동으로 건너뛰고,
+# 하나도 없으면 이 칸 자체를 숨긴다. 고른 기준: 검색으로 찾는 주제인가 / 한 번 읽으면 쓸모가 남는 글인가 /
+# 직접 센 숫자·양식 같은 자료가 들어 있는가 / 분류가 한쪽으로 쏠리지 않는가.
+FEATURED_MAGAZINE_IDS = [55, 56, 60, 67, 27]
+
+RELATED_PAGES_HTML = (
+    '<section class="rp-block" aria-label="관련 페이지">\n'
+    '<h2 class="rp-title">🔗 함께 보면 좋은 페이지</h2>\n'
+    '<div class="rp-grid">\n'
+    '<a class="rp-card" href="/festival/"><b>🗺️ 아이랑 나들이 지도</b><span>전국 축제와 아이랑 가볼 만한 곳을 지도에서 찾아보세요.</span></a>\n'
+    '<a class="rp-card" href="/festival/tools.html"><b>🧰 도구 모음</b><span>월드컵·룰렛·코스 추천으로 오늘 어디 갈지 정해 보세요.</span></a>\n'
+    '<a class="rp-card" href="/festival/poster.html"><b>🎪 축제 포스터</b><span>지금 가볼 만한 전국 축제를 사진으로 보세요.</span></a>\n'
+    '</div>\n'
+    '</section>'
+)
+
+
+def _archive_aside_html(magazine_posts, post_lanes):
+    """목록 오른쪽 칸: 추천 매거진(위) + 함께 보면 좋은 페이지(아래)."""
+    by_id = {p["id"]: p for p in magazine_posts}
+    cards = []
+    for pid in FEATURED_MAGAZINE_IDS:
+        p = by_id.get(pid)
+        if not p:
+            continue
+        lane = post_lanes.get(pid)
+        label = ""
+        if lane in LANE_BY_SLUG:
+            _slug, name, emoji, _intro = LANE_BY_SLUG[lane]
+            label = f"{emoji} {html_lib.escape(name)} · "
+        cards.append(
+            f'<a class="rp-card" href="/blog/{MAGAZINE_ARCHIVE_SLUG}/{pid}.html">'
+            f'<b>{len(cards) + 1}. {html_lib.escape(p["title"])}</b>'
+            f'<span>{label}{format_date(p["created_at"])}</span></a>'
+        )
+    featured = ""
+    if cards:
+        featured = ('<section class="rp-block" aria-label="추천 매거진">\n'
+                    '<h2 class="rp-title">⭐ 추천 매거진</h2>\n<div class="rp-grid">\n'
+                    + "\n".join(cards) + '\n</div>\n</section>\n')
+    return featured + RELATED_PAGES_HTML
+
+
+def _render_archive_page(*, doc_title, desc, canonical, noindex, h1, intro, chips_html, items_html, back_html, pager_html="", aside_html=""):
     page = ARCHIVE_PAGE_TEMPLATE
     # 검색에 안 나오게 한 페이지에는 robots 메타를 넣고 광고 코드는 뺀다(공지·업데이트 글과 같은 원칙).
     robots_meta = '<meta name="robots" content="noindex,follow">\n' if noindex else ""
@@ -1334,6 +1389,7 @@ def _render_archive_page(*, doc_title, desc, canonical, noindex, h1, intro, chip
         ("%%ITEMS%%", items_html),
         ("%%PAGER%%", pager_html),
         ("%%BACK%%", back_html),
+        ("%%ASIDE%%", aside_html),
         ("%%MM_STYLE%%", MM_COMPACT_STYLE),
         ("%%HEADER%%", SITE_HEADER_HTML),
         ("%%FOOTER%%", SITE_FOOTER_HTML),
@@ -1403,7 +1459,7 @@ def _prune_extra_pages(base_dir, total_pages):
 
 
 def _write_paginated_archive(*, base_dir, base_url, canonical_root, doc_title, desc, noindex, h1, intro,
-                             chips_html, list_posts, post_excerpts, post_lanes, with_badge, empty_text, back_html):
+                             chips_html, list_posts, post_excerpts, post_lanes, with_badge, empty_text, back_html, aside_html=""):
     """목록(list_posts)을 MAGAZINE_PAGE_SIZE개씩 나눠 base_dir(1페이지)와 base_dir/page/N/(2페이지~)에 쓴다.
     쓴 페이지 수를 돌려준다."""
     total_pages = max(1, -(-len(list_posts) // MAGAZINE_PAGE_SIZE))
@@ -1422,6 +1478,7 @@ def _write_paginated_archive(*, base_dir, base_url, canonical_root, doc_title, d
             items_html=_archive_items_html(chunk, post_excerpts, post_lanes, with_badge, empty_text),
             back_html=back_html,
             pager_html=_pager_html(base_url, page, total_pages),
+            aside_html=aside_html,
         )
         out_dir = base_dir if page == 1 else os.path.join(base_dir, "page", str(page))
         os.makedirs(out_dir, exist_ok=True)
@@ -1474,6 +1531,7 @@ def build_magazine_archive_page(posts, post_excerpts=None, post_lanes=None):
         with_badge=True,
         empty_text="아직 등록된 호호 매거진 글이 없습니다.",
         back_html="",
+        aside_html=_archive_aside_html(magazine_posts, post_lanes),
     )
     summary = ", ".join(f"{LANE_BY_SLUG[s][1]} {counts[s]}" for s in LANE_ORDER if counts.get(s))
     print(f"  ✓ blog/{MAGAZINE_ARCHIVE_SLUG}/index.html 갱신 완료 (매거진 글 {len(magazine_posts)}개"
@@ -1526,6 +1584,7 @@ def build_magazine_lane_pages(posts, post_excerpts=None, post_lanes=None):
             with_badge=False,
             empty_text="아직 이 분류의 글이 없습니다.",
             back_html=f'<a class="back-link" href="/blog/{MAGAZINE_ARCHIVE_SLUG}/">← 호호 매거진 전체 보기</a>',
+            aside_html=_archive_aside_html(magazine_posts, post_lanes),
         )
         active.append(slug)
     print(f"  ✓ 매거진 분류 페이지 {len(active)}개 갱신 ({', '.join(LANE_BY_SLUG[s][1] for s in active)})")
