@@ -144,10 +144,10 @@
 
 <h2>📋 게시글 목록</h2>
 <div id="searchRow">
-  <input type="text" id="searchInput" placeholder="제목·내용·작성자로 검색 (예: github.io)">
+  <input type="text" id="searchInput" placeholder="글 번호(예: 84) · 제목 · 내용 · 작성자로 검색">
   <button id="searchBtn" onclick="searchPosts()">🔍 내용 검색</button>
 </div>
-<p id="searchHint">제목만 훑어봐선 안 보이는 것(예: 본문에 박힌 옛날 링크)을 찾을 때 씁니다. 검색엔 관리자 키가 필요합니다.</p>
+<p id="searchHint">숫자만 입력하면 오른쪽 끝의 글 번호(84.html)로 찾습니다 — 관리자 키 없이 되고, 수정·삭제 버튼도 바로 나옵니다. 제목·본문 검색(예: 본문에 박힌 옛날 링크)은 관리자 키가 필요하고, 본문 속 숫자를 찾으려면 "82"처럼 따옴표로 감싸세요.</p>
 <button id="refreshBtn" onclick="loadPosts()">↻ 새로고침</button>
 <div id="postList"></div>
 <div id="listMsg"></div>
@@ -187,6 +187,8 @@ let pollEditingId = null;
 // 받아오지 않도록, 한 번 받은 뒤 그 안에서 로컬로 필터링한다. 관리자 키를 바꾸거나
 // "새로고침"을 누르면 다시 받아오도록 null로 리셋한다.
 let fullPostsCache = null;
+// [ADD] 글 번호(html 번호) 검색용 — 공개 목록(/posts)은 관리자 키 없이 받을 수 있어서 목록을 불러올 때 같이 보관한다.
+let publicPostsCache = null;
 
 // ── 관리자 키 기억하기 ──
 window.addEventListener('DOMContentLoaded', () => {
@@ -564,6 +566,7 @@ async function loadPosts() {
     const res = await fetch(`${WORKER_API}/posts?_=${Date.now()}`, { cache: 'no-store' });
     const data = await res.json();
     const posts = data.posts || [];
+    publicPostsCache = posts;
 
     if (posts.length === 0) {
       listMsg.textContent = '등록된 게시글이 없습니다.';
@@ -582,12 +585,46 @@ async function loadPosts() {
 // 한 번 불러와 캐시해두고 그 안에서 로컬로 필터링한다(검색어 바뀔 때마다 매번
 // 서버에 다시 묻지 않음 — "새로고침"을 누르면 캐시가 비워져 다음 검색 때 새로 받음).
 async function searchPosts() {
-  const term = document.getElementById('searchInput').value.trim();
+  let term = document.getElementById('searchInput').value.trim();
   const listEl = document.getElementById('postList');
   const listMsg = document.getElementById('listMsg');
 
   if (!term) {
     loadPosts();
+    return;
+  }
+
+  // [ADD] 숫자로 검색 = 글 번호(html 번호) 검색. 본문 속 숫자는 걸리지 않게 하고, 공개 목록으로 바로 찾는다.
+  //  - 82 → 번호에 82가 들어간 글(82.html이 맨 위, 182.html 등은 그 아래)
+  //  - 84.html / .../magazine/84.html → 84.html 한 건만
+  //  - "82" (따옴표) → 번호가 아니라 본문·제목 글자 검색
+  const quoted = term.match(/^["'“‘](.+)["'”’]$/);
+  if (quoted) term = quoted[1].trim();
+  const numMatch = quoted ? null : term.match(/^(?:.*\/)?(\d{1,9})(\.html?)?$/i);
+  if (numMatch) {
+    const digits = String(Number(numMatch[1]));
+    const exactOnly = !!numMatch[2] || /\//.test(term);
+    try {
+      if (!publicPostsCache) {
+        const r = await fetch(`${WORKER_API}/posts?_=${Date.now()}`, { cache: 'no-store' });
+        const d = await r.json();
+        publicPostsCache = d.posts || [];
+      }
+    } catch (e) {
+      listMsg.textContent = `목록을 불러오지 못했습니다: ${e.message}`;
+      return;
+    }
+    const hits = publicPostsCache.filter(p => exactOnly
+      ? String(Number(p.id)) === digits
+      : String(Number(p.id)).includes(digits));
+    hits.sort((a, b) => ((String(Number(b.id)) === digits) - (String(Number(a.id)) === digits)) || (Number(b.id) - Number(a.id)));
+    if (hits.length === 0) {
+      listMsg.textContent = `${digits}번 글(${digits}.html)은 없습니다. 본문 속 숫자를 찾으려면 "${digits}"처럼 따옴표로 감싸 검색하세요.`;
+      listEl.innerHTML = '';
+      return;
+    }
+    listMsg.textContent = `글 번호 ${digits}: ${hits.length}건`;
+    listEl.innerHTML = renderPostItems(hits, '');
     return;
   }
 
