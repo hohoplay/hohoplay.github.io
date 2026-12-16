@@ -386,10 +386,11 @@ _ONELINE_STOP_RE = re.compile(r"</p>|</div>|<p\b|<div\b|<ul\b|<ol\b|<li\b|<h[1-6
 _ONELINE_MAX = 300
 
 
-def one_line_summary(content):
-    """본문에서 '한줄요약' 박스의 문장만 뽑아 돌려준다. 없거나 너무 짧으면 빈 문자열."""
+def one_line_summary(content, label_re=None):
+    """본문에서 '한줄요약' 박스의 문장만 뽑아 돌려준다. 없거나 너무 짧으면 빈 문자열.
+    label_re를 주면 '한줄요약' 대신 그 라벨(예: '결론 먼저') 바로 뒤 첫 문단을 뽑는다."""
     text = content or ""
-    for m in _ONELINE_LABEL_RE.finditer(text):
+    for m in (label_re or _ONELINE_LABEL_RE).finditer(text):
         # 문장 속에 우연히 들어간 "한줄요약이 있으면…" 같은 말은 라벨이 아니다 —
         # 라벨은 태그 바로 뒤에서 시작하고, 바로 뒤에 태그 또는 ':' '-' 구분 기호가 온다.
         if not re.search(r"(?:>|^)\s*$", text[:m.start()]):
@@ -431,8 +432,19 @@ def one_line_summary(content):
     return ""
 
 
+# [ADD] 2026-12-17: 목록 미리보기에 "결론이 먼저" 보이게 해달라는 요청.
+# 호호 매거진 글은 맨 위에 "📌 결론 먼저" 박스(라벨 + 결론 문단)를 둔다. 예전에는 글 맨 앞
+# 문단("📅 수정일 … 기준일 …" 같은 메모, 도입 문장)이 그대로 미리보기가 돼서 결론이 안 보였다.
+# 이제 "결론 먼저" 박스가 있으면 그 결론 문단을 미리보기로 쓰고, 없으면 예전처럼
+# 한줄요약 → 본문 앞부분 순서로 대신한다. 글의 메타 설명(description)은 건드리지 않는다.
+_CONCLUSION_LABEL_RE = re.compile(r"(?:📌\s*)?결\s*론\s*먼\s*저")
+
+
 def list_preview(content, title=""):
-    """매거진 목록 미리보기 문구: 한줄요약이 있으면 '📌 요약문장', 없으면 본문 앞부분."""
+    """매거진 목록 미리보기 문구: '📌 결론 먼저' 박스의 결론 → 한줄요약 → 본문 앞부분 순서."""
+    concl = one_line_summary(content, _CONCLUSION_LABEL_RE)
+    if concl:
+        return "📌 " + concl
     one = one_line_summary(content)
     if one:
         return "📌 " + one
