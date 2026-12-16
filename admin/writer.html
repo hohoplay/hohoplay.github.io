@@ -81,6 +81,14 @@
   #searchInput { flex: 1; margin-bottom: 0; }
   #searchBtn { background: #4f46e5; color: #fff; font-size: 13px; padding: 8px 14px; white-space: nowrap; }
   #searchHint { font-size: 12px; color: #94a3b8; margin: -6px 0 12px; }
+  /* [ADD] 2026-12-17: 파일 끌어다 놓아 글 본문 교체 */
+  #dropZone { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 14px; margin-bottom: 12px; text-align: center; font-size: 13px; color: #64748b; background: #f8fafc; cursor: pointer; }
+  #dropZone.over, .post-item.dropover { border-color: #4f46e5; background: #eef2ff; color: #3730a3; }
+  .post-item.dropover { border: 2px dashed #4f46e5; }
+  #dropZone b { color: #1e293b; }
+  #dropMsg { font-size: 13px; white-space: pre-wrap; margin: -6px 0 12px; }
+  #dropMsg.ok { color: #16a34a; } #dropMsg.err { color: #dc2626; }
+  #undoBtn { background: #fef3c7; color: #92400e; font-size: 12px; padding: 6px 10px; margin-left: 8px; }
   mark { background: #fef08a; padding: 0 1px; border-radius: 2px; }
   #contentPreview h2 { font-size: 20px; font-weight: 900; margin: 18px 0 8px; color: #1e293b; }
   #contentPreview h3 { font-size: 16px; font-weight: 800; margin: 14px 0 6px; color: #334155; }
@@ -149,6 +157,9 @@
 </div>
 <p id="searchHint">숫자만 입력하면 오른쪽 끝의 글 번호(84.html)로 찾습니다 — 관리자 키 없이 되고, 수정·삭제 버튼도 바로 나옵니다. 제목·본문 검색(예: 본문에 박힌 옛날 링크)은 관리자 키가 필요하고, 본문 속 숫자를 찾으려면 "82"처럼 따옴표로 감싸세요.</p>
 <button id="refreshBtn" onclick="loadPosts()">↻ 새로고침</button>
+<div id="dropZone" title="클릭해서 파일 선택도 가능">📂 <b>HTML 파일을 여기에 끌어다 놓기</b> (또는 클릭해서 선택)<br>파일 이름이 <b>31.html</b> 이면 31번 글 본문을 교체합니다. 여러 파일을 한꺼번에 놓아도 됩니다.<br><span style="font-size:12px">특정 글 줄 위에 파일을 놓으면 그 글만 교체합니다.</span></div>
+<input type="file" id="dropFile" accept=".html,.htm,text/html" multiple style="display:none">
+<div id="dropMsg"></div>
 <div id="postList"></div>
 <div id="listMsg"></div>
 
@@ -440,7 +451,7 @@ function renderPostItems(posts, term) {
       }
     }
     return `
-      <div class="post-item">
+      <div class="post-item" data-id="${Number(p.id)}">
         <span class="cat">${escapeHtml(p.category)}</span>
         <span class="title">${highlightMatch(p.title, term)}</span>
         <span class="date">${formatDate(p.created_at)}</span>
@@ -749,6 +760,187 @@ async function editPost(id) {
     msg.textContent = `네트워크 오류: ${e.message}`;
   }
 }
+
+// ── [ADD] 2026-12-17: HTML 파일을 끌어다 놓아 글 본문 교체 ──
+// - 글 줄 위에 놓기: 그 글 하나만 교체. 위쪽 점선 칸에 놓기: 파일 이름(31.html)의 번호로 자동 매칭(여러 개 가능).
+// - 제목·카테고리·작성자는 그대로 두고 본문만 바꾼다. 저장 형태는 "HTML 그대로 올리기"와 같다(wrapRawHtml).
+// - 교체 직전 본문은 이 화면을 닫기 전까지 메모리에 보관 → "↩ 되돌리기"로 복구 가능.
+let lastReplaceBackup = [];
+
+function fileNumber(name) {
+  const m = String(name || '').match(/^(\d+)\.html?$/i);
+  return m ? Number(m[1]) : null;
+}
+
+async function readFragment(file) {
+  let t = await file.text();
+  t = t.replace(/^﻿/, '');
+  const b = t.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+  if (b) t = b[1];
+  return t.trim();
+}
+
+function dropSay(text, cls, withUndo) {
+  const el = document.getElementById('dropMsg');
+  el.className = cls || '';
+  el.textContent = text;
+  if (withUndo && lastReplaceBackup.length) {
+    const b = document.createElement('button');
+    b.id = 'undoBtn';
+    b.textContent = '↩ 방금 교체 되돌리기 (' + lastReplaceBackup.length + '건)';
+    b.onclick = undoReplace;
+    el.appendChild(b);
+  }
+}
+
+async function fetchPostFull(id) {
+  const res = await fetch(`${WORKER_API}/posts/${id}?_=${Date.now()}`, { cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.post) throw new Error(id + '번 글을 찾을 수 없습니다');
+  return data.post;
+}
+
+async function putPost(adminKey, post, content) {
+  const res = await fetch(`${WORKER_API}/admin/posts?key=${encodeURIComponent(adminKey)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: post.id, category: post.category, author: post.author, title: post.title, content }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.status);
+}
+
+// jobs: [{id, file}] — 검사 → 한 번에 확인 → 순서대로 교체
+async function replaceByFiles(jobs, skipped) {
+  const adminKey = getAdminKey();
+  if (!adminKey) { dropSay('관리자 키를 먼저 입력해주세요.', 'err'); return; }
+  if (!jobs.length) { dropSay('교체할 수 있는 파일이 없습니다.\n' + skipped.join('\n'), 'err'); return; }
+  dropSay('파일 확인 중...', '');
+
+  const ready = [], problems = skipped.slice(), warns = [];
+  for (const j of jobs) {
+    let post;
+    try { post = await fetchPostFull(j.id); } catch (e) { problems.push(`${j.file.name}: ${e.message}`); continue; }
+    const html = await readFragment(j.file);
+    if (!html) { problems.push(`${j.file.name}: 내용이 비어 있습니다`); continue; }
+    const bad = checkRawHtml(html);
+    if (bad) { problems.push(`${j.file.name}: ${bad}`); continue; }
+    const hosts = foreignImageSrcs(html);
+    if (hosts.length) warns.push(`${j.file.name}: 다른 사이트 이미지(${hosts.join(', ')})`);
+    const num = fileNumber(j.file.name);
+    if (num !== null && num !== j.id) warns.push(`${j.file.name}: 파일 번호(${num})와 다른 ${j.id}번 글에 넣습니다`);
+    ready.push({ post, html, name: j.file.name });
+  }
+  if (!ready.length) { dropSay('교체할 수 있는 파일이 없습니다.\n' + problems.join('\n'), 'err'); return; }
+
+  const lines = ready.slice(0, 25).map(r => `• ${r.post.id}번 「${r.post.title}」 ← ${r.name} (${r.html.length.toLocaleString()}자)`);
+  if (ready.length > 25) lines.push(`… 외 ${ready.length - 25}건`);
+  let q = `${ready.length}개 글의 본문을 교체하시겠습니까?\n\n` + lines.join('\n');
+  if (warns.length) q += '\n\n⚠ 확인:\n' + warns.join('\n');
+  if (problems.length) q += '\n\n제외됨:\n' + problems.join('\n');
+  q += '\n\n(제목·카테고리·작성자는 그대로, 본문만 바뀝니다)';
+  if (!confirm(q)) { dropSay('취소했습니다.', ''); return; }
+
+  lastReplaceBackup = [];
+  const ok = [], fail = [];
+  for (const r of ready) {
+    dropSay(`교체 중... (${ok.length + fail.length + 1}/${ready.length})`, '');
+    try {
+      await putPost(adminKey, r.post, wrapRawHtml(r.html));
+      lastReplaceBackup.push({ post: r.post, content: r.post.content });
+      ok.push(r.post.id);
+      if (editingId === r.post.id) cancelEdit();
+    } catch (e) { fail.push(`${r.name}: ${e.message}`); }
+  }
+  let out = `✅ ${ok.length}건 교체 완료` + (ok.length ? ` (${ok.map(i => i + '번').join(', ')})` : '');
+  if (fail.length) out += `\n❌ 실패 ${fail.length}건\n` + fail.join('\n');
+  if (problems.length) out += `\n제외: ${problems.length}건`;
+  dropSay(out, fail.length ? 'err' : 'ok', true);
+  if (ok.length) loadPosts();
+}
+
+async function undoReplace() {
+  const adminKey = getAdminKey();
+  if (!adminKey) { dropSay('관리자 키를 먼저 입력해주세요.', 'err'); return; }
+  if (!lastReplaceBackup.length) return;
+  if (!confirm(`방금 교체한 ${lastReplaceBackup.length}건을 이전 본문으로 되돌릴까요?`)) return;
+  const ok = [], fail = [];
+  for (const b of lastReplaceBackup) {
+    try { await putPost(adminKey, b.post, b.content); ok.push(b.post.id); }
+    catch (e) { fail.push(`${b.post.id}번: ${e.message}`); }
+  }
+  lastReplaceBackup = lastReplaceBackup.filter(b => !ok.includes(b.post.id));
+  dropSay(`↩ ${ok.length}건 되돌렸습니다.` + (fail.length ? '\n❌ ' + fail.join('\n') : ''), fail.length ? 'err' : 'ok', lastReplaceBackup.length > 0);
+  if (ok.length) loadPosts();
+}
+
+function htmlFilesOf(fileList) {
+  const all = Array.from(fileList || []);
+  const html = all.filter(f => /\.html?$/i.test(f.name));
+  return { html, other: all.filter(f => !/\.html?$/i.test(f.name)) };
+}
+
+function handleZoneFiles(fileList) {
+  const { html, other } = htmlFilesOf(fileList);
+  const jobs = [], skipped = other.map(f => `${f.name}: HTML 파일이 아닙니다`);
+  const seen = new Set();
+  for (const f of html) {
+    const n = fileNumber(f.name);
+    if (n === null) { skipped.push(`${f.name}: 파일 이름이 번호.html 형식(예: 31.html)이 아닙니다 — 글 줄 위에 직접 놓아주세요`); continue; }
+    if (seen.has(n)) { skipped.push(`${f.name}: 같은 번호(${n})가 중복되었습니다`); continue; }
+    seen.add(n);
+    jobs.push({ id: n, file: f });
+  }
+  return replaceByFiles(jobs, skipped);
+}
+
+function handleItemFiles(id, fileList) {
+  const { html, other } = htmlFilesOf(fileList);
+  if (html.length !== 1) {
+    dropSay(html.length ? '글 줄 위에는 파일을 1개만 놓을 수 있습니다. 여러 개는 위쪽 점선 칸에 놓아주세요.' : 'HTML 파일(.html)을 놓아주세요.', 'err');
+    return;
+  }
+  return replaceByFiles([{ id, file: html[0] }], other.map(f => `${f.name}: HTML 파일이 아닙니다`));
+}
+
+function hasFiles(e) {
+  return e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+}
+
+function setupDropReplace() {
+  const zone = document.getElementById('dropZone');
+  const input = document.getElementById('dropFile');
+  const list = document.getElementById('postList');
+  // 칸 밖에 잘못 놓아도 브라우저가 파일을 열어버리지 않게 막는다.
+  window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', e => { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); dropSay('파일은 위쪽 점선 칸이나 글 줄 위에 놓아주세요.', 'err'); } });
+
+  zone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { const fs = input.files; handleZoneFiles(fs).finally(() => { input.value = ''; }); });
+  ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { if (!hasFiles(e)) return; e.preventDefault(); zone.classList.add('over'); }));
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); zone.classList.remove('over'); handleZoneFiles(e.dataTransfer.files); });
+
+  let hot = null;
+  const clearHot = () => { if (hot) hot.classList.remove('dropover'); hot = null; };
+  list.addEventListener('dragover', e => {
+    if (!hasFiles(e)) return;
+    const it = e.target.closest && e.target.closest('.post-item');
+    if (!it) return;
+    e.preventDefault();
+    if (hot !== it) { clearHot(); hot = it; it.classList.add('dropover'); }
+  });
+  list.addEventListener('dragleave', e => { if (hot && !hot.contains(e.relatedTarget)) clearHot(); });
+  list.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    const it = e.target.closest && e.target.closest('.post-item');
+    clearHot();
+    if (!it) return;
+    e.preventDefault();
+    handleItemFiles(Number(it.dataset.id), e.dataTransfer.files);
+  });
+}
+document.addEventListener('DOMContentLoaded', setupDropReplace);
 
 // ── 삭제 ──
 async function deletePost(id) {
