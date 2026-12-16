@@ -585,7 +585,6 @@ RELATED_LINK_CATALOG = {
     "mini":      ("game", "/guides/minigames-guide.html", "미니게임 10종 공략", "사다리·동전 던지기부터 두더지 잡기까지 미니게임 10종의 공략을 한 페이지에 모았습니다."),
     "game":      ("game", "/game/", "전체 게임", "설치·가입 없이 무료로 즐기는 호호플레이 게임 모음입니다."),
     "fortune":   ("fortune", "/fortune/", "오늘의 운세 · 타로 · MBTI", "오늘의 운세와 타로, MBTI 조합 풀이를 무료로 볼 수 있습니다."),
-    "dream":     ("fortune", "/dream/", "꿈해몽 사전", "키워드로 찾아보는 꿈해몽 사전입니다."),
     "festival":  ("kids", "/festival/", "아이랑 나들이 지도", "전국 축제와 아이랑 가볼 만한 곳을 지도에서 찾아보세요."),
     "about":     ("info", "/about/", "호호플레이 소개", "호호플레이가 어떤 서비스인지 소개합니다."),
     "privacy":   ("info", "/privacy/", "개인정보처리방침", "호호플레이가 어떤 정보를 어떻게 다루는지 확인할 수 있습니다."),
@@ -607,11 +606,11 @@ MAGAZINE_RELATED_MAP = {
     22: ["g_dungeon", "g_jelly", "m:20", "hub"],
     23: ["g_cherry", "g_fps", "m:13", "game"],
     24: ["g_rpg", "g_dash", "m:15", "game"],
-    27: ["fortune", "m:29", "m:28", "dream"],
-    28: ["dream", "fortune", "m:31", "m:27"],
+    27: ["fortune", "m:29", "m:28"],
+    28: ["fortune", "m:31", "m:27"],
     29: ["fortune", "m:27", "m:28", "m:37"],
-    30: ["fortune", "m:32", "m:41", "dream"],
-    31: ["dream", "fortune", "m:32", "m:28"],
+    30: ["fortune", "m:32", "m:41"],
+    31: ["fortune", "m:32", "m:28"],
     32: ["fortune", "m:41", "m:30", "m:31"],
     34: ["about", "hub", "fortune", "festival"],
     35: ["game", "hub", "mini", "m:38"],
@@ -620,7 +619,7 @@ MAGAZINE_RELATED_MAP = {
     38: ["g_cherry", "g_jelly", "mini", "m:35"],
     39: ["festival", "m:36", "game"],
     40: ["privacy", "about", "m:34", "game"],
-    41: ["fortune", "m:32", "m:30", "dream"],
+    41: ["fortune", "m:32", "m:30"],
 }
 RELATED_BOX_MAX = 4
 
@@ -628,7 +627,7 @@ RELATED_BOX_MAX = 4
 LANE_DEFAULT_LINKS = {
     "outing": ["festival"],
     "game": ["hub", "game"],
-    "fortune": ["fortune", "dream"],
+    "fortune": ["fortune"],
     "web": ["about", "privacy"],
     "news": ["hub", "game"],
 }
@@ -646,7 +645,7 @@ def _related_keys_by_title(title, lane=None):
                 keys.append(k)
 
     if "꿈" in t:
-        add("dream", "fortune")
+        add("fortune")
     if any(w in t for w in ("운세", "사주", "궁합", "타로", "MBTI", "mbti", "별자리")):
         add("fortune")
     if any(w in t for w in ("나들이", "축제", "아이와", "아이랑", "육아", "체험")):
