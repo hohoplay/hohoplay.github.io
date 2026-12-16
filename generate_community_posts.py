@@ -1191,6 +1191,11 @@ ARCHIVE_PAGE_TEMPLATE = """<!DOCTYPE html>
   gtag('config', 'G-VGTXTM4R91');
 </script>
 <meta charset="UTF-8">
+<!-- HP_THEME_HEAD v1 -->
+<script>try{if(localStorage.getItem("hp-theme")==="dark"){var d=document.documentElement;d.classList.add("hp-dark","hp-wait");var l=document.createElement("link");l.rel="stylesheet";l.href="/theme.css?v=20261214b";document.head.appendChild(l);setTimeout(function(){d.classList.remove("hp-wait");if(!window.__hpTheme)d.classList.remove("hp-dark")},2500)}}catch(e){}</script>
+<style>html.hp-wait{background:#0b1120}html.hp-wait body{visibility:hidden}</style>
+<script defer src="/theme.js?v=20261214b"></script>
+<!-- /HP_THEME_HEAD -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>%%DOC_TITLE%%</title>
 <meta name="description" content="%%DESC%%">
