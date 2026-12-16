@@ -320,8 +320,34 @@
     update();
   }
 
+  /* ── [ADD] 2026-12-17 햄버거 아이콘(X) 맞추기 ──
+   *  메뉴를 연 채로 창 폭이 768px 을 넘나들면(PC 창 크기 조절·폰 가로/세로 전환) 각 페이지의 resize 코드가 메뉴만 닫고
+   *  햄버거 막대(X 모양)는 그대로 둔다. 그 상태에서 X 를 누르면 닫힌 메뉴가 다시 열려 "X 를 눌러도 햄버거가 안 나온다".
+   *  → 메뉴가 닫혀 있으면(인라인 display 가 block 이 아니면) 막대를 항상 햄버거(≡) 모양으로 되돌린다.
+   *  대상은 인라인 display 로 여닫는 상단 메뉴(게임·운세모험·소개/문의 페이지). 메인처럼 hidden 클래스로 여닫는 메뉴는 열림/닫힘과 막대가 늘 함께 움직여 건드리지 않는다. */
+  function burgerSync() {
+    var PAIRS = [['game-mobile-menu', 'gbar'], ['fa-mobile-menu', 'fabar'], ['hn-mobile', 'hnbar']];
+    PAIRS.forEach(function (pr) {
+      var m = document.getElementById(pr[0]);
+      var b1 = document.getElementById(pr[1] + '1'), b2 = document.getElementById(pr[1] + '2'), b3 = document.getElementById(pr[1] + '3');
+      if (!m || !b1 || !b2 || !b3 || m.__bsync) return;
+      m.__bsync = 1;
+      function fix() {
+        if (m.style.display === 'block') return;
+        if (b1.style.transform) b1.style.transform = '';
+        if (b3.style.transform) b3.style.transform = '';
+        if (b2.style.opacity && b2.style.opacity !== '1') b2.style.opacity = '1';
+      }
+      new MutationObserver(fix).observe(m, { attributes: true, attributeFilter: ['style'] });
+      window.addEventListener('resize', function () { setTimeout(fix, 0); });   // 페이지 자체 resize 코드가 먼저 돈 뒤에 맞춘다
+      window.addEventListener('pageshow', fix);
+      fix();
+    });
+  }
+
   function init() {
     mobileLock();
+    burgerSync();
     /* 상단(PC) 메뉴의 "플레이하기" 버튼 — 버튼 바로 다음 요소가 드롭다운 */
     var btns = [].slice.call(document.querySelectorAll('nav button, header button')).filter(function (b) {
       return /플레이하기/.test(b.textContent || '') && b.nextElementSibling && b.nextElementSibling.querySelector('a[href]');
