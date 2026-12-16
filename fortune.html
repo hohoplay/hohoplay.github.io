@@ -5600,8 +5600,10 @@ ${info.usage}`;
                     + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
                     + rows.map(function(x){ return _signRow(kind, x, ownName, sections); }).join('') + '</div>';
             }
-            return group('ch', CHINESE_LIST, own.ch, '🐾 12띠 오늘의 총운 · 출생년도별')
-                 + group('zd', ZODIACS_LIST, own.zd, '✨ 12별자리 오늘의 연애 한 줄');
+            // [ADD] 2026-12-17: 소제목 앞에 오늘 날짜(한국 시간) — 예) "12월 17일 12띠 오늘의 총운 · 출생년도별"
+            var _kd = kstNow(), _dl = (_kd.getUTCMonth()+1)+'월 '+_kd.getUTCDate()+'일 ';
+            return group('ch', CHINESE_LIST, own.ch, '🐾 '+_dl+'12띠 오늘의 총운 · 출생년도별')
+                 + group('zd', ZODIACS_LIST, own.zd, '✨ '+_dl+'12별자리 오늘의 연애 한 줄');
         }
         function buildTodaySignsBlock(){
             var own = {ch:'', zd:''};
