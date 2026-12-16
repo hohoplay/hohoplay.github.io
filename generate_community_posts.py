@@ -1210,7 +1210,14 @@ ARCHIVE_PAGE_TEMPLATE = """<!DOCTYPE html>
 body { font-family: 'Noto Sans KR', sans-serif; }
 .post-list { list-style: none; padding: 0; margin: 0; }
 .post-item { display: block; padding: 16px 0; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: inherit; }
-.post-title { font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 6px; }
+.post-title { font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 6px; transition: color .15s; }
+/* [ADD] 2026-12-17: 글자에 마우스를 올리면 제목 색이 바뀐다(고객센터 목록·웹게임 카드와 같은 색: 라이트 #4f46e5 / 다크 #9590ea).
+   다크 규칙은 theme.css 의 .post-title(!important)보다 우선하도록 :hover 를 붙여 이 페이지 안에 둔다. */
+.post-item:hover .post-title { color: #4f46e5; }
+html.hp-dark .post-item:hover .post-title { color: #9590ea !important; }
+.rp-card b { transition: color .15s; }
+.rp-card:hover b { color: #4f46e5; }
+html.hp-dark .rp-card:hover b { color: #9590ea !important; }
 .post-excerpt {
     font-size: 13px; color: #64748b; line-height: 1.5; margin: 0 0 8px;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
