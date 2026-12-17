@@ -1122,6 +1122,116 @@ def build_parking_block(p, ent, calc=True):
     )
     return table + calc
 
+# [ADD] 2026-12-17: 시간제 이용요금 표 + 계산기 (키즈카페처럼 "1시간 8,000원, 초과 10분당 1,200원" 식으로 시간에 따라 요금이 달라지는 곳)
+#   - data/kids_time_fee_table.json 에 있는 장소만 만든다. 각 장소 fee 문장에 적힌 금액만 옮겼고, h(fee 문장 지문)가 지금 문장과 다르면 만들지 않는다.
+#   - sets: 평일/주말처럼 구분이 있으면 여러 개, t: 이용 시간별 어린이 1명 금액, ext: 시간을 넘길 때 um분마다 uf원, g: 보호자 1명, x: 추가 구매
+#   - 계산 동작은 /festival/time-fee-calc.js 가 한다(같은 식). 스크립트가 없어도 기본 구성(어린이 1 + 보호자 1, 가장 짧은 시간)의 합계가 글자로 보인다.
+def _tf_dur(m):
+    h, mm = divmod(int(m), 60)
+    return ((f"{h}시간" if h else "") + ((" " if h else "") + f"{mm}분" if mm else "")) or "0분"
+
+
+def _tf_tier_label(tr):
+    return tr.get("l") or _tf_dur(tr["m"])
+
+
+def build_time_fee_block(p, ent):
+    fee = (p.get("fee") or "").strip()
+    if not ent or not fee or ent.get("h") != _fee_fp(fee):
+        return ""
+    sets = [s for s in (ent.get("sets") or []) if s.get("t")]
+    if not sets:
+        return ""
+    kl = html_escape(ent.get("kl") or "어린이")
+    g = ent.get("g") or None
+    gl = html_escape(g["l"]) if g else ""
+    gp = int(g["p"]) if g else 0
+    xs = ent.get("x") or []
+    note = (ent.get("note") or "").strip()
+    multi = len(sets) > 1
+    # 표
+    head = '<th>이용 시간</th>' + f'<th>{kl} 1명</th>' + (f'<th>{kl} 1 + 보호자 1</th>' if g else "")
+    body = ""
+    for s in sets:
+        for tr in s["t"]:
+            lab = html_escape(((s.get("l") + " · ") if (multi and s.get("l")) else "") + _tf_tier_label(tr))
+            row = f'<td class="fee-n tf-n">{lab}</td><td class="fee-v">{_won(tr["p"])}</td>'
+            if g:
+                row += f'<td class="fee-v">{_won(tr["p"] + gp)}</td>'
+            body += f"<tr>{row}</tr>"
+    foot = []
+    exts = [s.get("ext") for s in sets if s.get("ext")]
+    if exts:
+        e0 = exts[0]
+        nxs = any(tr.get("nx") for s in sets for tr in s["t"])
+        foot.append(f"시간을 넘기면 {int(e0['um'])}분마다 {_won(e0['uf'])}이 더해져요" + (" (종일권 제외)" if nxs else "") + ".")
+    if g:
+        foot.append(f"보호자는 1명당 {_won(gp)}({gl})이에요.")
+    elif ent.get("gn"):
+        foot.append(html_escape(ent["gn"]))
+    for x in xs:
+        foot.append(f"추가로 {html_escape(x['l'])} {_won(x['p'])}을 살 수 있어요.")
+    table = (
+        '    <div class="fee-box" id="tfee-table">\n'
+        '      <h3 class="fee-h">⏱️ 시간별 이용요금 한눈에</h3>\n'
+        + (f'      <p class="fee-basis">{html_escape(note)}</p>\n' if note else "")
+        + f'      <table class="fee-tbl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>\n'
+        + (f'      <p class="ex-note">💡 {" ".join(foot)}</p>\n' if foot else "")
+        + '      <p class="fee-foot">안내된 정가를 계산한 값이에요. 할인·무료 대상은 반영하지 않았어요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+    # 계산기 (기본: 첫 구분·가장 짧은 시간, 어린이 1 + 보호자 1)
+    s0 = sets[0]
+    t0 = s0["t"][0]
+    kid0 = t0["p"]
+    park_g = 1 if g else 0
+    total0 = kid0 + gp * park_g
+    data = {"s": [{"l": s.get("l") or "", "t": [{"m": int(tr["m"]), "p": int(tr["p"]), "l": tr.get("l") or "", "nx": 1 if tr.get("nx") else 0} for tr in s["t"]],
+                   "e": ({"um": int(s["ext"]["um"]), "uf": int(s["ext"]["uf"])} if s.get("ext") else None)} for s in sets],
+            "g": gp if g else 0, "x": [int(x["p"]) for x in xs]}
+    dj = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    seg = ""
+    if multi:
+        seg = ('<div class="fee-seg" role="group" aria-label="요일 구분 선택">' + "".join(
+            f'<button type="button" class="fee-sb tf-set{" on" if i == 0 else ""}" data-i="{i}">{html_escape(s.get("l") or "기본")}</button>' for i, s in enumerate(sets)) + '</div>\n      ')
+    chips = "".join(f'<button type="button" class="pk-chip tf-tier{" on" if i == 0 else ""}" data-i="{i}">{html_escape(_tf_tier_label(tr))} · {_won(tr["p"])}</button>' for i, tr in enumerate(s0["t"]))
+
+    def stepper(cls, label, sub, init):
+        return (f'<div class="fee-row {cls}"><div class="fee-who"><b>{label}</b><span>{sub}</span></div>'
+                f'<div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="{label} 줄이기">−</button>'
+                f'<output class="fee-cnt" aria-live="polite">{init}</output>'
+                f'<button type="button" class="fee-b" data-d="1" aria-label="{label} 늘리기">+</button></div></div>')
+    rows = stepper("tf-kid", f"{kl}", "1명 요금은 위에서 고른 시간 기준이에요", 1)
+    if any(s.get("ext") for s in sets):
+        e0 = exts[0]
+        rows += (f'<div class="fee-row tf-extrow"><div class="fee-who"><b>⏱️ 시간 초과</b><span class="tf-extsub">초과 {int(e0["um"])}분마다 {_won(e0["uf"])} (1명 기준)</span></div>'
+                 '<div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="초과 시간 줄이기">−</button>'
+                 '<output class="fee-cnt" aria-live="polite">0</output>'
+                 '<button type="button" class="fee-b" data-d="1" aria-label="초과 시간 늘리기">+</button></div></div>')
+    if g:
+        rows += stepper("tf-g", f"{gl}", f"1명 {_won(gp)}", park_g)
+    for i, x in enumerate(xs):
+        rows += stepper(f"tf-x tf-x{i}", html_escape(x["l"]), f"{_won(x['p'])}", 0)
+    ext_line = ""
+    sumhtml = (
+        '<div class="fee-line"><span class="tf-l-kid">' + kl + '</span><b class="tf-o-kid">' + _won(kid0) + '</b></div>'
+        + ('<div class="fee-line"><span>+ ' + gl + '</span><b class="tf-o-g">' + _won(gp * park_g) + '</b></div>' if g else "")
+        + ('<div class="fee-line"><span>+ 추가 구매</span><b class="tf-o-x">0원</b></div>' if xs else "")
+        + f'<div class="fee-line fee-total"><span>= 합계</span><b class="tf-o-total">{_won(total0)}</b></div>'
+    )
+    calc = (
+        f"    <div class=\"fee-box fee-calc\" id=\"tfee-calc\" data-tf='{html_escape(dj)}'>\n"
+        '      <h3 class="fee-h">🧮 이용요금 계산기</h3>\n'
+        '      <p class="fee-basis">이용 시간과 인원을 고르면 합계를 보여 드려요.</p>\n'
+        f'      {seg}<div class="pk-chips tf-chips">{chips}</div>\n'
+        f'      {rows}\n'
+        f'      <div class="fee-sum" aria-live="polite">{sumhtml}</div>\n'
+        '      <p class="fee-foot">정가 기준 예상 금액이에요. 실제 요금은 방문 전 공식 안내에서 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+    return table + calc
+
+
 
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
@@ -1156,6 +1266,17 @@ def main():
         except Exception as _e:   # 파일이 깨져 있어도 페이지 생성은 계속한다
             print(f"[경고] kids_fee_table.json 을 읽지 못해 요금 표를 건너뜁니다: {_e}")
             fee_tbl = {}
+
+    # [ADD] 2026-12-17: 시간제 이용요금 표·계산기 데이터(data/kids_time_fee_table.json). 없으면 넣지 않는다.
+    tf_tbl_path = data_path.parent / "kids_time_fee_table.json"
+    tf_tbl = {}
+    if tf_tbl_path.exists():
+        try:
+            with open(tf_tbl_path, "r", encoding="utf-8") as f:
+                tf_tbl = (json.load(f) or {}).get("items", {}) or {}
+        except Exception as _e:
+            print(f"[경고] kids_time_fee_table.json 을 읽지 못해 시간제 표를 건너뜁니다: {_e}")
+            tf_tbl = {}
 
     # [ADD] 2026-12-17: "어떤 체험이 있나요?" 표 데이터(data/kids_experience_table.json). 없으면 넣지 않는다.
     exp_tbl_path = data_path.parent / "kids_experience_table.json"
@@ -1451,7 +1572,7 @@ def main():
         # [ADD] 2026-12-17: 이용요금 표·계산기와 주차 요금표·계산기를 각각 데이터가 있을 때 넣는다(둘 다 있으면 이용요금 → 주차 순서).
         _fb = build_fee_block(p, fee_tbl.get(cid), pk_tbl.get(cid))
         # 이용요금 계산기가 있는 장소는 주차 계산기를 따로 두지 않고 그 계산기에 합쳤다(주차 시간별 요금표만 남긴다).
-        _fee_html = _fb + build_parking_block(p, pk_tbl.get(cid), calc=not _fb) + build_exp_block(p, exp_tbl.get(cid))
+        _fee_html = _fb + ('' if _fb else build_time_fee_block(p, tf_tbl.get(cid))) + build_parking_block(p, pk_tbl.get(cid), calc=not _fb) + build_exp_block(p, exp_tbl.get(cid))
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
