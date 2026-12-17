@@ -869,12 +869,14 @@ def build_fee_block(p, ent):
     if c is not None:
         rows.append(row("1인", f"{lc} 1명", c, rc))
     if c is not None:
-        combos = [("2인", "성인 1 + 어린이 1", 1, 1), ("3인", "성인 2 + 어린이 1", 2, 1), ("4인", "성인 2 + 어린이 2", 2, 2), ("5인", "성인 2 + 어린이 3", 2, 3)]
+        _ca = html_escape(ent.get("ca") or "성인")
+        _cc = html_escape(ent.get("cc") or "어린이")
+        combos = [("2인", f"{_ca} 1 + {_cc} 1", 1, 1), ("3인", f"{_ca} 2 + {_cc} 1", 2, 1), ("4인", f"{_ca} 2 + {_cc} 2", 2, 2), ("5인", f"{_ca} 2 + {_cc} 3", 2, 3)]
         for lab, name, na, nc in combos:
             rows.append(row(lab, name, a * na + c * nc, (ra * na + rc * nc) if has_r else None))
     else:
         for n in (2, 3, 4):
-            rows.append(row(f"{n}인", f"성인 {n}명", a * n, (ra * n) if has_r else None))
+            rows.append(row(f"{n}인", f"{html_escape(ent.get('ln') or '성인')} {n}명", a * n, (ra * n) if has_r else None))
     head = '<th>인원</th><th>구성</th>' + (f'<th>{gl}</th><th class="fee-rv">{rl}</th>' if has_r else '<th>이용요금</th>')
     table = (
         '    <div class="fee-box" id="fee-table">\n'
@@ -883,7 +885,7 @@ def build_fee_block(p, ent):
         + f'      <table class="fee-tbl{" fee-tbl2" if has_r else ""}"><thead><tr>{head}</tr></thead><tbody>'
         + "".join(rows) + '</tbody></table>\n'
         '      <p class="fee-foot">위 이용요금 안내의 정가를 곱해 더한 값이에요. 무료·할인 대상(영유아·경로·단체 등)은 반영하지 않았어요. 연령 기준은 위 요금 안내를 확인해 주세요.'
-        + (f' {rl} 요금은 거주 확인(신분증 등)이 필요할 수 있어요.' if has_r else '')
+        + ((f' {rl} 요금은 홈페이지·앱 등에서 미리 예매·결제해야 적용돼요.' if (rr or {}).get("kind") == "pre" else f' {rl} 요금은 거주 확인(신분증 등)이 필요할 수 있어요.') if has_r else '')
         + '</p>\n'
         '    </div>\n'
     )
