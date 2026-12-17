@@ -832,7 +832,8 @@ def _parking_info(p):
     return "unknown", 0, ""
 
 def build_fee_block(p, ent):
-    """요금 표 + 계산기 HTML. ent 가 없거나 요금 문장이 바뀌었으면 빈 문자열."""
+    """요금 표 + 계산기 HTML. ent 가 없거나 요금 문장이 바뀌었으면 빈 문자열.
+    ent["r"] (구민·시민 등 거주자 요금)가 있으면 표에 거주자 열을, 계산기에 "일반 / 거주자" 선택을 더한다."""
     fee = (p.get("fee") or "").strip()
     if not ent or not fee or ent.get("h") != _fee_fp(fee):
         return ""
@@ -843,33 +844,47 @@ def build_fee_block(p, ent):
     lt = html_escape(ent.get("lt") or "청소년")
     lc = html_escape(ent.get("lc") or "어린이")
     note = (ent.get("note") or "").strip()
+    # [ADD] 2026-12-17: 거주자(구민·시민·군민) 요금. 값이 없는(None) 대상은 일반 요금과 같다고 본다.
+    rr = ent.get("r") or None
+    ra = rt = rc = None
+    gl = html_escape(ent.get("gl") or "일반")
+    rl = ""
+    if rr and rr.get("label"):
+        rl = html_escape(rr["label"])
+        ra = a if rr.get("a") is None else rr["a"]
+        rt = (None if t is None else (t if rr.get("t") is None else rr["t"]))
+        rc = (None if c is None else (c if rr.get("c") is None else rr["c"]))
+    has_r = bool(rl)
 
     def price_txt(v):
         return "무료" if v == 0 else _won(v)
 
-    # 표: 대상별 1인 요금 → 인원 구성별 합계
-    rows = [("1인", f"{la} 1명", price_txt(a))]
+    def row(k, n, v, rv=None):
+        cell = f'<td class="fee-v">{price_txt(v)}</td>' + (f'<td class="fee-v fee-rv">{price_txt(rv)}</td>' if has_r else "")
+        return f'<tr><td class="fee-n">{k}</td><td>{n}</td>{cell}</tr>'
+
+    rows = [row("1인", f"{la} 1명", a, ra)]
     if t is not None:
-        rows.append(("1인", f"{lt} 1명", price_txt(t)))
+        rows.append(row("1인", f"{lt} 1명", t, rt))
     if c is not None:
-        rows.append(("1인", f"{lc} 1명", price_txt(c)))
+        rows.append(row("1인", f"{lc} 1명", c, rc))
     if c is not None:
         combos = [("2인", "성인 1 + 어린이 1", 1, 1), ("3인", "성인 2 + 어린이 1", 2, 1), ("4인", "성인 2 + 어린이 2", 2, 2), ("5인", "성인 2 + 어린이 3", 2, 3)]
         for lab, name, na, nc in combos:
-            rows.append((lab, name, _won(a * na + c * nc) if (a * na + c * nc) else "무료"))
+            rows.append(row(lab, name, a * na + c * nc, (ra * na + rc * nc) if has_r else None))
     else:
         for n in (2, 3, 4):
-            rows.append((f"{n}인", f"성인 {n}명", _won(a * n)))
-    body = "".join(
-        f'<tr><td class="fee-n">{k}</td><td>{n}</td><td class="fee-v">{v}</td></tr>' for k, n, v in rows
-    )
+            rows.append(row(f"{n}인", f"성인 {n}명", a * n, (ra * n) if has_r else None))
+    head = '<th>인원</th><th>구성</th>' + (f'<th>{gl}</th><th class="fee-rv">{rl}</th>' if has_r else '<th>이용요금</th>')
     table = (
         '    <div class="fee-box" id="fee-table">\n'
         '      <h3 class="fee-h">💰 인원별 이용요금 한눈에</h3>\n'
         + (f'      <p class="fee-basis">{html_escape(note)}</p>\n' if note else "")
-        + '      <table class="fee-tbl"><thead><tr><th>인원</th><th>구성</th><th>이용요금</th></tr></thead><tbody>'
-        + body + '</tbody></table>\n'
-        '      <p class="fee-foot">위 이용요금 안내의 정가를 곱해 더한 값이에요. 무료·할인 대상(영유아·경로·지역 주민·단체 등)은 반영하지 않았어요. 연령 기준은 위 요금 안내를 확인해 주세요.</p>\n'
+        + f'      <table class="fee-tbl{" fee-tbl2" if has_r else ""}"><thead><tr>{head}</tr></thead><tbody>'
+        + "".join(rows) + '</tbody></table>\n'
+        '      <p class="fee-foot">위 이용요금 안내의 정가를 곱해 더한 값이에요. 무료·할인 대상(영유아·경로·단체 등)은 반영하지 않았어요. 연령 기준은 위 요금 안내를 확인해 주세요.'
+        + (f' {rl} 요금은 거주 확인(신분증 등)이 필요할 수 있어요.' if has_r else '')
+        + '</p>\n'
         '    </div>\n'
     )
 
@@ -880,21 +895,26 @@ def build_fee_block(p, ent):
     park = pk_amt if mode in ("paid-auto",) else 0
     total = admit + park
 
-    def step(key, label, price):
+    def step(key, label, price, rprice):
         unit = "무료" if price == 0 else _won(price)
         init = {"a": da, "t": 0, "c": dc}[key]
+        dpr = f' data-pr="{int(rprice)}"' if has_r else ""
         return (
-            f'<div class="fee-row" data-k="{key}" data-p="{int(price)}">'
-            f'<div class="fee-who"><b>{label}</b><span>1명 {unit}</span></div>'
+            f'<div class="fee-row" data-k="{key}" data-p="{int(price)}"{dpr}>'
+            f'<div class="fee-who"><b>{label}</b><span>1명 <u class="fee-u">{unit}</u></span></div>'
             f'<div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="{label} 1명 줄이기">−</button>'
             f'<output class="fee-cnt" aria-live="polite">{init}</output>'
             f'<button type="button" class="fee-b" data-d="1" aria-label="{label} 1명 늘리기">+</button></div></div>'
         )
-    steps = step("a", la, a)
+    steps = step("a", la, a, ra)
     if t is not None:
-        steps += step("t", lt, t)
+        steps += step("t", lt, t, rt)
     if c is not None:
-        steps += step("c", lc, c)
+        steps += step("c", lc, c, rc)
+    seg = ""
+    if has_r:
+        seg = (f'<div class="fee-seg" role="group" aria-label="요금 대상 선택"><button type="button" class="fee-sb on" data-m="g">{gl}</button>'
+               f'<button type="button" class="fee-sb" data-m="r">{rl}</button></div>\n      ')
 
     if mode == "free":
         park_html = ('<div class="fee-park"><div class="fee-who"><b>🅿️ 주차요금</b><span>' + (html_escape(pk_note) if pk_note else "주차 무료") + '</span></div>'
@@ -914,7 +934,7 @@ def build_fee_block(p, ent):
         f'    <div class="fee-box fee-calc" id="fee-calc" data-park="{"fixed" if mode == "free" else "input"}">\n'
         '      <h3 class="fee-h">🧮 이용요금 계산기</h3>\n'
         '      <p class="fee-basis">인원을 고르면 이용요금과 주차요금을 따로 더해 합계를 보여 드려요.</p>\n'
-        f'      {steps}\n'
+        f'      {seg}{steps}\n'
         f'      {park_html}\n'
         '      <div class="fee-sum" aria-live="polite">'
         f'<div class="fee-line"><span>이용요금</span><b class="fee-o-admit">{_won(admit) if admit else "무료"}</b></div>'
@@ -1340,8 +1360,8 @@ def main():
         _sec_season = section_season(p)
         _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
 
-        # [ADD] 2026-12-17: 이용요금 표·계산기가 있으면 그것을, 없고 주차 요금표 데이터가 있으면 주차 요금표·계산기를 넣는다.
-        _fee_html = build_fee_block(p, fee_tbl.get(cid)) or build_parking_block(p, pk_tbl.get(cid))
+        # [ADD] 2026-12-17: 이용요금 표·계산기와 주차 요금표·계산기를 각각 데이터가 있을 때 넣는다(둘 다 있으면 이용요금 → 주차 순서).
+        _fee_html = build_fee_block(p, fee_tbl.get(cid)) + build_parking_block(p, pk_tbl.get(cid))
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
