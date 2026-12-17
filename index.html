@@ -462,7 +462,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-  <meta name="build-version" content="20261217075424_415c8897">
+  <meta name="build-version" content="20261217080027_0698cad1">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -821,11 +821,16 @@
     </script>
 
 <!-- 광고: 메인(홈) 한 곳만 — 최신 소식과 호호플레이 소개 사이, 검색·배너·버튼과 떨어진 자리. 게임·다른 페이지에는 광고 없음 -->
-        <div class="hoho-content-ad" style="padding:8px 0 40px;text-align:center;">
+        <div class="hoho-content-ad" style="text-align:center;">
             <div style="font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.08em;margin-bottom:4px;">광고</div>
             <div id="hoho-home-ad-slot"></div>
         </div>
-        <style>.hoho-content-ad:has(ins[data-ad-status="unfilled"]){display:none}</style>
+        <!-- [CHANGE] 2026-12-17: 광고가 실제로 채워지기 전·안 채워질 때·너무 작게 나올 때는 "광고" 글자와 흰 빈칸이 아예 안 보이게 접어 둔다.
+             (display:none 은 쓰지 않는다 — 가로 폭이 0이면 애드센스가 광고를 못 불러온다. 높이만 0 으로 접는다.) 되돌리려면 이 style 과 아래 script 의 "on" 처리만 지우면 된다. -->
+        <style>
+            .hoho-content-ad { max-height: 0; overflow: hidden; padding: 0; margin: 0; }
+            .hoho-content-ad.hoho-ad-on { max-height: none; overflow: visible; padding: 8px 0 40px; }
+        </style>
         <script>
         (function(){
             try {
@@ -840,6 +845,16 @@
                 ins.setAttribute('data-full-width-responsive', 'true');
                 box.appendChild(ins);
                 (window.adsbygoogle = window.adsbygoogle || []).push({});
+                // 광고가 정상으로 채워졌고 충분한 크기(높이 90px 이상)일 때만 칸을 펼친다. 아니면 계속 접어 둔다.
+                var wrap = box.parentNode;
+                var MIN_H = 90;
+                function check() {
+                    var ok = ins.getAttribute('data-ad-status') === 'filled' && ins.offsetHeight >= MIN_H;
+                    if (wrap && wrap.classList) { if (ok) wrap.classList.add('hoho-ad-on'); else wrap.classList.remove('hoho-ad-on'); }
+                }
+                if (window.MutationObserver) new MutationObserver(check).observe(ins, { attributes: true, attributeFilter: ['data-ad-status', 'style'] });
+                if (window.ResizeObserver) new ResizeObserver(check).observe(ins);
+                setTimeout(check, 1500); setTimeout(check, 4000); setTimeout(check, 8000);
             } catch (e) {}
         })();
         </script>
