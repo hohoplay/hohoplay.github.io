@@ -1082,12 +1082,8 @@ def main():
                 '    <div class="pt-amen" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px">\n'
                 '      <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:2px">👶 편의시설</div>\n'
                 + "".join(_am)
-                + (
-                    '      <div style="margin-top:8px;padding-top:10px;border-top:1px dashed #bbf7d0">'
-                    '<div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:3px">💬 한마디로 정리하면</div>'
-                    '<p style="margin:0;font-size:14px;line-height:1.7;color:#14532d;word-break:keep-all">' + html_escape(_am_sum) + '</p></div>\n'
-                    if _am_sum else ""
-                )
+                # [CHANGE] 2026-12-17: 편의시설 박스 안의 "💬 한마디로 정리하면" 문단은 화면에서 뺀다(대표님 요청).
+                #   _am_sum(문장)은 아래 자주 묻는 질문(section_faq)에서 계속 쓰므로 계산은 그대로 둔다.
                 + '      <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">호호플레이가 확인한 시설만 보여드려요 · 방문 전 한 번 더 확인해 주세요</div>\n'
                 '    </div>\n'
             )
