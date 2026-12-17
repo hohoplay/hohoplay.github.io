@@ -96,6 +96,8 @@
   .pk-sel label{font-size:13px;color:#475569;font-weight:700;display:flex;align-items:center;gap:6px}
   .pk-sel select{font-size:15px;font-weight:700;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;color:#111;font-family:inherit}
   .pk-cap{font-style:normal;font-size:11px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+  .fee-tbl .tf-n{white-space:normal;width:auto}
+  .tf-extrow.off{display:none}
   .fee-parkc{display:block}
   .fee-parkc .fee-who{margin-bottom:8px}
   .fee-parkc .pk-o-why{margin-top:8px}
@@ -170,6 +172,22 @@
   <div class="detail-card" id="pt-s2">
     <h2 class="pt-h2">2. 요금·운영시간</h2>
     <div class="detail-row"><div class="detail-label">이용요금</div><div class="detail-value">평일 2시간 14,500원·3시간 18,000원·종일 28,000원, 주말·공휴일 2시간 15,500원·3시간 19,000원, 단체(평일만) 12,000원, 파티룸(1시간당) 15,000원, 11개월 미만 유아 보호자(1인 1잔 주문 필수) 5,000원, 보호자(음료 제공 안 함) 5,000원, 추가 10분 1,000원(네이버 지도 기준, 방문 전 확인)</div></div>
+    <div class="fee-box" id="tfee-table">
+      <h3 class="fee-h">⏱️ 시간별 이용요금 한눈에</h3>
+      <p class="fee-basis">추가 10분 1,000원은 고른 시간 뒤에 더하는 것으로 계산했어요. 단체(평일만) 12,000원·파티룸(1시간당) 15,000원은 계산에 넣지 않았어요. 네이버 지도 기준이에요.</p>
+      <table class="fee-tbl"><thead><tr><th>이용 시간</th><th>어린이 1명</th><th>어린이 1 + 보호자 1</th></tr></thead><tbody><tr><td class="fee-n tf-n">평일 · 2시간</td><td class="fee-v">14,500원</td><td class="fee-v">19,500원</td></tr><tr><td class="fee-n tf-n">평일 · 3시간</td><td class="fee-v">18,000원</td><td class="fee-v">23,000원</td></tr><tr><td class="fee-n tf-n">평일 · 종일</td><td class="fee-v">28,000원</td><td class="fee-v">33,000원</td></tr><tr><td class="fee-n tf-n">주말·공휴일 · 2시간</td><td class="fee-v">15,500원</td><td class="fee-v">20,500원</td></tr><tr><td class="fee-n tf-n">주말·공휴일 · 3시간</td><td class="fee-v">19,000원</td><td class="fee-v">24,000원</td></tr></tbody></table>
+      <p class="ex-note">💡 시간을 넘기면 10분마다 1,000원이 더해져요 (종일권 제외). 보호자는 1명당 5,000원(보호자(음료 제공 안 함))이에요.</p>
+      <p class="fee-foot">안내된 정가를 계산한 값이에요. 할인·무료 대상은 반영하지 않았어요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>
+    </div>
+    <div class="fee-box fee-calc" id="tfee-calc" data-tf='{&quot;s&quot;:[{&quot;l&quot;:&quot;평일&quot;,&quot;t&quot;:[{&quot;m&quot;:120,&quot;p&quot;:14500,&quot;l&quot;:&quot;&quot;,&quot;nx&quot;:0},{&quot;m&quot;:180,&quot;p&quot;:18000,&quot;l&quot;:&quot;&quot;,&quot;nx&quot;:0},{&quot;m&quot;:0,&quot;p&quot;:28000,&quot;l&quot;:&quot;종일&quot;,&quot;nx&quot;:1}],&quot;e&quot;:{&quot;um&quot;:10,&quot;uf&quot;:1000}},{&quot;l&quot;:&quot;주말·공휴일&quot;,&quot;t&quot;:[{&quot;m&quot;:120,&quot;p&quot;:15500,&quot;l&quot;:&quot;&quot;,&quot;nx&quot;:0},{&quot;m&quot;:180,&quot;p&quot;:19000,&quot;l&quot;:&quot;&quot;,&quot;nx&quot;:0}],&quot;e&quot;:{&quot;um&quot;:10,&quot;uf&quot;:1000}}],&quot;g&quot;:5000,&quot;x&quot;:[]}'>
+      <h3 class="fee-h">🧮 이용요금 계산기</h3>
+      <p class="fee-basis">이용 시간과 인원을 고르면 합계를 보여 드려요.</p>
+      <div class="fee-seg" role="group" aria-label="요일 구분 선택"><button type="button" class="fee-sb tf-set on" data-i="0">평일</button><button type="button" class="fee-sb tf-set" data-i="1">주말·공휴일</button></div>
+      <div class="pk-chips tf-chips"><button type="button" class="pk-chip tf-tier on" data-i="0">2시간 · 14,500원</button><button type="button" class="pk-chip tf-tier" data-i="1">3시간 · 18,000원</button><button type="button" class="pk-chip tf-tier" data-i="2">종일 · 28,000원</button></div>
+      <div class="fee-row tf-kid"><div class="fee-who"><b>어린이</b><span>1명 요금은 위에서 고른 시간 기준이에요</span></div><div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="어린이 줄이기">−</button><output class="fee-cnt" aria-live="polite">1</output><button type="button" class="fee-b" data-d="1" aria-label="어린이 늘리기">+</button></div></div><div class="fee-row tf-extrow"><div class="fee-who"><b>⏱️ 시간 초과</b><span class="tf-extsub">초과 10분마다 1,000원 (1명 기준)</span></div><div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="초과 시간 줄이기">−</button><output class="fee-cnt" aria-live="polite">0</output><button type="button" class="fee-b" data-d="1" aria-label="초과 시간 늘리기">+</button></div></div><div class="fee-row tf-g"><div class="fee-who"><b>보호자(음료 제공 안 함)</b><span>1명 5,000원</span></div><div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="보호자(음료 제공 안 함) 줄이기">−</button><output class="fee-cnt" aria-live="polite">1</output><button type="button" class="fee-b" data-d="1" aria-label="보호자(음료 제공 안 함) 늘리기">+</button></div></div>
+      <div class="fee-sum" aria-live="polite"><div class="fee-line"><span class="tf-l-kid">어린이</span><b class="tf-o-kid">14,500원</b></div><div class="fee-line"><span>+ 보호자(음료 제공 안 함)</span><b class="tf-o-g">5,000원</b></div><div class="fee-line fee-total"><span>= 합계</span><b class="tf-o-total">19,500원</b></div></div>
+      <p class="fee-foot">정가 기준 예상 금액이에요. 실제 요금은 방문 전 공식 안내에서 확인해 주세요.</p>
+    </div>
     <div class="detail-row"><div class="detail-label">운영시간</div><div class="detail-value">매일 10:30~20:00(네이버 지도 기준)</div></div>
     <div class="detail-row"><div class="detail-label">정보 확인</div><div class="detail-value">2026년 11월 기준 · 요금·운영시간은 바뀔 수 있어 방문 전 공식 안내를 확인해 주세요</div></div>
     <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">요금·운영시간·소개: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)</div></div>
@@ -351,6 +369,7 @@
 <script src="/festival/toc-tabs.js?v=20261217a" defer></script>
 <script src="/festival/fee-calc.js?v=20261217a" defer></script>
 <script src="/festival/parking-calc.js?v=20261217a" defer></script>
+<script src="/festival/time-fee-calc.js?v=20261217a" defer></script>
 <script src="/festival/toc-remote.js?v=20261127a" defer></script>
 </body>
 </html>
