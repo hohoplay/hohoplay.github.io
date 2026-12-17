@@ -19,7 +19,7 @@
     var np = document.getElementById('nearby-pick');
     if (np && /^kids-\d{4}$/.test(np.getAttribute('data-id') || '') && !window.__hppv && !document.getElementById('hppv-js')) {
       var pv = document.createElement('script');
-      pv.id = 'hppv-js'; pv.src = '/festival/place-vote.js?v=20261213a'; pv.async = true;
+      pv.id = 'hppv-js'; pv.src = '/festival/place-vote.js?v=20261217a'; pv.async = true;
       document.body.appendChild(pv);
     }
   } catch (e) {}

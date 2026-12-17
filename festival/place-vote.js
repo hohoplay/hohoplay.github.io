@@ -75,22 +75,27 @@
     var id = anchor ? (anchor.getAttribute('data-id') || '') : '';
     if (!/^kids-\d{4}$/.test(id) || document.getElementById('place-vote')) return;
     var host = anchor.parentNode;
+    // [CHANGE] 2026-12-17: 카드 자리를 페이지 맨 아래(나들이픽 위)에서 "🌤️ 이번 주말에 여기 어떠세요?" 카드 바로 아래로 옮겼다.
+    //   그 카드(.pq-prose)가 없는 페이지(예전 형식 등)는 예전 자리(나들이픽 위)에 그대로 붙는다.
+    var prose = document.querySelector('.pq .pq-prose');
+    var pqCard = (prose && prose.closest) ? prose.closest('.pq-card') : null;
+    var inPq = !!(pqCard && pqCard.parentNode);
     var v = voterToken();
     var keys = SETS[placeKind()];
     var mine = {}, voters = 0, counts = {}, timer = null, busy = false;
 
     var wrap = document.createElement('div');
-    wrap.style.cssText = 'max-width:640px;margin:0 auto 16px;padding:0 20px;box-sizing:border-box;display:none';
+    wrap.style.cssText = inPq ? 'margin:0 0 12px;box-sizing:border-box;display:none' : 'max-width:640px;margin:0 auto 16px;padding:0 20px;box-sizing:border-box;display:none';
     var card = document.createElement('div');
     card.className = 'detail-card'; card.id = 'place-vote';
-    card.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-bottom:16px';
+    card.style.cssText = inPq ? 'background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin:0' : 'background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-bottom:16px';
     var t = document.createElement('div'); t.className = 'pv-t'; t.textContent = '🗳️ 이 장소, 어땠나요?';
     var s = document.createElement('div'); s.className = 'pv-s'; s.textContent = '다녀오셨다면 해당되는 것을 골라 주세요. 로그인 없이 기기당 한 번씩 반영돼요.';
     var chips = document.createElement('div'); chips.className = 'pv-chips';
     var msg = document.createElement('div'); msg.className = 'pv-msg'; msg.setAttribute('aria-live', 'polite');
     card.appendChild(css()); card.appendChild(t); card.appendChild(s); card.appendChild(chips); card.appendChild(msg);
     wrap.appendChild(card);
-    host.insertBefore(wrap, anchor);
+    if (inPq) pqCard.parentNode.insertBefore(wrap, pqCard.nextSibling); else host.insertBefore(wrap, anchor);
 
     var btns = {};
     keys.forEach(function (k) {
