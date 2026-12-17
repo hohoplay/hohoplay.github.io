@@ -202,7 +202,7 @@
     // [ADD] 2026-12-13: 푸터 스크립트를 위에서 지우므로(= footer-nav.js 가 안 열림) "이 장소, 어땠나요?" 투표 카드는 팝업 안에서 직접 불러온다.
     //   아이랑 나들이 장소(kids-0000) 상세페이지에만 붙는다. 되돌리려면 아래 3줄만 지우면 된다.
     if (/id="nearby-pick"[^>]*data-id="kids-\d{4}"/.test(html)) {
-      head += '<script src="' + origin + '/festival/place-vote.js?v=20261213a" async><\/script>';
+      head += '<script src="' + origin + '/festival/place-vote.js?v=20261217a" async><\/script>';
     }
     if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + head; });
     return '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">' + head + '</head><body>' + html + '</body></html>';

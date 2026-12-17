@@ -543,11 +543,9 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
         rows.append(("📍 위치", esc(addr)))
     if tel:
         rows.append(("📞 문의", f'<a href="tel:{esc(tel)}">{esc(tel)}</a>'))
+    # [CHANGE] 2026-12-17: "⚡ 핵심 정보 한눈에" 카드는 화면에서 뺀다(대표님 요청). 같은 내용(요금·운영시간·주차·편의시설·위치·문의)은
+    #   아래 번호 칸과 편의시설 박스에 이미 있다. rows 계산은 그대로 두고 카드만 만들지 않는다(되돌리려면 아래 한 줄을 지우고 위 블록을 되살리면 된다).
     table = ""
-    if rows:
-        table = ('  <div class="pq-card"><h2 class="pq-h">⚡ 핵심 정보 한눈에</h2>\n'
-                 + "".join(f'    <div class="pq-row"><div class="pq-k">{k}</div><div class="pq-v">{v}</div></div>\n' for k, v in rows)
-                 + '  </div>\n')
     btns = ""
     b = []
     if tel:
