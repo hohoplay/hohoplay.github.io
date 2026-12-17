@@ -573,6 +573,51 @@ def build_quick(p, title, addr, tel, hours, fee, map_url, cid):
 
     return QUICK_STYLE + '\n<div class="pq">\n' + btns + prose + table + '</div>\n'
 
+# [ADD] 2026-12-17: 홈페이지 주소 바로잡기 — "www.robopark.org" 처럼 http(s)://가 빠진 주소는 링크가 현재 페이지 기준 상대 경로로 열려 안 넘어가고,
+#   "ttps://", "tp://" 같은 오타·"홈페이지 https://..." 앞말·"...새 창 열림" 뒷말·"›" 구분 기호가 섞인 주소도 링크가 깨졌다. 여기서 (href, 보이는 글자)로 정리한다.
+_HP_HOST = re.compile(r"^(?:[\w](?:[\w\-]*[\w])?\.)+[A-Za-z]{2,}(?::\d+)?(?:[/?#]|$)")   # 한글 도메인(벗짚놀이터.shop)도 허용
+
+
+def _clean_homepage(raw):
+    s = re.sub(r"\s+", " ", str(raw or "")).strip()
+    s = s.replace("새 창 열림", " ").replace("›", "/")
+    s = re.sub(r"^\s*홈페이지\s*[:：]?\s*", "", s.strip())
+    s = s.strip()
+    if not s:
+        return None
+    s = s.split(" ")[0]
+    m = re.match(r"^([A-Za-z]*)://", s)
+    if m:
+        letters = m.group(1).lower()
+        scheme = "https" if letters.endswith("s") else "http"   # https / ttps → https, http / ttp / tp → http
+        s = scheme + "://" + s[m.end():]
+    else:
+        s = "https://" + s.lstrip("/")
+    host_part = s.split("://", 1)[1]
+    if not _HP_HOST.match(host_part):
+        return None
+    return s, s
+
+
+def build_homepage_value(homepage):
+    """상세 표 '홈페이지' 칸의 HTML. 주소를 못 알아보면 링크 없이 글자만 보여 준다."""
+    hp = str(homepage or "")
+    if "<a " in hp.lower():
+        # <a href="..."> 문자열은 그대로 두되 http(s)가 없는 href 만 https:// 를 붙인다.
+        def _fix(m):
+            q, url = m.group(1), m.group(2).strip()
+            if re.match(r"^(?:https?:|mailto:|tel:|/|#)", url, re.I):
+                return m.group(0)
+            r = _clean_homepage(url)
+            return f"href={q}{r[0] if r else url}{q}"
+        return re.sub(r"href\s*=\s*([\"'])(.*?)\1", _fix, hp, flags=re.I)
+    r = _clean_homepage(hp)
+    if not r:
+        return html_escape(hp.strip()) if hp.strip() else "정보 없음"
+    href, txt = r
+    return f'<a href="{html_escape(href)}" target="_blank" rel="noopener" class="detail-link">{html_escape(txt)}</a>'
+
+
 
 def add_leads(html_out, p, title, addr, tel, homepage, hours):
     """[ADD] 2026-12-01: 목차 아래 기본 칸(기본 정보·요금·운영시간·알아둘 점·위치) 머리에 줄글 한두 문장을 붙인다. 데이터에 있는 사실만 쓴다."""
@@ -1356,14 +1401,9 @@ def main():
             tel_value = f'<a href="tel:{html_escape(tel)}" class="detail-link">{html_escape(tel)}</a>'
 
         if homepage:
-            # TourAPI 쪽(eventhomepage)은 <a href="...">...</a> HTML 문자열을 그대로 내려주는
-            # 경우가 많아 그 모양을 맞춘다 — 순수 URL 문자열이면 링크로 감싸고, 이미 <a>가
-            # 포함된 문자열(사용자가 그렇게 입력한 경우)이면 그대로 둔다.
-            if "<a " in homepage.lower():
-                homepage_value = homepage
-            else:
-                safe_href = html_escape(homepage)
-                homepage_value = f'<a href="{safe_href}" target="_blank" rel="noopener" class="detail-link">{safe_href}</a>'
+            # TourAPI 쪽(eventhomepage)은 <a href="...">...</a> HTML 문자열을 그대로 내려주는 경우가 많아 그 모양은 그대로 두고,
+            # 순수 URL 문자열이면 주소를 바로잡은 뒤 링크로 감싼다(build_homepage_value).
+            homepage_value = build_homepage_value(homepage)
         else:
             homepage_value = "정보 없음"
 
