@@ -27,8 +27,8 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>상식테스트 - HOHO PLAY | 짧게 즐기는 5문제 퀴즈</title>
-    <meta name="description" content="로그인 없이 바로 즐기는 5문제 상식 퀴즈. 시간 안에 답을 맞혀보세요.">
+    <title>상식테스트 - HOHO PLAY | 일반상식·도덕·과학·사회·법 주제별 퀴즈</title>
+    <meta name="description" content="로그인 없이 바로 즐기는 상식 퀴즈. 일반상식·도덕·과학·사회·법 5개 주제 중 골라 10문제를 12초 안에 풀어 보세요.">
     <link rel="canonical" href="https://hohoplaylab.com/quiz/">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,6 +43,13 @@
         .quiz-option.correct{background:#065f46;border-color:#10b981;color:#fff}
         .quiz-option.wrong{background:#7f1d1d;border-color:#ef4444;color:#fff}
         .quiz-option:disabled{cursor:default}
+        .topic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:440px;margin:0 auto}
+        .topic-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px;border-radius:16px;background:#1e293b;border:1.5px solid #334155;color:#e2e8f0;cursor:pointer;transition:.15s;font-family:inherit;text-align:center}
+        .topic-card:hover,.topic-card:focus-visible{border-color:#818cf8;background:#273449;outline:none}
+        .topic-card .tc-emoji{font-size:28px;line-height:1}
+        .topic-card .tc-name{font-size:15px;font-weight:900;color:#fff}
+        .topic-card .tc-desc{font-size:11.5px;color:#94a3b8;font-weight:600;line-height:1.4}
+        .topic-card:last-child:nth-child(odd){grid-column:1/-1}
     </style>
 <style>/* hp-toc */.hp-sec{scroll-margin-top:124px}#hp-toc{padding:14px 18px;border-bottom:1px solid #f1f5f9;background:#fafbff}#hp-toc .t{font-weight:900;font-size:13px;color:#4338ca;margin:0 0 8px}#hp-toc .r{margin:0 0 8px}#hp-toc .r:last-child{margin:0}#hp-toc .g{display:block;font-size:12px;font-weight:800;color:#64748b;margin:0 0 4px}#hp-toc .c{display:flex;flex-wrap:wrap;gap:6px}#hp-toc a{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #c7d2fe;background:#fff;color:#4338ca;font-size:12.5px;font-weight:700;line-height:1.4;text-decoration:none;word-break:keep-all}#hp-toc a:hover{background:#eef2ff}</style>
 </head>
@@ -199,8 +206,15 @@
             <div id="q-start" class="text-center py-10">
                 <div style="font-size:48px;margin-bottom:12px">🧠</div>
                 <h1 style="font-size:1.8rem;font-weight:900;margin-bottom:10px">상식테스트</h1>
-                <p style="color:#94a3b8;margin-bottom:28px">5문제, 시간 안에 답을 골라보세요</p>
-                <button onclick="startQuiz()" style="background:#4f46e5;color:#fff;padding:14px 44px;border-radius:9999px;font-weight:800;font-size:16px;border:none;cursor:pointer">시작하기</button>
+                <p style="color:#94a3b8;margin-bottom:24px">주제를 골라 10문제에 도전해 보세요. 문제마다 12초!</p>
+                <div class="topic-grid" id="topic-grid">
+                    <button type="button" class="topic-card" onclick="startQuiz('general')" aria-label="일반상식 퀴즈 시작"><span class="tc-emoji">🧠</span><span class="tc-name">일반상식</span><span class="tc-desc">지리·역사·생활 상식</span></button>
+                    <button type="button" class="topic-card" onclick="startQuiz('moral')" aria-label="도덕·윤리 퀴즈 시작"><span class="tc-emoji">🤝</span><span class="tc-name">도덕·윤리</span><span class="tc-desc">예절·사상·사회 윤리</span></button>
+                    <button type="button" class="topic-card" onclick="startQuiz('science')" aria-label="과학 퀴즈 시작"><span class="tc-emoji">🔬</span><span class="tc-name">과학</span><span class="tc-desc">물리·화학·생물·지구과학</span></button>
+                    <button type="button" class="topic-card" onclick="startQuiz('society')" aria-label="사회·시사 퀴즈 시작"><span class="tc-emoji">🏛️</span><span class="tc-name">사회·시사</span><span class="tc-desc">정치·경제·한국사·세계</span></button>
+                    <button type="button" class="topic-card" onclick="startQuiz('law')" aria-label="법 상식 퀴즈 시작"><span class="tc-emoji">⚖️</span><span class="tc-name">법 상식</span><span class="tc-desc">생활법률·헌법·교통·노동</span></button>
+                </div>
+                <p style="font-size:11px;color:#64748b;margin:14px 0 0;line-height:1.6">주제마다 50문제 중 10문제가 무작위로 나와요<br>사회·법 문제는 2026년 12월 기준의 일반 상식이며, 법령은 바뀔 수 있어요</p>
 
                 <div style="max-width:420px;margin:36px auto 0;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:20px">
                     <div style="font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:10px">📝 이런 문제가 나와요 (예시)</div>
@@ -212,13 +226,16 @@
                         <li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">④ NaCl</li>
                     </ul>
                     <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0">해설: 물 분자는 수소 원자 2개와 산소 원자 1개로 이루어져 있어 H2O로 표기합니다.</p>
-                    <p style="font-size:11px;color:#cbd5e1;margin:10px 0 0">※ 실제 상식테스트는 매주 새로운 5문제로 자동 구성됩니다. 이 예시 문제는 참고용입니다.</p>
+                    <p style="font-size:11px;color:#cbd5e1;margin:10px 0 0">※ 실제 상식테스트는 주제를 고르면 문제은행에서 10문제가 무작위로 나옵니다. 이 예시 문제는 참고용입니다.</p>
                 </div>
             </div>
 
             <div id="q-play" class="hidden">
                 <div class="timer-container"><div id="timer-progress"></div></div>
-                <div style="font-size:12px;color:#94a3b8;font-weight:700;margin-bottom:8px" id="q-progress">1 / 5</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:700">
+                    <button type="button" onclick="backToTopics()" style="background:none;border:none;color:#94a3b8;font-weight:700;font-size:12px;cursor:pointer;padding:0;font-family:inherit">← 주제 고르기</button>
+                    <span style="color:#94a3b8" id="q-progress">1 / 10</span>
+                </div>
                 <div id="q-text" style="font-size:19px;font-weight:800;margin-bottom:22px;line-height:1.5"></div>
                 <div id="q-options" style="display:flex;flex-direction:column;gap:10px"></div>
                 <div id="q-explanation" class="hidden" style="margin-top:16px;padding:14px 16px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;font-size:13px;color:#3730a3;line-height:1.6"></div>
@@ -228,14 +245,18 @@
             <div id="q-end" class="hidden text-center py-10">
                 <div style="font-size:48px;margin-bottom:12px">🎉</div>
                 <h2 style="font-size:1.5rem;font-weight:900;margin-bottom:10px">수고하셨습니다!</h2>
-                <p style="color:#94a3b8;margin-bottom:28px">오늘의 상식테스트가 끝났어요</p>
-                <button onclick="startQuiz()" style="background:#4f46e5;color:#fff;padding:14px 44px;border-radius:9999px;font-weight:800;font-size:16px;border:none;cursor:pointer">다시하기</button>
+                <p id="q-score" style="font-size:1.3rem;font-weight:900;color:#fbbf24;margin-bottom:6px"></p>
+                <p id="q-score-msg" style="color:#94a3b8;margin-bottom:28px"></p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                    <button onclick="startQuiz()" style="background:#4f46e5;color:#fff;padding:14px 28px;border-radius:9999px;font-weight:800;font-size:15px;border:none;cursor:pointer">같은 주제 다시하기</button>
+                    <button onclick="backToTopics()" style="background:#1e293b;color:#e2e8f0;padding:14px 28px;border-radius:9999px;font-weight:800;font-size:15px;border:1.5px solid #475569;cursor:pointer">다른 주제 고르기</button>
+                </div>
             </div>
         </div>
 
     <section class="hp-sec" id="quiz-sample" aria-label="퀴즈 진행 예시" style="max-width:48rem;margin:28px auto 0;padding:0 16px">
         <h2 style="font-size:17px;font-weight:900;color:#1e293b;margin:0 0 6px">🧠 퀴즈는 이렇게 진행돼요 (예시)</h2>
-        <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0 0 14px">문제를 풀면 바로 정답과 해설이 나오고, 5문제를 모두 풀면 마무리 화면에서 다시 도전할 수 있어요. 아래는 형식을 보여 주는 예시 문제이며, 실제 문제는 매주 새로 구성돼요.</p>
+        <p style="font-size:13px;line-height:1.7;color:#64748b;margin:0 0 14px">문제를 풀면 바로 정답과 해설이 나오고, 10문제를 모두 풀면 맞힌 개수를 확인한 뒤 같은 주제로 다시 도전하거나 다른 주제를 고를 수 있어요. 아래는 형식을 보여 주는 예시 문제이며, 실제 문제는 선택한 주제에서 무작위로 나와요.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:20px"><span style="display:inline-block;font-size:11px;font-weight:800;color:#4f46e5;background:#eef2ff;border-radius:9999px;padding:3px 10px;margin-bottom:10px">예시 문제 2</span><div style="font-size:15px;font-weight:800;color:#1e293b;margin-bottom:12px">Q. 태양계에서 가장 큰 행성은 무엇일까요?</div><ul style="list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px"><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">① 화성</li><li style="padding:9px 12px;border:1.5px solid #4f46e5;border-radius:10px;font-size:13px;font-weight:800;color:#4f46e5;background:#eef2ff">② 목성 ✓ 정답</li><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">③ 토성</li><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">④ 금성</li></ul><p style="font-size:12px;color:#64748b;line-height:1.6;margin:0">해설: 목성은 태양계 행성 가운데 크기와 질량이 가장 커요.</p></div>
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:20px"><span style="display:inline-block;font-size:11px;font-weight:800;color:#4f46e5;background:#eef2ff;border-radius:9999px;padding:3px 10px;margin-bottom:10px">예시 문제 3</span><div style="font-size:15px;font-weight:800;color:#1e293b;margin-bottom:12px">Q. 훈민정음을 만든 임금은 누구일까요?</div><ul style="list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px"><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">① 태조</li><li style="padding:9px 12px;border:1.5px solid #4f46e5;border-radius:10px;font-size:13px;font-weight:800;color:#4f46e5;background:#eef2ff">② 세종대왕 ✓ 정답</li><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">③ 정조</li><li style="padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#64748b">④ 영조</li></ul><p style="font-size:12px;color:#64748b;line-height:1.6;margin:0">해설: 훈민정음은 세종대왕 때 만들어져 1446년에 반포되었어요.</p></div>
@@ -292,33 +313,33 @@
             <!-- HPTOC_START --><div id="hp-toc"><p class="t">📌 이 페이지 바로가기</p><div class="r"><span class="g">🧪 예시</span><div class="c"><a href="#quiz-sample" onclick="return gameNavScroll('quiz-sample')">🧠 퀴즈 진행 예시</a></div></div><div class="r"><span class="g">📖 설명</span><div class="c"><a href="#hp-s1" onclick="return gameNavScroll('hp-s1')">🧠 상식테스트는 이런 코너예요</a><a href="#hp-s2" onclick="return gameNavScroll('hp-s2')">📚 문제는 이렇게 구성돼요</a></div></div><div class="r"><span class="g">🧭 이용 가이드</span><div class="c"><a href="#hp-s3" onclick="return gameNavScroll('hp-s3')">🧭 이용 방법 (조작 가이드)</a><a href="#hp-s4" onclick="return gameNavScroll('hp-s4')">💡 이렇게 풀어 보세요 (공략)</a></div></div><div class="r"><span class="g">💡 공략·FAQ</span><div class="c"><a href="#hp-s5" onclick="return gameNavScroll('hp-s5')">❓ 자주 묻는 질문 (FAQ)</a></div></div></div><!-- HPTOC_END -->
             <!-- VQ_START -->
 <div id="q-desc" class="p-10" style="scroll-margin-top:70px;">
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">문화체육관광부가 2026년 3월 발표한 「2025년 국민 독서실태조사」에서 성인 종합독서율은 38.5%, 성인 연간 독서량은 2.4권으로 2023년보다 줄었고, 책을 읽지 못하는 가장 큰 이유로 “일(공부) 때문에 시간이 없어서”가 꼽혔어요. 긴 글을 읽을 여유가 없을 때도 잠깐 짬을 내어 상식을 확인할 수 있도록, 호호플레이 상식테스트는 5문제를 문제당 12초로 짧게 끝내도록 만든 퀴즈 코너입니다.</p>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">문화체육관광부가 2026년 3월 발표한 「2025년 국민 독서실태조사」에서 성인 종합독서율은 38.5%, 성인 연간 독서량은 2.4권으로 2023년보다 줄었고, 책을 읽지 못하는 가장 큰 이유로 “일(공부) 때문에 시간이 없어서”가 꼽혔어요. 긴 글을 읽을 여유가 없을 때도 잠깐 짬을 내어 상식을 확인할 수 있도록, 호호플레이 상식테스트는 일반상식·도덕·과학·사회·법 가운데 원하는 주제를 골라 10문제를 문제당 12초로 짧게 끝내도록 만든 퀴즈 코너입니다.</p>
 <p style="font-size:12px;color:#94a3b8;margin-top:8px">출처: 문화체육관광부 「2025년 국민 독서실태조사」(2026.3 발표)</p>
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" id="hp-s1" style="margin-top:22px">🧠 상식테스트는 이런 코너예요</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">시작하기를 누르면 문제가 하나씩 나오고, 보기 4개 중 하나를 12초 안에 고르는 방식이에요. 로그인이나 가입 없이 바로 풀 수 있고, 5문제가 모두 끝나도 1분 남짓이면 충분해서 지하철이나 쉬는 시간에 부담 없이 즐기기 좋습니다.</p>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">문제는 지리·과학·역사·생활 상식처럼 누구나 한 번쯤 들어 본 기본 상식 위주예요. 답을 고르면 정답 여부와 함께 짧은 해설이 바로 나와서, 몰랐던 내용도 그 자리에서 하나씩 알아갈 수 있어요.</p>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">점수를 매기거나 다른 사람과 순위를 겨루는 방식이 아니라서, 다 못 맞혀도 부담 갖지 않으셔도 됩니다. “이건 몰랐네” 하고 가볍게 새로 알아가는 마음으로 즐겨 보세요. 아이와 함께 풀어 보거나 퇴근길에 한 판 해 보는 식으로, 하루 중 잠깐 비는 시간에 맞춰 편하게 쓰시면 됩니다.</p>
-<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">상식테스트와 다른 상식 쌓기 방법 비교</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">비교 항목</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">책·기사로 상식 쌓기</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">호호플레이 상식테스트</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">분량</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">한 권, 한 편을 읽을 시간이 필요</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">5문제, 한 판에 1분 남짓</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시작 조건</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">책이나 글을 따로 찾아야 함</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“시작하기”만 누르면 바로 시작, 로그인 불필요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">확인 방식</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">스스로 이해했는지 확인하기 어려움</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">4지선다로 바로 맞고 틀림을 확인</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">해설</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">글 전체를 읽어야 알 수 있음</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">답을 고르면 바로 짧은 해설이 나옴</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">부담</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">읽는 양이 많으면 부담</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">점수 집계·순위·불이익이 없음</td></tr></tbody></table></div></div>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">원하는 주제를 누르면 문제가 하나씩 나오고, 보기 4개 중 하나를 12초 안에 고르는 방식이에요. 로그인이나 가입 없이 바로 풀 수 있고, 10문제가 모두 끝나도 3분 안팎이면 충분해서 지하철이나 쉬는 시간에 부담 없이 즐기기 좋습니다.</p>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">문제는 일반상식, 도덕·윤리, 과학, 사회·시사, 법 다섯 주제로 나뉘어 있고, 누구나 한 번쯤 들어 본 기본 상식 위주예요. 답을 고르면 정답 여부와 함께 짧은 해설이 바로 나와서, 몰랐던 내용도 그 자리에서 하나씩 알아갈 수 있어요.</p>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">마지막에 맞힌 개수를 보여 주지만 순위를 겨루거나 기록을 남기는 방식은 아니라서, 다 못 맞혀도 부담 갖지 않으셔도 됩니다. “이건 몰랐네” 하고 가볍게 새로 알아가는 마음으로 즐겨 보세요. 아이와 함께 풀어 보거나 퇴근길에 한 판 해 보는 식으로, 하루 중 잠깐 비는 시간에 맞춰 편하게 쓰시면 됩니다.</p>
+<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">상식테스트와 다른 상식 쌓기 방법 비교</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">비교 항목</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">책·기사로 상식 쌓기</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">호호플레이 상식테스트</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">분량</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">한 권, 한 편을 읽을 시간이 필요</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">10문제, 한 판에 3분 안팎</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시작 조건</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">책이나 글을 따로 찾아야 함</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">주제만 고르면 바로 시작, 로그인 불필요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">확인 방식</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">스스로 이해했는지 확인하기 어려움</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">4지선다로 바로 맞고 틀림을 확인</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">해설</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">글 전체를 읽어야 알 수 있음</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">답을 고르면 바로 짧은 해설이 나옴</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">부담</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">읽는 양이 많으면 부담</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">순위·기록·불이익이 없음(맞힌 개수만 확인)</td></tr></tbody></table></div></div>
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" id="hp-s2" style="margin-top:22px">📚 문제는 이렇게 구성돼요</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">상식테스트에는 20개의 문제가 준비되어 있고, 이를 5문제씩 묶어 한 주에 한 묶음을 보여 줍니다. 같은 주에는 같은 5문제가 유지되고, 시작할 때마다 문제 순서만 섞여요. 주가 바뀌면 다른 묶음으로 바뀌며, 몇 주가 지나면 처음 묶음이 다시 돌아옵니다.</p>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">그래서 이번 주에 한 번 풀어 보셨다면 같은 주에는 같은 5문제를 다시 만나게 돼요. 두 번째 도전은 점수를 올린다기보다, 해설을 다시 읽으며 정확하게 기억하는 용도로 쓰기 좋습니다. 새로운 묶음이 궁금하다면 다음 주에 다시 들러 보세요.</p>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">상식테스트에는 다섯 가지 주제가 있고, 주제마다 50문제씩 모두 250문제가 준비되어 있습니다. 일반상식은 지리·역사·생활 상식, 도덕·윤리는 예절과 동서양 사상·사회 윤리, 과학은 물리·화학·생물·지구과학의 기초, 사회·시사는 정치·경제·한국사·세계 상식, 법 상식은 생활법률·헌법·교통·노동·임대차 같은 일상 법률을 다룹니다.</p>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium mt-4">주제를 고르면 그 주제의 50문제 중 10문제가 무작위로 뽑히고, 보기 순서도 매번 섞입니다. 같은 주제를 다시 해도 먼저 풀지 않은 문제부터 나오기 때문에, 몇 번 더 도전하면 주제 전체를 한 바퀴 돌아볼 수 있어요. 다만 사회·법 문제는 2026년 12월 기준의 일반적인 상식이며 법령과 제도는 바뀔 수 있으니, 실제 사안은 관련 기관이나 전문가에게 확인해 주세요.</p>
 </div>
 <div id="q-guide" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" id="hp-s3" style="margin-top:0">🧭 이용 방법 (조작 가이드)</h2>
-<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">“시작하기”를 누르면 첫 문제가 나오고 화면 위 타이머 막대가 줄어들기 시작해요. 보기 4개 중 하나를 누르면 그 자리에서 정답과 해설이 나오고, “다음 문제 →”를 눌러야 다음 문제로 넘어갑니다.</p>
-<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">한 판의 진행 흐름</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">단계</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">하는 일</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">확인할 점</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">1. 시작</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“시작하기” 버튼 누르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제 번호가 “1 / 5”처럼 표시돼요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">2. 문제 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제와 보기 4개 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">위쪽 막대가 12초 동안 줄어들어요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">3. 보기 선택</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">보기 하나를 클릭</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">정답은 초록색, 내가 고른 오답은 빨간색으로 표시</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">4. 해설 확인</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">💡 아래 짧은 해설 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">시간 안에 못 골라도 정답과 해설이 나와요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">5. 다음 문제</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“다음 문제 →” 버튼 누르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">5문제까지 반복</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">6. 마무리</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“수고하셨습니다!” 화면 확인</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“다시하기”로 같은 묶음을 한 번 더 풀 수 있어요</td></tr></tbody></table></div></div>
+<p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">원하는 주제 카드를 누르면 첫 문제가 나오고 화면 위 타이머 막대가 줄어들기 시작해요. 보기 4개 중 하나를 누르면 그 자리에서 정답과 해설이 나오고, “다음 문제 →”를 눌러야 다음 문제로 넘어갑니다.</p>
+<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">한 판의 진행 흐름</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">단계</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">하는 일</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">확인할 점</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">1. 시작</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">주제 카드 누르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제 번호가 “1 / 10”처럼 표시돼요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">2. 문제 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제와 보기 4개 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">위쪽 막대가 12초 동안 줄어들어요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">3. 보기 선택</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">보기 하나를 클릭</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">정답은 초록색, 내가 고른 오답은 빨간색으로 표시</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">4. 해설 확인</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">💡 아래 짧은 해설 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">시간 안에 못 골라도 정답과 해설이 나와요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">5. 다음 문제</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“다음 문제 →” 버튼 누르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">10문제까지 반복</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">6. 마무리</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“수고하셨습니다!” 화면 확인</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">맞힌 개수를 보고 “같은 주제 다시하기”나 “다른 주제 고르기”를 누를 수 있어요</td></tr></tbody></table></div></div>
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" id="hp-s4" style="margin-top:26px">💡 이렇게 풀어 보세요 (공략)</h2>
 <p class="text-slate-600 text-base md:text-lg leading-relaxed font-medium">시간이 짧아 보여도 기본 상식 위주라서 문제를 끝까지 천천히 읽을 필요는 없어요. 아래 표에서 상황별로 어떻게 풀면 좋은지 정리해 두었습니다.</p>
-<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">상황별 풀이 요령</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">이럴 땐</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">이렇게 해 보세요</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">참고 포인트</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시간이 부족할 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제를 읽자마자 확실한 보기부터 고르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">타이머 막대는 파랑→노랑→빨강으로 바뀌며 남은 시간을 알려 줘요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">보기가 헷갈릴 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">확실히 아닌 보기부터 지워 나가기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">4개 중 2개만 걸러도 정답 확률이 올라가요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시간 초과가 됐을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">당황하지 말고 정답과 해설을 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">시간 초과가 돼도 정답과 해설을 보여 준 뒤 다음 문제로 넘어가요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">틀린 문제가 있을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">해설을 끝까지 읽고 넘어가기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">해설은 정답이 나온 직후에 바로 표시돼요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">다시 도전하고 싶을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“다시하기”로 같은 묶음을 한 번 더 풀기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제 순서는 섞이지만 같은 주에는 같은 5문제예요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">가족·친구와 함께할 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제를 돌아가며 읽고 같이 보기를 고르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">점수 비교 없이 가볍게 즐기기 좋아요</td></tr></tbody></table></div></div>
+<div style="margin:18px 0 6px"><div style="font-weight:900;font-size:14px;color:#334155;margin-bottom:8px">상황별 풀이 요령</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:300px"><thead><tr><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">이럴 땐</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">이렇게 해 보세요</th><th style="padding:10px 12px;background:#eef2ff;color:#3730a3;font-weight:900;font-size:14px;text-align:left;border:1px solid #e2e8f0;word-break:keep-all">참고 포인트</th></tr></thead><tbody><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시간이 부족할 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제를 읽자마자 확실한 보기부터 고르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">타이머 막대는 파랑→노랑→빨강으로 바뀌며 남은 시간을 알려 줘요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">보기가 헷갈릴 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">확실히 아닌 보기부터 지워 나가기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">4개 중 2개만 걸러도 정답 확률이 올라가요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">시간 초과가 됐을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">당황하지 말고 정답과 해설을 읽기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">시간 초과가 돼도 정답과 해설을 보여 준 뒤 다음 문제로 넘어가요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">틀린 문제가 있을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">해설을 끝까지 읽고 넘어가기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">해설은 정답이 나온 직후에 바로 표시돼요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">다시 도전하고 싶을 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">“같은 주제 다시하기”로 새 10문제 풀기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">주제당 50문제 중 매번 10문제가 새로 뽑히고 보기 순서도 섞여요</td></tr><tr><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all;font-weight:800;color:#1e293b;min-width:88px;background:#f8fafc">가족·친구와 함께할 때</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">문제를 돌아가며 읽고 같이 보기를 고르기</td><td style="padding:10px 12px;color:#475569;font-size:14px;line-height:1.6;border:1px solid #e2e8f0;vertical-align:top;word-break:keep-all">순위 비교 없이 가볍게 즐기기 좋아요</td></tr></tbody></table></div></div>
 </div>
 <div id="q-tips" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" id="hp-s5">❓ 자주 묻는 질문 (FAQ)</h2>
 <div class="space-y-4">
-<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 점수는 어디서 확인하나요?</h3><p class="text-slate-600">이 테스트는 점수를 따로 집계하지 않아요. 문제마다 정답과 오답을 바로 보여 주고, 가볍게 상식을 확인해 보는 재미에 맞춰 만들었기 때문에 순위나 기록은 남지 않습니다.</p></div>
-<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 문제는 매번 똑같이 나오나요?</h3><p class="text-slate-600">같은 주에는 같은 5문제가 나오고 순서만 시작할 때마다 섞입니다. 주가 바뀌면 준비된 20문제 중 다른 5문제 묶음으로 바뀌고, 몇 주가 지나면 처음 묶음이 다시 돌아와요.</p></div>
-<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 12초 안에 답을 못 고르면 어떻게 되나요?</h3><p class="text-slate-600">시간 초과로 처리되어 정답이 표시되고 해설이 함께 나옵니다. 점수나 불이익은 없고, “다음 문제 →”를 누르면 다음 문제로 넘어갑니다.</p></div>
+<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 점수는 어디서 확인하나요?</h3><p class="text-slate-600">10문제를 모두 풀면 마지막 화면에서 “10문제 중 몇 문제 정답”으로 맞힌 개수를 보여 줘요. 다만 순위를 매기거나 기록을 저장하지는 않으니 가볍게 상식을 확인해 보는 용도로 즐기시면 됩니다.</p></div>
+<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 문제는 매번 똑같이 나오나요?</h3><p class="text-slate-600">아니요, 주제마다 준비된 50문제 중 10문제가 무작위로 뽑히고 보기 순서도 섞입니다. 같은 주제를 다시 하면 아직 풀지 않은 문제부터 나오고, 모두 한 바퀴 돌면 처음부터 다시 섞여서 나와요.</p></div>
+<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 12초 안에 답을 못 고르면 어떻게 되나요?</h3><p class="text-slate-600">시간 초과로 처리되어 정답이 표시되고 해설이 함께 나옵니다. 그 문제는 맞힌 개수에 포함되지 않지만 다른 불이익은 없고, “다음 문제 →”를 누르면 다음 문제로 넘어갑니다.</p></div>
 <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 틀리면 불이익이 있나요?</h3><p class="text-slate-600">아니요, 별도의 페널티가 없습니다. 정답과 오답만 바로 보여 드리고 해설로 이유를 알려 드리니 편하게 즐기시면 됩니다.</p></div>
-<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 답을 고르면 바로 다음 문제로 넘어가나요?</h3><p class="text-slate-600">자동으로 넘어가지 않아요. 답을 고르면 정답과 해설이 먼저 나오고, 해설을 읽은 뒤 “다음 문제 →” 버튼을 눌러야 다음 문제가 나타납니다. 5문제를 모두 마치면 “수고하셨습니다!” 화면과 함께 “다시하기” 버튼이 나옵니다.</p></div>
+<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">Q. 답을 고르면 바로 다음 문제로 넘어가나요?</h3><p class="text-slate-600">자동으로 넘어가지 않아요. 답을 고르면 정답과 해설이 먼저 나오고, 해설을 읽은 뒤 “다음 문제 →” 버튼을 눌러야 다음 문제가 나타납니다. 10문제를 모두 마치면 “수고하셨습니다!” 화면에 맞힌 개수와 함께 “같은 주제 다시하기”, “다른 주제 고르기” 버튼이 나옵니다.</p></div>
 </div>
 </div>
 <!-- VQ_END -->
@@ -562,49 +583,289 @@
     </script>
 
     <script>
-        // ⚠️ 문제은행 — 이 배열만 고치면 문항을 늘리거나 바꿀 수 있습니다. 매 판마다 이 중 5개를 무작위로 뽑습니다.
-        const QUESTION_BANK = [
-            { q: '대한민국의 수도는 어디일까요?', options: ['서울', '부산', '인천', '대전'], answer: 0, explanation: '서울은 대한민국의 수도이자 인구·경제 규모 모두 최대인 도시입니다.' },
-            { q: '물의 화학식은 무엇일까요?', options: ['CO2', 'H2O', 'O2', 'NaCl'], answer: 1, explanation: '물 분자는 수소 원자 2개와 산소 원자 1개로 이루어져 있어 H2O로 표기합니다.' },
-            { q: '세계에서 가장 긴 강은?', options: ['한강', '나일강', '낙동강', '두만강'], answer: 1, explanation: '나일강은 아프리카를 흐르며 총 길이 약 6,650km로, 통상 세계에서 가장 긴 강으로 꼽힙니다.' },
-            { q: '1년은 며칠일까요? (평년 기준)', options: ['364일', '365일', '366일', '360일'], answer: 1, explanation: '평년은 365일이며, 4년마다 오는 윤년에는 2월이 하루 늘어 366일이 됩니다.' },
-            { q: '태양계에서 가장 큰 행성은?', options: ['지구', '토성', '목성', '화성'], answer: 2, explanation: '목성은 태양계에서 가장 큰 행성으로, 부피가 지구의 약 1,300배에 달합니다.' },
-            { q: '한글을 창제한 왕은?', options: ['태종', '세종대왕', '정조', '영조'], answer: 1, explanation: '세종대왕은 1443년 훈민정음(한글)을 창제하고 1446년 반포했습니다.' },
-            { q: '무지개는 몇 가지 색으로 이루어져 있을까요?', options: ['5가지', '6가지', '7가지', '8가지'], answer: 2, explanation: '무지개는 통상 빨·주·노·초·파·남·보 7가지 색으로 구분합니다.' },
-            { q: '피아노 건반은 총 몇 개일까요?', options: ['76개', '88개', '92개', '100개'], answer: 1, explanation: '표준 피아노는 흰건반 52개, 검은건반 36개로 총 88개입니다.' },
-            { q: '사람의 뼈는 총 몇 개일까요? (성인 기준)', options: ['186개', '206개', '226개', '246개'], answer: 1, explanation: '성인의 몸은 총 206개의 뼈로 이루어져 있습니다. 신생아 때는 약 300개인데, 성장하며 일부가 서로 융합됩니다.' },
-            { q: '올림픽은 몇 년마다 열릴까요?', options: ['2년', '3년', '4년', '5년'], answer: 2, explanation: '하계·동계 올림픽 모두 4년 주기로 열리며, 하계와 동계가 2년 간격으로 번갈아 개최됩니다.' },
-            { q: '커피의 원료가 되는 식물은?', options: ['카카오', '커피나무', '녹차나무', '보리'], answer: 1, explanation: '커피는 커피나무 열매(커피체리) 속 씨앗인 원두를 볶아서 만듭니다.' },
-            { q: '지구에서 가장 큰 대륙은?', options: ['아프리카', '유럽', '아시아', '북아메리카'], answer: 2, explanation: '아시아는 면적과 인구 모두 세계에서 가장 큰 대륙입니다.' },
-            { q: '벌집의 방은 보통 어떤 모양일까요?', options: ['사각형', '원형', '삼각형', '육각형'], answer: 3, explanation: '벌집은 육각형 구조로, 같은 재료로 가장 넓은 공간을 만들 수 있어 매우 효율적인 형태입니다.' },
-            { q: '우리나라의 화폐 단위는?', options: ['엔', '위안', '원', '달러'], answer: 2, explanation: '대한민국의 공식 화폐 단위는 \'원(KRW)\'입니다.' },
-            { q: '거미는 다리가 몇 개일까요?', options: ['6개', '8개', '10개', '4개'], answer: 1, explanation: '거미는 곤충이 아닌 절지동물(거미강)로 분류되며, 다리가 8개입니다. 곤충은 다리가 6개입니다.' },
-            { q: '세계에서 인구가 가장 많은 나라는?', options: ['미국', '인도', '중국', '인도네시아'], answer: 1, explanation: '인도는 2023년경 중국을 넘어서며 세계에서 인구가 가장 많은 국가가 되었습니다.' },
-            { q: '1킬로그램은 몇 그램일까요?', options: ['100g', '1000g', '10000g', '10g'], answer: 1, explanation: '1킬로그램(kg)은 1,000그램(g)입니다.' },
-            { q: '광복절은 몇 월 며칠일까요?', options: ['3월 1일', '6월 6일', '8월 15일', '10월 3일'], answer: 2, explanation: '광복절은 1945년 8월 15일 일제강점기에서 해방된 것을 기념하는 국경일입니다.' },
-            { q: '사람 몸에서 가장 큰 장기는?', options: ['간', '심장', '피부', '폐'], answer: 2, explanation: '피부는 면적과 무게 모두 인체에서 가장 큰 장기입니다.' },
-            { q: '눈의 결정은 보통 몇 각형일까요?', options: ['4각형', '5각형', '6각형', '8각형'], answer: 2, explanation: '눈 결정은 물 분자의 육각형 결합 구조 때문에 대부분 6각형 형태를 띱니다.' },
-        ];
+        // ⚠️ 문제은행 — 주제별로 50문제씩입니다. 이 객체만 고치면 문항을 늘리거나 바꿀 수 있어요.
+        //   (answer 는 options 배열에서 정답의 순서, 0부터 시작) 매 판마다 선택한 주제에서 10문제를 무작위로 뽑고 보기 순서도 섞습니다.
+        //   주제를 새로 만들려면 아래 TOPICS 와 시작 화면의 주제 카드(topic-grid)를 함께 추가하세요.
+        const QUESTION_BANK = {
+            general: [
+                {"q": "대한민국의 수도는 어디일까요?", "options": ["부산", "인천", "대전", "서울"], "answer": 3, "explanation": "서울은 대한민국의 수도이자 인구·경제 규모 모두 최대인 도시입니다."},
+                {"q": "물의 화학식은 무엇일까요?", "options": ["CO2", "O2", "H2O", "NaCl"], "answer": 2, "explanation": "물 분자는 수소 원자 2개와 산소 원자 1개로 이루어져 있어 H2O로 표기합니다."},
+                {"q": "세계에서 가장 긴 강은?", "options": ["한강", "나일강", "낙동강", "두만강"], "answer": 1, "explanation": "나일강은 아프리카를 흐르며 총 길이 약 6,650km로, 통상 세계에서 가장 긴 강으로 꼽힙니다."},
+                {"q": "1년은 며칠일까요? (평년 기준)", "options": ["364일", "366일", "360일", "365일"], "answer": 3, "explanation": "평년은 365일이며, 4년마다 오는 윤년에는 2월이 하루 늘어 366일이 됩니다."},
+                {"q": "태양계에서 가장 큰 행성은?", "options": ["지구", "토성", "목성", "화성"], "answer": 2, "explanation": "목성은 태양계에서 가장 큰 행성으로, 부피가 지구의 약 1,300배에 달합니다."},
+                {"q": "한글을 창제한 왕은?", "options": ["태종", "정조", "영조", "세종대왕"], "answer": 3, "explanation": "세종대왕은 1443년 훈민정음(한글)을 창제하고 1446년 반포했습니다."},
+                {"q": "무지개는 몇 가지 색으로 이루어져 있을까요?", "options": ["7가지", "5가지", "6가지", "8가지"], "answer": 0, "explanation": "무지개는 통상 빨·주·노·초·파·남·보 7가지 색으로 구분합니다."},
+                {"q": "피아노 건반은 총 몇 개일까요?", "options": ["76개", "92개", "100개", "88개"], "answer": 3, "explanation": "표준 피아노는 흰건반 52개, 검은건반 36개로 총 88개입니다."},
+                {"q": "사람의 뼈는 총 몇 개일까요? (성인 기준)", "options": ["186개", "206개", "226개", "246개"], "answer": 1, "explanation": "성인의 몸은 총 206개의 뼈로 이루어져 있습니다. 신생아 때는 약 300개인데, 성장하며 일부가 서로 융합됩니다."},
+                {"q": "올림픽은 몇 년마다 열릴까요?", "options": ["2년", "4년", "3년", "5년"], "answer": 1, "explanation": "하계·동계 올림픽 모두 4년 주기로 열리며, 하계와 동계가 2년 간격으로 번갈아 개최됩니다."},
+                {"q": "커피의 원료가 되는 식물은?", "options": ["카카오", "커피나무", "녹차나무", "보리"], "answer": 1, "explanation": "커피는 커피나무 열매(커피체리) 속 씨앗인 원두를 볶아서 만듭니다."},
+                {"q": "지구에서 가장 큰 대륙은?", "options": ["아프리카", "유럽", "아시아", "북아메리카"], "answer": 2, "explanation": "아시아는 면적과 인구 모두 세계에서 가장 큰 대륙입니다."},
+                {"q": "벌집의 방은 보통 어떤 모양일까요?", "options": ["사각형", "원형", "삼각형", "육각형"], "answer": 3, "explanation": "벌집은 육각형 구조로, 같은 재료로 가장 넓은 공간을 만들 수 있어 매우 효율적인 형태입니다."},
+                {"q": "우리나라의 화폐 단위는?", "options": ["원", "엔", "위안", "달러"], "answer": 0, "explanation": "대한민국의 공식 화폐 단위는 '원(KRW)'입니다."},
+                {"q": "거미는 다리가 몇 개일까요?", "options": ["8개", "6개", "10개", "4개"], "answer": 0, "explanation": "거미는 곤충이 아닌 절지동물(거미강)로 분류되며, 다리가 8개입니다. 곤충은 다리가 6개입니다."},
+                {"q": "세계에서 인구가 가장 많은 나라는?", "options": ["미국", "인도", "중국", "인도네시아"], "answer": 1, "explanation": "인도는 2023년경 중국을 넘어서며 세계에서 인구가 가장 많은 국가가 되었습니다."},
+                {"q": "1킬로그램은 몇 그램일까요?", "options": ["100g", "10000g", "1000g", "10g"], "answer": 2, "explanation": "1킬로그램(kg)은 1,000그램(g)입니다."},
+                {"q": "광복절은 몇 월 며칠일까요?", "options": ["8월 15일", "3월 1일", "6월 6일", "10월 3일"], "answer": 0, "explanation": "광복절은 1945년 8월 15일 일제강점기에서 해방된 것을 기념하는 국경일입니다."},
+                {"q": "사람 몸에서 가장 큰 장기는?", "options": ["피부", "간", "심장", "폐"], "answer": 0, "explanation": "피부는 면적과 무게 모두 인체에서 가장 큰 장기입니다."},
+                {"q": "눈의 결정은 보통 몇 각형일까요?", "options": ["4각형", "5각형", "6각형", "8각형"], "answer": 2, "explanation": "눈 결정은 물 분자의 육각형 결합 구조 때문에 대부분 6각형 형태를 띱니다."},
+                {"q": "인류 최초로 달 표면에 발을 디딘 사람은?", "options": ["유리 가가린", "닐 암스트롱", "버즈 올드린", "존 글렌"], "answer": 1, "explanation": "1969년 아폴로 11호의 닐 암스트롱이 처음 달에 내렸고, 버즈 올드린이 뒤따랐어요. 유리 가가린은 최초의 우주비행사입니다."},
+                {"q": "한글날은 몇 월 며칠일까요?", "options": ["10월 3일", "8월 15일", "10월 9일", "6월 6일"], "answer": 2, "explanation": "훈민정음을 반포한 것을 기념하는 날로, 5대 국경일 가운데 하나입니다. 10월 3일은 개천절이에요."},
+                {"q": "세계에서 해발고도가 가장 높은 산은?", "options": ["K2", "킬리만자로산", "백두산", "에베레스트산"], "answer": 3, "explanation": "에베레스트산은 해발 약 8,849m로 세계에서 가장 높은 산이에요. K2는 두 번째로 높습니다."},
+                {"q": "지구에서 가장 넓은 바다(대양)는?", "options": ["태평양", "대서양", "인도양", "북극해"], "answer": 0, "explanation": "태평양은 지구 표면의 약 3분의 1을 차지하는 가장 큰 대양입니다."},
+                {"q": "우리나라에서 가장 큰 섬은?", "options": ["제주도", "거제도", "강화도", "울릉도"], "answer": 0, "explanation": "제주도는 면적 약 1,850㎢로 우리나라에서 가장 큰 섬입니다."},
+                {"q": "우리나라의 나라꽃(국화)은?", "options": ["벚꽃", "장미", "무궁화", "진달래"], "answer": 2, "explanation": "무궁화는 오랫동안 우리 민족과 함께한 꽃으로, 나라꽃으로 널리 쓰입니다."},
+                {"q": "1시간은 몇 초일까요?", "options": ["3,600초", "360초", "1,800초", "6,000초"], "answer": 0, "explanation": "1시간은 60분이고 1분은 60초이므로 60×60=3,600초입니다."},
+                {"q": "올림픽을 상징하는 오륜기의 고리는 몇 개일까요?", "options": ["4개", "6개", "5개", "7개"], "answer": 2, "explanation": "오륜기의 다섯 고리는 올림픽에 참가하는 다섯 대륙이 하나로 어우러짐을 뜻합니다."},
+                {"q": "초콜릿의 원료가 되는 열매는?", "options": ["커피", "카카오", "보리", "옥수수"], "answer": 1, "explanation": "초콜릿은 카카오나무 열매 속 씨앗(카카오콩)을 발효·건조·가공해서 만듭니다."},
+                {"q": "설날에 먹는 대표적인 음식은?", "options": ["송편", "떡국", "팥죽", "오곡밥"], "answer": 1, "explanation": "설날에는 가래떡을 썰어 끓인 떡국을 먹으며 한 살을 더 먹는다고 했어요. 송편은 추석, 팥죽은 동지 음식입니다."},
+                {"q": "추석에 먹는 대표적인 떡은?", "options": ["가래떡", "인절미", "송편", "시루떡"], "answer": 2, "explanation": "추석에는 햇곡식으로 빚은 송편을 만들어 먹으며 차례를 지냅니다."},
+                {"q": "1년 중 밤이 가장 긴 날로 팥죽을 먹는 절기는?", "options": ["하지", "춘분", "추분", "동지"], "answer": 3, "explanation": "동지는 북반구에서 밤이 가장 긴 날이에요. 붉은 팥죽으로 액운을 쫓는 풍습이 있었습니다."},
+                {"q": "현재 지구에 사는 동물 가운데 몸집이 가장 큰 동물은?", "options": ["아프리카코끼리", "기린", "대왕고래(흰수염고래)", "고래상어"], "answer": 2, "explanation": "대왕고래는 몸길이가 30m에 가깝고 무게가 100톤을 넘기도 하는 가장 큰 동물입니다."},
+                {"q": "육지에서 가장 빠르게 달리는 동물은?", "options": ["사자", "치타", "말", "타조"], "answer": 1, "explanation": "치타는 짧은 거리에서 시속 100km가 넘는 속도로 달릴 수 있어요."},
+                {"q": "일반적인 기타의 줄은 몇 개일까요?", "options": ["6개", "4개", "5개", "8개"], "answer": 0, "explanation": "클래식 기타와 어쿠스틱 기타는 보통 6현입니다. 우쿨렐레는 4현이에요."},
+                {"q": "한 해 중 낮이 가장 긴 날(절기)은?", "options": ["동지", "춘분", "입춘", "하지"], "answer": 3, "explanation": "하지는 북반구에서 낮이 가장 긴 날로, 보통 6월 21일 무렵입니다."},
+                {"q": "다음 중 우리나라 국경일이 아닌 것은?", "options": ["광복절", "개천절", "한글날", "어린이날"], "answer": 3, "explanation": "국경일은 3·1절, 제헌절, 광복절, 개천절, 한글날 다섯 가지예요. 어린이날은 기념일(공휴일)입니다."},
+                {"q": "2002년 FIFA 월드컵을 우리나라와 함께 공동 개최한 나라는?", "options": ["중국", "독일", "브라질", "일본"], "answer": 3, "explanation": "2002년 한일 월드컵은 아시아에서 처음 열린 월드컵이었고, 우리나라는 4강에 올랐습니다."},
+                {"q": "한글의 기본 글자(자음 14개 + 모음 10개)는 모두 몇 자일까요?", "options": ["24자", "19자", "28자", "40자"], "answer": 0, "explanation": "기본 자모는 24자예요. 훈민정음을 만들 때는 28자였고, 이후 4자가 쓰이지 않게 되었습니다."},
+                {"q": "조선 시대 궁궐이 아닌 것은?", "options": ["경복궁", "불국사", "창덕궁", "덕수궁"], "answer": 1, "explanation": "불국사는 경주에 있는 신라 시대 사찰이에요. 경복궁·창덕궁·덕수궁은 조선의 궁궐입니다."},
+                {"q": "세계에서 국토 면적이 가장 넓은 나라는?", "options": ["러시아", "캐나다", "중국", "미국"], "answer": 0, "explanation": "러시아는 약 1,700만㎢로 세계에서 면적이 가장 넓은 나라입니다."},
+                {"q": "오스트레일리아(호주)의 수도는?", "options": ["시드니", "멜버른", "캔버라", "브리즈번"], "answer": 2, "explanation": "가장 큰 도시는 시드니지만 수도는 캔버라예요."},
+                {"q": "미국의 수도는?", "options": ["뉴욕", "로스앤젤레스", "시카고", "워싱턴 D.C."], "answer": 3, "explanation": "미국의 수도는 워싱턴 D.C.이고, 뉴욕은 가장 큰 도시일 뿐 수도가 아닙니다."},
+                {"q": "올림픽 마라톤 경기의 공식 거리는?", "options": ["42.195km", "21.0975km", "36.195km", "50km"], "answer": 0, "explanation": "마라톤 풀코스는 42.195km이고, 절반 코스는 하프 마라톤이라고 부릅니다."},
+                {"q": "축구 경기에서 한 팀이 경기장에 내보내는 선수는 골키퍼를 포함해 몇 명일까요?", "options": ["9명", "10명", "11명", "12명"], "answer": 2, "explanation": "축구는 한 팀 11명이 겨루는 경기입니다."},
+                {"q": "야구에서 한 이닝의 공격과 수비가 바뀌려면 몇 개의 아웃이 필요할까요?", "options": ["2개", "4개", "5개", "3개"], "answer": 3, "explanation": "공격 팀의 아웃이 3개가 되면 공수가 교대됩니다."},
+                {"q": "영어 알파벳은 모두 몇 자일까요?", "options": ["24자", "26자", "28자", "30자"], "answer": 1, "explanation": "영어 알파벳은 A부터 Z까지 26자입니다."},
+                {"q": "일반적인 주사위에서 서로 마주 보는 두 면의 눈을 더하면 얼마일까요?", "options": ["6", "7", "8", "9"], "answer": 1, "explanation": "주사위는 1-6, 2-5, 3-4가 마주 보도록 만들어서 항상 합이 7입니다."},
+                {"q": "4년마다 돌아오는 윤년의 2월은 며칠까지 있을까요?", "options": ["29일", "28일", "30일", "31일"], "answer": 0, "explanation": "평년의 2월은 28일이지만 윤년에는 하루가 늘어 29일이 됩니다."},
+                {"q": "우리나라에서 화재나 응급 상황을 신고하는 번호는?", "options": ["112", "119", "114", "110"], "answer": 1, "explanation": "119는 화재·구조·구급 신고 번호예요. 112는 범죄 신고, 114는 전화번호 안내입니다."}
+            ],
+            moral: [
+                {"q": "칸트가 말한, 결과나 조건과 상관없이 따라야 하는 도덕 명령은?", "options": ["정언명령", "가언명령", "무지의 베일", "중용"], "answer": 0, "explanation": "칸트는 \"~하려면 ~하라\"는 조건부 명령(가언명령)이 아니라, 무조건 따라야 하는 정언명령이 도덕의 기준이라고 보았어요."},
+                {"q": "\"최대 다수의 최대 행복\"을 옳음의 기준으로 삼는 윤리 이론은?", "options": ["의무론", "덕 윤리", "공리주의", "실존주의"], "answer": 2, "explanation": "공리주의는 행위의 결과로 얻는 행복의 총량이 가장 큰 선택이 옳다고 봅니다."},
+                {"q": "공리주의를 대표하는 사상가는?", "options": ["임마누엘 칸트", "제러미 벤담", "공자", "존 롤스"], "answer": 1, "explanation": "벤담과 그의 제자 존 스튜어트 밀이 공리주의를 대표합니다."},
+                {"q": "달려오는 기차의 선로를 바꿔 5명 대신 1명을 희생시킬지 묻는 유명한 윤리 사고실험은?", "options": ["트롤리 딜레마", "죄수의 딜레마", "하인츠 딜레마", "낙인 효과"], "answer": 0, "explanation": "트롤리 딜레마는 결과를 따지는 입장과 행위 자체를 따지는 입장이 어떻게 갈리는지 보여 주는 사고실험입니다."},
+                {"q": "\"남에게 대접받고 싶은 대로 남을 대접하라\"는 도덕 원칙을 흔히 무엇이라 부를까요?", "options": ["정언명령", "황금률", "중용", "무위자연"], "answer": 1, "explanation": "황금률은 여러 문화와 종교에서 비슷한 형태로 발견되는 상호 존중의 원칙입니다."},
+                {"q": "공자 사상에서 가장 핵심이 되는 덕목은?", "options": ["인(仁)", "법(法)", "무위(無爲)", "겸애(兼愛)"], "answer": 0, "explanation": "공자는 사람을 사랑하는 마음인 인을 가장 으뜸가는 덕으로 보았어요. 겸애는 묵자, 무위는 노자, 법은 한비자의 사상과 관련이 깊습니다."},
+                {"q": "사람의 본성은 본래 선하다고 주장한 유학자는?", "options": ["순자", "한비자", "맹자", "묵자"], "answer": 2, "explanation": "맹자는 성선설을 주장하며 누구에게나 선한 마음의 싹(사단)이 있다고 했습니다."},
+                {"q": "사람의 본성은 악하므로 예와 교육으로 바로잡아야 한다고 한 유학자는?", "options": ["순자", "맹자", "공자", "주희"], "answer": 0, "explanation": "순자는 성악설을 주장하며 예(禮)와 배움으로 본성을 다듬어야 한다고 했습니다."},
+                {"q": "오륜 가운데 부모와 자식 사이에 있어야 할 도리를 뜻하는 것은?", "options": ["군신유의", "부부유별", "부자유친", "붕우유신"], "answer": 2, "explanation": "부자유친은 부모와 자식 사이에는 친애가 있어야 한다는 뜻입니다."},
+                {"q": "오륜 가운데 친구 사이에 있어야 할 도리를 뜻하는 것은?", "options": ["붕우유신", "장유유서", "부자유친", "군신유의"], "answer": 0, "explanation": "붕우유신은 벗과 벗 사이에는 믿음이 있어야 한다는 뜻입니다."},
+                {"q": "삼강(三綱)에 해당하지 않는 것은?", "options": ["군위신강", "부위자강", "부위부강", "붕우유신"], "answer": 3, "explanation": "삼강은 군위신강·부위자강·부위부강이에요. 붕우유신은 오륜에 속합니다."},
+                {"q": "\"노블레스 오블리주\"는 어떤 뜻일까요?", "options": ["부자들의 세금 면제", "귀족의 특권", "사회 지도층에게 따르는 도덕적 책임", "법 앞의 평등"], "answer": 2, "explanation": "높은 신분이나 지위에 있는 사람일수록 그에 맞는 사회적 책임과 의무를 져야 한다는 뜻입니다."},
+                {"q": "롤스가 정의의 원칙을 정할 때 내세운 가상의 조건은?", "options": ["황금률", "무지의 베일", "정언명령", "보이지 않는 손"], "answer": 1, "explanation": "무지의 베일은 자신의 재산·지위를 모르는 상태에서 원칙을 정하면 공정한 원칙이 나온다는 생각입니다. 보이지 않는 손은 애덤 스미스의 개념이에요."},
+                {"q": "지나침과 모자람 사이의 알맞음, 곧 중용을 덕으로 본 철학자는?", "options": ["플라톤", "아리스토텔레스", "니체", "데카르트"], "answer": 1, "explanation": "아리스토텔레스는 용기를 예로 들어, 무모함과 비겁함 사이의 적절한 상태를 덕이라고 했습니다."},
+                {"q": "\"너 자신을 알라\"라는 말과 가장 관련이 깊은 철학자는?", "options": ["데카르트", "칸트", "마르크스", "소크라테스"], "answer": 3, "explanation": "델포이 신전에 새겨진 이 문구를 소크라테스가 자주 인용하며 자기 성찰을 강조했습니다."},
+                {"q": "행위의 결과보다 동기와 의무를 중시하는 윤리 이론은?", "options": ["공리주의", "의무론", "결과주의", "쾌락주의"], "answer": 1, "explanation": "칸트로 대표되는 의무론은 결과가 좋더라도 의무에 어긋나는 행위는 옳지 않다고 봅니다."},
+                {"q": "칸트가 강조한, 사람을 대할 때의 태도로 옳은 것은?", "options": ["이익이 되는 사람만 대한다", "다수의 뜻에 무조건 따른다", "수단으로만 대하지 않고 목적으로도 대한다", "결과만 좋으면 된다"], "answer": 2, "explanation": "칸트는 인간을 단순한 수단으로만 대해서는 안 되고, 그 자체로 존엄한 목적으로 존중해야 한다고 했습니다."},
+                {"q": "측은지심(불쌍히 여기는 마음)은 맹자가 말한 사덕 중 무엇의 실마리일까요?", "options": ["인(仁)", "의(義)", "예(禮)", "지(智)"], "answer": 0, "explanation": "맹자는 측은지심을 인, 수오지심을 의, 사양지심을 예, 시비지심을 지의 실마리로 보았어요."},
+                {"q": "부끄러워하고 미워하는 마음인 수오지심은 맹자가 말한 사덕 중 무엇의 실마리일까요?", "options": ["인(仁)", "의(義)", "예(禮)", "지(智)"], "answer": 1, "explanation": "수오지심은 옳지 못한 일을 부끄러워하는 마음으로, 의로움의 실마리입니다."},
+                {"q": "자신의 이익보다 다른 사람의 이익을 먼저 생각하는 태도는?", "options": ["이기주의", "이타주의", "개인주의", "쾌락주의"], "answer": 1, "explanation": "이타주의는 남을 위한 행동 자체를 중요하게 여기는 입장이에요."},
+                {"q": "입장을 바꾸어 생각해 본다는 뜻의 사자성어는?", "options": ["새옹지마", "우이독경", "역지사지", "자업자득"], "answer": 2, "explanation": "역지사지(易地思之)는 처지를 바꾸어 생각한다는 뜻으로, 공감과 배려의 바탕이 됩니다."},
+                {"q": "같은 처지에서 어려움을 겪는 사람끼리 서로 가엾게 여긴다는 뜻의 사자성어는?", "options": ["오비이락", "표리부동", "동병상련", "점입가경"], "answer": 2, "explanation": "동병상련(同病相憐)은 같은 병을 앓는 사람끼리 서로 불쌍히 여긴다는 뜻입니다."},
+                {"q": "선한 일은 권하고 악한 일은 벌한다는 뜻의 사자성어는?", "options": ["권선징악", "일석이조", "온고지신", "전화위복"], "answer": 0, "explanation": "권선징악(勸善懲惡)은 고전 소설과 옛이야기에 자주 나오는 주제입니다."},
+                {"q": "죽어서라도 입은 은혜를 갚는다는 뜻의 사자성어는?", "options": ["각주구검", "이심전심", "안분지족", "결초보은"], "answer": 3, "explanation": "결초보은(結草報恩)은 풀을 엮어 은혜를 갚았다는 옛이야기에서 나온 말입니다."},
+                {"q": "자식이 자라서 늙은 부모를 봉양하는 효를 비유한 사자성어는?", "options": ["맹모삼천", "호가호위", "사면초가", "반포지효"], "answer": 3, "explanation": "반포지효(反哺之孝)는 까마귀 새끼가 자라 어미에게 먹이를 물어다 준다는 데서 나온 말이에요."},
+                {"q": "어른을 공경하고 부모에게 효도한다는 뜻의 말은?", "options": ["호연지기", "경로효친", "유비무환", "대기만성"], "answer": 1, "explanation": "경로효친(敬老孝親)은 노인을 공경하고 부모에게 효도하는 것을 뜻합니다."},
+                {"q": "맑고 깨끗하며 사사로운 욕심이 없는 마음가짐을 뜻하는 말은?", "options": ["허세", "청렴", "인내", "탐욕"], "answer": 1, "explanation": "청렴은 공직자와 사회 구성원 모두에게 요구되는 중요한 덕목입니다."},
+                {"q": "불교에서 다른 이의 괴로움을 덜어 주려는 마음을 가리키는 말은?", "options": ["해탈", "자비", "윤회", "열반"], "answer": 1, "explanation": "자비(慈悲)는 남에게 즐거움을 주고 괴로움을 없애 주려는 마음을 뜻합니다."},
+                {"q": "\"생명에 대한 경외\"를 강조하고 아프리카에서 의료 봉사를 한 사람은?", "options": ["나이팅게일", "헬렌 켈러", "알베르트 슈바이처", "마하트마 간디"], "answer": 2, "explanation": "슈바이처는 모든 생명을 존중해야 한다는 윤리를 내세웠고 1952년 노벨 평화상을 받았습니다."},
+                {"q": "인도 콜카타에서 가난하고 병든 이들을 돌보아 1979년 노벨 평화상을 받은 사람은?", "options": ["마더 테레사", "알베르트 슈바이처", "플로렌스 나이팅게일", "마리 퀴리"], "answer": 0, "explanation": "마더 테레사 수녀는 '사랑의 선교회'를 세워 빈민과 환자를 돌보았습니다."},
+                {"q": "농약의 위험을 알려 환경운동의 계기가 된 책 『침묵의 봄』을 쓴 사람은?", "options": ["레이철 카슨", "제인 구달", "마리 퀴리", "헬렌 켈러"], "answer": 0, "explanation": "레이철 카슨은 1962년 『침묵의 봄』에서 살충제가 생태계에 미치는 해악을 고발했어요."},
+                {"q": "현재 세대의 필요를 채우면서 미래 세대의 필요도 해치지 않는 발전 방식은?", "options": ["성장 제일주의", "개발 우선주의", "자원 독점 개발", "지속가능한 발전"], "answer": 3, "explanation": "지속가능한 발전은 경제·사회·환경이 균형을 이루도록 하여 미래 세대의 몫까지 생각하는 발전입니다."},
+                {"q": "생산자에게 정당한 값을 치러 불공정한 무역 구조를 바꾸려는 무역은?", "options": ["자유무역", "보호무역", "중계무역", "공정무역"], "answer": 3, "explanation": "공정무역은 개발도상국 생산자의 노동과 환경을 보호하고 적정한 가격을 보장하려는 거래 방식입니다."},
+                {"q": "기업이 이윤만이 아니라 사회와 환경에 대한 책임도 다해야 한다는 개념은?", "options": ["기업의 사회적 책임(CSR)", "인수합병(M&A)", "구조조정", "주식 상장"], "answer": 0, "explanation": "기업의 사회적 책임(CSR)은 윤리 경영, 환경 보호, 지역사회 기여 등을 포함합니다."},
+                {"q": "조직 안의 불법이나 비리를 외부에 알리는 사람을 흔히 무엇이라 부를까요?", "options": ["후원자", "중재자", "내부고발자", "대리인"], "answer": 2, "explanation": "내부고발자(휘슬블로어)는 공익을 위해 조직의 비리를 알리는 사람이며, 법으로 보호받을 수 있습니다."},
+                {"q": "\"Network\"와 \"Etiquette\"를 합친 말로, 온라인 예절을 뜻하는 말은?", "options": ["에티켓", "매너리즘", "네티켓", "프라이버시"], "answer": 2, "explanation": "네티켓은 인터넷에서 서로 존중하고 악성 댓글이나 허위 정보를 삼가는 등의 예절을 말해요."},
+                {"q": "친구가 찍힌 사진을 동의 없이 SNS에 올리면 침해할 수 있는 권리는?", "options": ["선거권", "참정권", "청구권", "초상권"], "answer": 3, "explanation": "초상권은 자기 얼굴과 모습이 함부로 촬영·공개되지 않을 권리입니다."},
+                {"q": "다른 사람의 글이나 사진을 가져다 쓸 때 지켜야 할 올바른 태도는?", "options": ["인터넷에 있으면 마음대로 쓴다", "내 이름으로 올린다", "조금만 바꾸면 된다", "허락 여부와 출처를 확인하고 밝힌다"], "answer": 3, "explanation": "저작물은 저작권이 보호하므로, 이용 허락 범위와 출처 표시를 확인해야 합니다."},
+                {"q": "세계 인권의 날은 언제일까요?", "options": ["3월 8일", "12월 10일", "5월 1일", "4월 22일"], "answer": 1, "explanation": "1948년 12월 10일 유엔이 세계인권선언을 채택한 것을 기념합니다. 3월 8일은 세계 여성의 날이에요."},
+                {"q": "유엔 아동권리협약이 정한 4대 기본 권리가 아닌 것은?", "options": ["생존권", "보호권", "발달권", "선거권"], "answer": 3, "explanation": "아동권리협약의 4대 권리는 생존권·보호권·발달권·참여권입니다."},
+                {"q": "장애인의 날은 몇 월 며칠일까요?", "options": ["5월 5일", "10월 1일", "6월 6일", "4월 20일"], "answer": 3, "explanation": "장애인에 대한 사회적 관심을 높이기 위해 정해진 4월 20일 법정기념일입니다. 10월 1일은 노인의 날이에요."},
+                {"q": "조문(장례식)에 갈 때 어울리는 옷차림은?", "options": ["검은색이나 어두운 단정한 옷", "밝고 화려한 옷", "붉은색 옷", "운동복"], "answer": 0, "explanation": "조문할 때는 고인과 유족에 대한 예의로 검정 등 어둡고 단정한 옷을 입는 것이 예절입니다."},
+                {"q": "결혼 축의금 봉투 겉면에 쓰는 말로 알맞은 것은?", "options": ["祝結婚(축결혼)", "賻儀(부의)", "謹弔(근조)", "追慕(추모)"], "answer": 0, "explanation": "결혼식에는 祝結婚·祝華婚, 장례식에는 賻儀·謹弔라고 씁니다."},
+                {"q": "승강기(엘리베이터)를 탈 때 올바른 예절은?", "options": ["빨리 먼저 들어간다", "문 앞을 막고 선다", "내리는 사람이 먼저 내린 뒤에 탄다", "아무 때나 닫힘 버튼을 누른다"], "answer": 2, "explanation": "내리는 사람이 먼저 나온 뒤 타야 서로 부딪히거나 불편하지 않아요."},
+                {"q": "어른과 함께 식사할 때의 올바른 예절은?", "options": ["먼저 먹어야 어른이 편하다", "어른이 먼저 수저를 든 뒤에 먹기 시작한다", "음식을 서둘러 먹는다", "큰 소리로 떠든다"], "answer": 1, "explanation": "어른이 수저를 드신 뒤 식사를 시작하고, 어른의 식사 속도에 맞추는 것이 전통 식사 예절입니다."},
+                {"q": "에스컬레이터를 안전하게 이용하는 방법으로 권장되는 것은?", "options": ["걸어서 올라간다", "뛰어 내려간다", "난간에 기대어 앉는다", "손잡이를 잡고 서서 이용한다"], "answer": 3, "explanation": "에스컬레이터에서는 걷거나 뛰지 않고 손잡이를 잡은 채 서서 이용하는 것이 안전합니다."},
+                {"q": "임산부 배려석에서 가장 바람직한 행동은?", "options": ["임산부가 보이면 자리를 비켜 준다", "빈 자리가 있어도 앉지 않는다", "임산부인지 확인하자고 따진다", "눈을 감고 있는다"], "answer": 0, "explanation": "임산부 배려석은 비어 있을 때 앉을 수 있지만, 임산부가 타면 자리를 양보해 배려하는 것이 좋아요."},
+                {"q": "\"거짓말을 자주 하면 진실을 말해도 믿어 주지 않는다\"는 교훈을 주는 이솝 우화는?", "options": ["토끼와 거북이", "개미와 베짱이", "여우와 신 포도", "양치기 소년"], "answer": 3, "explanation": "양치기 소년은 거짓말로 마을 사람들을 속이다가 진짜 늑대가 나타났을 때 도움을 받지 못합니다."},
+                {"q": "에피쿠로스가 가장 높이 친 행복, 곧 쾌락은 무엇이었을까요?", "options": ["최대한의 재산", "강한 감각적 즐거움", "몸의 고통과 마음의 불안이 없는 평온", "높은 명예와 권력"], "answer": 2, "explanation": "에피쿠로스는 지속적인 정신적 평온(아타락시아)을 참된 쾌락이라고 보았습니다."},
+                {"q": "오륜 가운데 어른과 아이 사이에 지켜야 할 질서를 뜻하는 것은?", "options": ["부부유별", "장유유서", "군신유의", "붕우유신"], "answer": 1, "explanation": "장유유서는 어른과 아이 사이에는 차례와 질서가 있어야 한다는 뜻입니다."}
+            ],
+            science: [
+                {"q": "1기압에서 물이 끓는 온도는?", "options": ["0℃", "100℃", "50℃", "212℃"], "answer": 1, "explanation": "1기압에서 물의 끓는점은 100℃(섭씨)이고, 어는점은 0℃입니다. 212는 화씨 단위의 끓는점이에요."},
+                {"q": "빛은 진공에서 1초에 약 얼마를 나아갈까요?", "options": ["약 30만km", "약 3만km", "약 300km", "약 3억km"], "answer": 0, "explanation": "빛의 속도는 초속 약 299,792km로, 1초에 지구를 일곱 바퀴 반 돌 수 있는 속도입니다."},
+                {"q": "지구가 태양 둘레를 한 바퀴 도는 데 걸리는 시간(공전 주기)은?", "options": ["약 1년", "약 1개월", "약 24시간", "약 10년"], "answer": 0, "explanation": "지구는 약 365.24일에 한 번 태양을 공전하며, 이것이 1년의 기준입니다."},
+                {"q": "지구가 한 번 자전하는 데 걸리는 시간은 대략?", "options": ["약 12시간", "약 1주일", "약 1년", "약 24시간"], "answer": 3, "explanation": "지구의 자전 때문에 낮과 밤이 생기고, 한 바퀴 도는 데 대략 하루(약 24시간)가 걸립니다."},
+                {"q": "달의 모양(위상)이 한 바퀴 변하는 데 걸리는 시간은 대략?", "options": ["약 7일", "약 15일", "약 60일", "약 29.5일"], "answer": 3, "explanation": "삭에서 다음 삭까지 약 29.5일이 걸려요. 이것이 음력 한 달의 기준입니다."},
+                {"q": "현재 태양계의 행성은 모두 몇 개일까요?", "options": ["7개", "8개", "9개", "10개"], "answer": 1, "explanation": "2006년 명왕성이 왜행성으로 분류되면서 태양계 행성은 수성~해왕성의 8개가 되었습니다."},
+                {"q": "태양에 가장 가까운 행성은?", "options": ["수성", "금성", "지구", "화성"], "answer": 0, "explanation": "수성은 태양에서 가장 가깝고 가장 작은 행성입니다."},
+                {"q": "붉은빛을 띠어 '붉은 행성'이라 불리는 것은?", "options": ["금성", "목성", "화성", "토성"], "answer": 2, "explanation": "화성 표면의 산화철(녹)이 붉은색을 띠게 만들어요."},
+                {"q": "뚜렷하고 아름다운 고리로 유명한 행성은?", "options": ["토성", "수성", "화성", "금성"], "answer": 0, "explanation": "토성의 고리는 얼음과 암석 조각으로 이루어져 있습니다."},
+                {"q": "식물이 광합성을 할 때 공기 중에서 흡수하는 기체는?", "options": ["산소", "질소", "이산화탄소", "수소"], "answer": 2, "explanation": "식물은 이산화탄소와 물, 빛에너지로 양분을 만들고 산소를 내보냅니다."},
+                {"q": "공기 중에서 가장 많은 비율을 차지하는 기체는?", "options": ["질소", "산소", "이산화탄소", "아르곤"], "answer": 0, "explanation": "공기의 약 78%가 질소이고, 산소는 약 21%입니다."},
+                {"q": "물이 얼어서 얼음이 되는 상태 변화를 무엇이라 할까요?", "options": ["응고", "융해", "기화", "액화"], "answer": 0, "explanation": "액체가 고체로 변하는 것을 응고라고 하고, 고체가 액체로 변하는 것은 융해입니다."},
+                {"q": "드라이아이스가 액체를 거치지 않고 바로 기체가 되는 현상은?", "options": ["응결", "증발", "융해", "승화"], "answer": 3, "explanation": "고체가 곧바로 기체가 되는 상태 변화를 승화라고 합니다."},
+                {"q": "소리가 전달되지 못하는 곳은?", "options": ["물속", "진공(우주 공간)", "공기 중", "철로 된 막대 속"], "answer": 1, "explanation": "소리는 공기·물·고체 같은 물질이 흔들려 전달되므로, 물질이 없는 진공에서는 전달되지 않습니다."},
+                {"q": "번개가 친 뒤에 천둥소리가 늦게 들리는 이유는?", "options": ["소리가 빛보다 빨라서", "빛이 소리보다 훨씬 빠르기 때문", "번개가 두 번 치기 때문", "구름이 소리를 가두어서"], "answer": 1, "explanation": "빛은 초속 약 30만km, 소리는 초속 약 340m라서 번개가 먼저 보이고 천둥은 나중에 들립니다."},
+                {"q": "두 자석의 같은 극끼리 가까이 대면 어떻게 될까요?", "options": ["서로 끌어당긴다", "서로 밀어낸다", "아무 변화가 없다", "자석의 성질이 사라진다"], "answer": 1, "explanation": "같은 극끼리는 밀어내고, 다른 극끼리는 끌어당깁니다."},
+                {"q": "사람의 심장은 몇 개의 방으로 이루어져 있을까요?", "options": ["2개", "3개", "6개", "4개"], "answer": 3, "explanation": "심장은 2개의 심방과 2개의 심실, 모두 4개의 방으로 이루어져 있습니다."},
+                {"q": "몸에 침입한 세균을 막아 주는 일을 하는 혈액 성분은?", "options": ["적혈구", "혈소판", "백혈구", "헤모글로빈"], "answer": 2, "explanation": "백혈구는 세균과 바이러스를 잡아먹거나 항체를 만들어 몸을 지킵니다."},
+                {"q": "혈액에서 산소를 운반하는 일을 주로 하는 것은?", "options": ["백혈구", "혈소판", "혈장", "적혈구"], "answer": 3, "explanation": "적혈구 속 헤모글로빈이 산소와 결합해 온몸으로 산소를 나릅니다."},
+                {"q": "사랑니를 포함한 성인의 영구치는 모두 몇 개일까요?", "options": ["32개", "20개", "28개", "36개"], "answer": 0, "explanation": "사랑니 4개를 빼면 28개이고, 포함하면 32개입니다."},
+                {"q": "소화된 영양소가 대부분 흡수되는 장기는?", "options": ["위", "대장", "소장", "식도"], "answer": 2, "explanation": "소장 안쪽의 융털이 영양소를 흡수하고, 대장은 주로 수분을 흡수합니다."},
+                {"q": "비타민 C가 심하게 부족하면 생길 수 있는 병은?", "options": ["야맹증", "구루병", "괴혈병", "각기병"], "answer": 2, "explanation": "비타민 C가 부족하면 잇몸 출혈 등이 나타나는 괴혈병이 생깁니다. 야맹증은 비타민 A, 구루병은 비타민 D 부족과 관련 있어요."},
+                {"q": "햇빛을 쬐면 피부에서 만들어지는 비타민은?", "options": ["비타민 A", "비타민 B", "비타민 C", "비타민 D"], "answer": 3, "explanation": "자외선을 받으면 피부에서 비타민 D가 만들어져 뼈 건강을 돕습니다."},
+                {"q": "생물의 유전 정보를 담고 있는 물질은?", "options": ["지방", "DNA", "포도당", "비타민"], "answer": 1, "explanation": "DNA는 이중나선 구조로, 생물의 유전 정보를 저장합니다."},
+                {"q": "세포 속에서 에너지를 만드는 '에너지 공장' 역할을 하는 구조는?", "options": ["핵", "리보솜", "미토콘드리아", "세포막"], "answer": 2, "explanation": "미토콘드리아는 세포 호흡을 통해 생명 활동에 필요한 에너지를 만들어 냅니다."},
+                {"q": "식물 세포에는 있지만 동물 세포에는 없는 것은?", "options": ["핵", "세포막", "세포벽", "미토콘드리아"], "answer": 2, "explanation": "식물 세포는 세포막 바깥에 단단한 세포벽이 있고, 엽록체도 있습니다."},
+                {"q": "곤충의 몸은 크게 몇 부분으로 나뉠까요?", "options": ["2부분", "3부분(머리·가슴·배)", "4부분", "5부분"], "answer": 1, "explanation": "곤충은 머리·가슴·배로 나뉘고, 가슴에 다리 6개가 붙어 있습니다."},
+                {"q": "알→애벌레→번데기→어른벌레 순서로 자라는 완전변태를 하는 곤충은?", "options": ["나비", "잠자리", "메뚜기", "바퀴벌레"], "answer": 0, "explanation": "나비는 번데기 단계를 거치는 완전변태를 하고, 잠자리·메뚜기는 번데기 없이 자라는 불완전변태를 합니다."},
+                {"q": "다음 중 포유류인 동물은?", "options": ["상어", "문어", "고래", "도마뱀"], "answer": 2, "explanation": "고래는 폐로 숨 쉬고 새끼에게 젖을 먹이는 포유류예요. 상어는 어류입니다."},
+                {"q": "지진의 에너지 크기를 나타내는 척도는?", "options": ["진도", "규모", "진폭", "진동수"], "answer": 1, "explanation": "규모는 지진 자체의 크기이고, 진도는 특정 장소에서 느끼는 흔들림의 정도입니다."},
+                {"q": "마그마가 식어서 굳어 만들어진 암석은?", "options": ["화성암", "퇴적암", "변성암", "석회암"], "answer": 0, "explanation": "화성암은 마그마나 용암이 식어 굳은 암석으로 화강암, 현무암이 대표적입니다."},
+                {"q": "화석이 가장 흔히 발견되는 암석은?", "options": ["화성암", "퇴적암", "변성암", "마그마"], "answer": 1, "explanation": "생물의 유해가 퇴적물에 묻혀 만들어지므로 화석은 주로 퇴적암에서 발견됩니다."},
+                {"q": "오존층이 있는 대기권의 층은?", "options": ["대류권", "중간권", "열권", "성층권"], "answer": 3, "explanation": "오존층은 성층권에 있어 태양의 해로운 자외선을 흡수해 줍니다."},
+                {"q": "비·구름 같은 날씨 변화가 나타나는 대기권의 층은?", "options": ["성층권", "중간권", "대류권", "열권"], "answer": 2, "explanation": "지표 가까이에 있는 대류권에서는 공기가 위아래로 움직이며 기상 현상이 일어납니다."},
+                {"q": "지구온난화를 일으키는 대표적인 온실가스는?", "options": ["질소", "산소", "이산화탄소", "아르곤"], "answer": 2, "explanation": "화석연료를 태울 때 나오는 이산화탄소가 대표적인 온실가스입니다."},
+                {"q": "프리즘에 햇빛을 통과시키면 여러 색으로 나뉘는 현상은?", "options": ["빛의 반사", "빛의 직진", "빛의 분산", "빛의 회절"], "answer": 2, "explanation": "빛이 굴절되는 정도가 색마다 달라 여러 색으로 갈라지는 현상이 분산이며, 무지개도 같은 원리입니다."},
+                {"q": "산성 용액에 푸른색 리트머스 종이를 담그면 무슨 색으로 변할까요?", "options": ["노란색", "초록색", "변하지 않는다", "붉은색"], "answer": 3, "explanation": "푸른 리트머스 종이는 산성에서 붉게, 붉은 리트머스 종이는 염기성에서 푸르게 변합니다."},
+                {"q": "다음 중 산성 물질은?", "options": ["비눗물", "베이킹소다", "석회수", "식초"], "answer": 3, "explanation": "식초(아세트산)와 레몬즙은 산성이고, 비눗물·베이킹소다·석회수는 염기성이에요."},
+                {"q": "금의 원소 기호는?", "options": ["Ag", "Fe", "Cu", "Au"], "answer": 3, "explanation": "금은 Au(라틴어 aurum)이고, 은은 Ag, 철은 Fe, 구리는 Cu입니다."},
+                {"q": "모든 원소 중 가장 가벼운 원소는?", "options": ["헬륨", "산소", "탄소", "수소"], "answer": 3, "explanation": "수소는 원자 번호 1번으로 가장 가볍고 우주에 가장 풍부한 원소입니다."},
+                {"q": "달의 중력은 지구의 약 몇 분의 1일까요?", "options": ["약 6분의 1", "약 2분의 1", "약 10분의 1", "지구와 같다"], "answer": 0, "explanation": "달의 중력은 지구의 약 6분의 1이라서 달에서는 몸무게가 훨씬 가볍게 느껴집니다."},
+                {"q": "만유인력의 법칙을 발견한 것으로 유명한 과학자는?", "options": ["아이작 뉴턴", "알베르트 아인슈타인", "갈릴레오 갈릴레이", "토머스 에디슨"], "answer": 0, "explanation": "뉴턴은 모든 물체 사이에 서로 끌어당기는 힘이 작용한다는 만유인력의 법칙을 정리했습니다."},
+                {"q": "전압의 단위는?", "options": ["볼트(V)", "암페어(A)", "옴(Ω)", "와트(W)"], "answer": 0, "explanation": "전압은 볼트, 전류는 암페어, 저항은 옴, 전력은 와트로 나타냅니다."},
+                {"q": "다음 중 전기가 잘 통하지 않는 물질(부도체)은?", "options": ["구리", "고무", "철", "알루미늄"], "answer": 1, "explanation": "고무와 플라스틱은 전기가 잘 통하지 않는 부도체라서 전선의 겉을 감싸는 데 씁니다."},
+                {"q": "다음 중 재생에너지가 아닌 것은?", "options": ["태양광", "풍력", "석탄", "수력"], "answer": 2, "explanation": "석탄은 한 번 쓰면 다시 만들어지지 않는 화석연료입니다."},
+                {"q": "다음 중 스스로 빛을 내는 천체는?", "options": ["달", "지구", "화성", "태양"], "answer": 3, "explanation": "태양처럼 스스로 빛을 내는 천체가 별이고, 달과 행성은 태양 빛을 반사해서 빛나 보입니다."},
+                {"q": "달이 태양을 가려 일부 또는 전부가 보이지 않게 되는 현상은?", "options": ["월식", "일식", "개기월식", "달무리"], "answer": 1, "explanation": "일식은 달이 태양을 가리는 현상이에요. 월식은 지구의 그림자가 달을 가리는 현상입니다."},
+                {"q": "난로 앞에 서면 따뜻함을 느끼는 열의 이동 방식은?", "options": ["전도", "복사", "대류", "증발"], "answer": 1, "explanation": "열이 물질 없이 직접 전해지는 방식이 복사이고, 태양열이 지구에 오는 것도 복사입니다."},
+                {"q": "공룡이 대멸종으로 사라진 것은 약 얼마 전일까요?", "options": ["약 6천 년 전", "약 6,600만 년 전", "약 66만 년 전", "약 6억 6천만 년 전"], "answer": 1, "explanation": "중생대 백악기 말인 약 6,600만 년 전 큰 천체 충돌 등으로 공룡이 멸종한 것으로 알려져 있습니다."},
+                {"q": "지구의 나이는 약 얼마로 추정될까요?", "options": ["약 46억 년", "약 4.6억 년", "약 4,600만 년", "약 460억 년"], "answer": 0, "explanation": "방사성 연대 측정 결과 지구는 약 46억 년 전에 생겨난 것으로 추정합니다."}
+            ],
+            society: [
+                {"q": "삼권분립에서 법을 만드는 권한(입법권)을 가진 기관은?", "options": ["정부", "법원", "헌법재판소", "국회"], "answer": 3, "explanation": "입법권은 국회, 행정권은 정부, 사법권은 법원이 가지며 서로 견제하고 균형을 이룹니다."},
+                {"q": "대한민국 헌법에서 주권은 누구에게 있다고 할까요?", "options": ["대통령", "국민", "국회", "정부"], "answer": 1, "explanation": "헌법 제1조는 \"대한민국의 주권은 국민에게 있고, 모든 권력은 국민으로부터 나온다\"고 정합니다."},
+                {"q": "대한민국 헌법 제1조가 밝히는 우리나라의 정치 체제는?", "options": ["입헌군주국", "연방제 국가", "신정 국가", "민주공화국"], "answer": 3, "explanation": "헌법 제1조 제1항은 \"대한민국은 민주공화국이다\"라고 정하고 있습니다."},
+                {"q": "우리나라 대통령의 임기는 몇 년일까요?", "options": ["5년 단임", "4년 중임", "6년 단임", "7년 중임"], "answer": 0, "explanation": "헌법에 따라 대통령의 임기는 5년이며 한 번만 할 수 있습니다(단임)."},
+                {"q": "우리나라 국회의원의 임기는 몇 년일까요?", "options": ["2년", "5년", "4년", "6년"], "answer": 2, "explanation": "국회의원의 임기는 헌법상 4년입니다."},
+                {"q": "법률이 헌법에 어긋나는지를 심판하는 기관은?", "options": ["헌법재판소", "대법원", "국회", "감사원"], "answer": 0, "explanation": "위헌법률심판, 탄핵심판, 정당해산심판, 권한쟁의심판, 헌법소원심판을 담당합니다."},
+                {"q": "누구에게 투표했는지 밝히지 않아도 되도록 보장하는 선거 원칙은?", "options": ["비밀선거", "보통선거", "평등선거", "직접선거"], "answer": 0, "explanation": "민주 선거의 원칙은 보통·평등·직접·비밀(+자유)이며, 비밀선거는 투표 내용이 공개되지 않도록 지킵니다."},
+                {"q": "국가를 이루는 3요소에 해당하지 않는 것은?", "options": ["국민", "영토", "주권", "언어"], "answer": 3, "explanation": "국가의 3요소는 국민, 영토, 주권입니다."},
+                {"q": "국회의사당이 있는 서울의 지역은?", "options": ["용산", "여의도", "광화문", "잠실"], "answer": 1, "explanation": "대한민국 국회의사당은 서울 영등포구 여의도에 있습니다."},
+                {"q": "우리나라 의무교육 기간은 모두 몇 년일까요?", "options": ["9년", "6년", "10년", "12년"], "answer": 0, "explanation": "초등학교 6년과 중학교 3년을 합친 9년이 의무교육입니다."},
+                {"q": "제헌절은 무엇을 기념하는 날일까요?", "options": ["정부 수립", "광복", "한글 반포", "헌법 공포"], "answer": 3, "explanation": "1948년 7월 17일 대한민국 헌법이 공포된 것을 기념하는 국경일입니다."},
+                {"q": "3·1 운동이 일어난 해는?", "options": ["1919년", "1910년", "1945년", "1950년"], "answer": 0, "explanation": "1919년 3월 1일 전국에서 독립 만세 운동이 일어났고, 이를 계기로 대한민국 임시정부가 세워졌습니다."},
+                {"q": "임진왜란이 일어난 해는?", "options": ["1392년", "1492년", "1592년", "1636년"], "answer": 2, "explanation": "임진왜란은 1592년에 시작되었고, 1636년의 병자호란과는 다른 사건입니다."},
+                {"q": "6·25 전쟁(한국전쟁)이 일어난 해는?", "options": ["1945년", "1948년", "1950년", "1953년"], "answer": 2, "explanation": "1950년 6월 25일에 시작되어 1953년 정전 협정으로 전투가 멈췄습니다."},
+                {"q": "1960년 부정선거에 항의해 이승만 대통령이 물러나게 된 민주화 운동은?", "options": ["5·18 민주화운동", "6월 민주항쟁", "4·19 혁명", "부마 항쟁"], "answer": 2, "explanation": "1960년 4월 학생과 시민이 일으킨 4·19 혁명으로 이승만 정부가 무너졌습니다."},
+                {"q": "1980년 5월 광주에서 일어난 민주화 운동은?", "options": ["5·18 민주화운동", "4·19 혁명", "6월 민주항쟁", "3·1 운동"], "answer": 0, "explanation": "1980년 5월 광주 시민들이 군부 독재에 맞서 일으킨 민주화 운동입니다."},
+                {"q": "1987년 6월 민주항쟁의 결과로 이루어진 대표적인 제도 변화는?", "options": ["대통령 직선제 개헌", "의원내각제 도입", "지방자치 폐지", "대통령 4년 중임제"], "answer": 0, "explanation": "6월 민주항쟁 이후 국민이 대통령을 직접 뽑는 직선제로 헌법이 개정되었습니다."},
+                {"q": "훈민정음(한글)이 반포된 해는?", "options": ["1392년", "1592년", "1446년", "1910년"], "answer": 2, "explanation": "세종대왕이 1443년 창제하고 1446년에 반포했습니다."},
+                {"q": "조선을 세운 사람은?", "options": ["왕건", "궁예", "이성계", "이순신"], "answer": 2, "explanation": "이성계가 1392년 조선을 건국했습니다. 왕건은 고려를 세웠어요."},
+                {"q": "918년에 고려를 세운 사람은?", "options": ["이성계", "견훤", "왕건", "김유신"], "answer": 2, "explanation": "왕건은 918년 고려를 세우고 후삼국을 통일(936년)했습니다."},
+                {"q": "삼국 가운데 676년 당나라 세력을 몰아내고 삼국 통일을 이룬 나라는?", "options": ["고구려", "신라", "백제", "가야"], "answer": 1, "explanation": "신라는 당나라와 손잡고 백제·고구려를 무너뜨린 뒤 당 세력을 몰아내 통일을 완성했습니다."},
+                {"q": "임진왜란 때 거북선을 앞세워 크게 활약한 장군은?", "options": ["권율", "이순신", "을지문덕", "강감찬"], "answer": 1, "explanation": "이순신 장군은 한산도 대첩 등에서 승리해 바다를 지켰습니다."},
+                {"q": "1909년 하얼빈에서 이토 히로부미를 저격한 독립운동가는?", "options": ["안중근", "윤봉길", "김구", "유관순"], "answer": 0, "explanation": "안중근 의사는 1909년 10월 하얼빈역에서 이토 히로부미를 저격했습니다."},
+                {"q": "『목민심서』를 쓴 조선 후기의 실학자는?", "options": ["박지원", "김정호", "이이", "정약용"], "answer": 3, "explanation": "정약용은 지방 관리가 지켜야 할 도리를 담은 『목민심서』와 『경세유표』 등을 썼습니다."},
+                {"q": "「대동여지도」를 만든 사람은?", "options": ["정약용", "박지원", "김정호", "허준"], "answer": 2, "explanation": "김정호는 19세기 중반에 전국을 정밀하게 담은 지도 「대동여지도」를 만들었습니다."},
+                {"q": "다음 중 유네스코 세계유산으로 등재된 우리나라 문화유산은?", "options": ["숭례문", "수원 화성", "독도", "제주 올레길"], "answer": 1, "explanation": "수원 화성은 1997년 세계문화유산에 올랐습니다. 숭례문(남대문)은 국보 1호이지만 세계유산은 아닙니다."},
+                {"q": "독도는 행정구역상 어디에 속할까요?", "options": ["경상북도 울릉군", "강원도 동해시", "제주특별자치도", "전라남도 신안군"], "answer": 0, "explanation": "독도는 경상북도 울릉군 울릉읍 독도리에 속합니다."},
+                {"q": "우리나라 국토 가운데 가장 남쪽에 있는 유인도는?", "options": ["독도", "백령도", "거제도", "마라도"], "answer": 3, "explanation": "마라도는 제주도 남쪽에 있는 우리나라 최남단의 유인도입니다."},
+                {"q": "남한에서 가장 높은 산은?", "options": ["지리산", "설악산", "태백산", "한라산"], "answer": 3, "explanation": "한라산은 해발 1,947m로 남한에서 가장 높은 산입니다. 백두산은 북한에 있고 더 높아요."},
+                {"q": "남한에서 가장 긴 강은?", "options": ["한강", "낙동강", "금강", "영산강"], "answer": 1, "explanation": "낙동강은 약 500km가 넘는 길이로 남한에서 가장 긴 강입니다."},
+                {"q": "다음 중 광역시가 아닌 도시는?", "options": ["부산", "수원", "대구", "대전"], "answer": 1, "explanation": "수원은 경기도의 도시예요. 광역시는 부산·대구·인천·광주·대전·울산 6곳입니다."},
+                {"q": "5대양(오대양)에 속하지 않는 것은?", "options": ["태평양", "지중해", "대서양", "인도양"], "answer": 1, "explanation": "5대양은 태평양·대서양·인도양·북극해·남극해이고, 지중해는 대양에 딸린 바다(부속해)입니다."},
+                {"q": "세계에서 면적이 가장 작은 대륙은?", "options": ["유럽", "남극", "오세아니아", "남아메리카"], "answer": 2, "explanation": "오세아니아는 6대륙이나 7대륙 구분에서 가장 작은 대륙입니다."},
+                {"q": "국제연합(UN) 본부가 있는 도시는?", "options": ["제네바", "파리", "런던", "뉴욕"], "answer": 3, "explanation": "UN 본부는 미국 뉴욕에 있고, 제네바에는 유엔 사무소와 WHO 등 여러 국제기구가 있습니다."},
+                {"q": "WHO는 어떤 기구의 약자일까요?", "options": ["세계무역기구", "국제통화기금", "세계보건기구", "국제노동기구"], "answer": 2, "explanation": "WHO는 World Health Organization, 세계보건기구입니다. 세계무역기구는 WTO예요."},
+                {"q": "우리나라에서 2010년 G20 정상회의가 열린 도시는?", "options": ["부산", "인천", "제주", "서울"], "answer": 3, "explanation": "2010년 11월 서울에서 아시아 최초로 G20 정상회의가 열렸습니다."},
+                {"q": "대한민국에서 처음 열린 하계 올림픽은 몇 년 대회일까요?", "options": ["1986년", "1988년 서울 올림픽", "1992년", "2002년"], "answer": 1, "explanation": "1988년 서울 올림픽은 대한민국에서 처음 열린 하계 올림픽이에요."},
+                {"q": "물가가 지속적으로 오르는 현상은?", "options": ["인플레이션", "디플레이션", "스태그네이션", "리세션"], "answer": 0, "explanation": "인플레이션은 물가가 계속 오르는 현상이고, 디플레이션은 물가가 계속 떨어지는 현상입니다."},
+                {"q": "공급은 그대로인데 수요가 늘어나면 보통 가격은 어떻게 될까요?", "options": ["내린다", "오른다", "변하지 않는다", "0원이 된다"], "answer": 1, "explanation": "사려는 사람이 많아지면 가격은 오르는 경향이 있습니다."},
+                {"q": "우리나라의 기준금리를 정하는 곳은?", "options": ["한국은행 금융통화위원회", "기획재정부", "금융감독원", "국회"], "answer": 0, "explanation": "한국은행의 금융통화위원회가 기준금리를 결정합니다."},
+                {"q": "GDP는 무엇의 약자일까요?", "options": ["국민총소득", "소비자물가지수", "국내총생산", "무역수지"], "answer": 2, "explanation": "GDP(Gross Domestic Product)는 일정 기간 한 나라 안에서 생산된 재화와 서비스의 가치를 합친 것입니다."},
+                {"q": "우리나라에서 물건을 살 때 가격에 포함되어 내는 대표적인 간접세는?", "options": ["소득세", "부가가치세", "상속세", "재산세"], "answer": 1, "explanation": "부가가치세는 상품 가격에 포함되어 소비자가 부담하는 대표적인 간접세로 세율은 10%입니다."},
+                {"q": "다음 중 우리나라 4대 사회보험이 아닌 것은?", "options": ["자동차보험", "국민연금", "건강보험", "고용보험"], "answer": 0, "explanation": "4대 사회보험은 국민연금·건강보험·고용보험·산업재해보상보험입니다."},
+                {"q": "65세 이상 인구가 전체의 20% 이상인 사회를 무엇이라 부를까요?", "options": ["고령화사회", "고령사회", "저출산사회", "초고령사회"], "answer": 3, "explanation": "65세 이상 인구가 7% 이상이면 고령화사회, 14% 이상이면 고령사회, 20% 이상이면 초고령사회입니다."},
+                {"q": "세계 인구가 80억 명을 넘어선 해는?", "options": ["2010년", "2015년", "2030년", "2022년"], "answer": 3, "explanation": "유엔은 2022년 11월 중순 세계 인구가 80억 명을 넘어섰다고 발표했습니다."},
+                {"q": "서로 다른 문화를 존중하며 함께 어울려 사는 사회를 무엇이라 할까요?", "options": ["단일민족 사회", "다문화 사회", "폐쇄 사회", "계급 사회"], "answer": 1, "explanation": "다문화 사회는 다양한 국적·인종·문화를 가진 사람들이 서로 존중하며 사는 사회입니다."},
+                {"q": "신문·방송 등 언론의 가장 중요한 역할은?", "options": ["정부 정책만 홍보하는 것", "광고를 많이 싣는 것", "사실을 알리고 권력을 감시하는 것", "개인 비밀을 캐내는 것"], "answer": 2, "explanation": "언론은 시민에게 정확한 정보를 전하고 권력을 감시해 민주주의를 지키는 역할을 합니다."},
+                {"q": "1948년 8월 15일 일어난 일은?", "options": ["한글 반포", "대한민국 정부 수립", "6·25 전쟁 시작", "서울 올림픽 개막"], "answer": 1, "explanation": "1948년 8월 15일 대한민국 정부가 수립되었음을 선포했습니다."},
+                {"q": "지방자치단체장(시장·도지사 등)의 임기는 몇 년일까요?", "options": ["4년", "2년", "5년", "6년"], "answer": 0, "explanation": "지방자치단체장과 지방의회 의원의 임기는 4년입니다."},
+                {"q": "지방의회가 정하는, 그 지역에서만 적용되는 규칙은?", "options": ["헌법", "시행령", "판례", "조례"], "answer": 3, "explanation": "조례는 지방자치단체의 의회가 법령의 범위 안에서 만드는 자치 법규예요. 지역 사정에 맞게 주민 생활을 규율합니다."}
+            ],
+            law: [
+                {"q": "민법상 성년이 되는 나이는?", "options": ["만 18세", "만 19세", "만 20세", "만 21세"], "answer": 1, "explanation": "민법은 만 19세가 되면 성년으로 보아 혼자서 계약 등 법률행위를 할 수 있습니다."},
+                {"q": "공직선거법상 투표할 수 있는 나이(선거권)는?", "options": ["만 17세 이상", "만 19세 이상", "만 20세 이상", "만 18세 이상"], "answer": 3, "explanation": "2020년 선거 연령이 만 18세로 낮아져 선거일 기준 만 18세 이상이면 투표할 수 있습니다."},
+                {"q": "민법상 혼인할 수 있는 나이는?", "options": ["만 18세 이상", "만 16세 이상", "만 19세 이상", "만 20세 이상"], "answer": 0, "explanation": "혼인 연령은 만 18세 이상입니다. 다만 미성년자(19세 미만)는 부모 등의 동의가 필요합니다."},
+                {"q": "형법상 \"형사미성년자\"로 처벌받지 않는 나이는?", "options": ["만 10세 미만", "만 16세 미만", "만 14세 미만", "만 19세 미만"], "answer": 2, "explanation": "형법 제9조는 14세가 되지 아니한 사람의 행위는 벌하지 않는다고 정합니다."},
+                {"q": "형사처벌은 받지 않지만 소년부 재판에서 보호처분을 받을 수 있는 \"촉법소년\"의 나이는?", "options": ["만 7세 이상 10세 미만", "만 14세 이상 16세 미만", "만 16세 이상 19세 미만", "만 10세 이상 14세 미만"], "answer": 3, "explanation": "만 10세 이상 14세 미만은 형사처벌 대신 소년법에 따른 보호처분을 받을 수 있습니다."},
+                {"q": "도로교통법상 음주운전 단속 기준(혈중알코올농도)은?", "options": ["0.03% 이상", "0.01% 이상", "0.05% 이상", "0.08% 이상"], "answer": 0, "explanation": "2019년 6월부터 혈중알코올농도 0.03% 이상이면 음주운전으로 처벌합니다. 0.08% 이상은 면허 취소 대상이에요."},
+                {"q": "어린이보호구역(스쿨존)에서 자동차의 제한 속도는 보통 시속 몇 km 이내일까요?", "options": ["20km", "40km", "50km", "30km"], "answer": 3, "explanation": "어린이보호구역에서는 보통 시속 30km 이내로 주행해야 합니다(지역에 따라 다를 수 있어 표지판 확인)."},
+                {"q": "승용차에서 안전띠 착용 의무는 어떤 좌석에 적용될까요?", "options": ["모든 좌석(전 좌석)", "운전석만", "운전석과 조수석만", "고속도로에서만"], "answer": 0, "explanation": "도로교통법상 모든 도로에서 운전자와 모든 동승자가 안전띠를 착용해야 합니다."},
+                {"q": "신호등 없는 횡단보도에서 보행자가 건너려 할 때 운전자가 해야 할 일은?", "options": ["경적을 울리며 지나간다", "속도를 줄이고 통과한다", "일시정지", "보행자가 멈추기를 기다리지 않고 지나간다"], "answer": 2, "explanation": "보행자가 횡단보도를 건너려는 경우 운전자는 일시정지해 보행자가 안전하게 건널 수 있게 해야 합니다."},
+                {"q": "개인형 이동장치(전동킥보드)를 탈 때 도로교통법상 반드시 착용해야 하는 것은?", "options": ["장갑", "보호안경", "안전모(헬멧)", "무릎 보호대"], "answer": 2, "explanation": "전동킥보드 등 개인형 이동장치를 탈 때는 안전모를 써야 합니다."},
+                {"q": "교통사고를 내 사람이 다쳤는데 구호 조치 없이 현장을 떠나면?", "options": ["아무 책임이 없다", "도주치상(뺑소니)으로 가중처벌될 수 있다", "보험만 처리하면 된다", "경미하면 처벌하지 않는다"], "answer": 1, "explanation": "사고 후 피해자를 구호하고 신고하지 않고 떠나면 특정범죄 가중처벌 등에 관한 법률로 무겁게 처벌받을 수 있습니다."},
+                {"q": "우리나라 법정 근로시간은 1주에 몇 시간일까요?", "options": ["35시간", "40시간", "44시간", "52시간"], "answer": 1, "explanation": "근로기준법상 법정 근로시간은 1일 8시간, 1주 40시간이고 합의하면 연장근로를 주 12시간까지 할 수 있어 최대 52시간입니다."},
+                {"q": "주휴수당을 받을 수 있는 기본 조건은?", "options": ["1주 5시간 이상", "1주 30시간 이상", "1주 40시간 이상", "1주 소정근로 15시간 이상, 개근"], "answer": 3, "explanation": "1주 소정근로시간이 15시간 이상이고 그 주를 개근하면 하루의 유급 휴일(주휴일)을 줘야 합니다."},
+                {"q": "퇴직금을 받으려면 계속 근로 기간이 최소 얼마여야 할까요?", "options": ["3개월 이상", "6개월 이상", "1년 이상", "2년 이상"], "answer": 2, "explanation": "계속근로 기간이 1년 이상이고 1주 평균 15시간 이상 일한 근로자는 퇴직금을 받을 수 있습니다."},
+                {"q": "근로계약을 맺을 때 사용자가 근로자에게 반드시 해야 하는 일은?", "options": ["구두로만 말해 준다", "아무것도 안 해도 된다", "서명은 근로자만 한다", "근로조건을 적은 서면을 교부한다"], "answer": 3, "explanation": "임금·근로시간·휴일 등 주요 근로조건을 명시한 근로계약서를 서면으로 써서 근로자에게 줘야 합니다."},
+                {"q": "사용자가 근로자를 해고하려면 원칙적으로 최소 며칠 전에 예고해야 할까요?", "options": ["30일 전", "7일 전", "14일 전", "60일 전"], "answer": 0, "explanation": "30일 전에 예고하지 않으면 30일분 이상의 통상임금(해고예고수당)을 지급해야 합니다."},
+                {"q": "1년간 80% 이상 출근한 근로자에게 주어지는 기본 연차 유급휴가 일수는?", "options": ["10일", "15일", "20일", "25일"], "answer": 1, "explanation": "1년간 80% 이상 출근하면 15일의 유급 연차휴가가 생기고, 이후 근속 연수에 따라 늘어납니다."},
+                {"q": "부당해고를 당했을 때 노동위원회에 구제신청을 할 수 있는 기간은?", "options": ["해고된 날부터 3개월 이내", "1주일 이내", "1개월 이내", "1년 이내"], "answer": 0, "explanation": "부당해고 구제신청은 해고일부터 3개월 이내에 지방노동위원회에 해야 합니다."},
+                {"q": "주택임대차에서 임차인이 행사할 수 있는 계약갱신요구권은 몇 회일까요?", "options": ["2회", "3회", "제한 없음", "1회"], "answer": 3, "explanation": "임차인은 1회에 한해 계약갱신을 요구할 수 있고, 갱신되는 기간은 2년으로 봅니다."},
+                {"q": "주택임대차에서 대항력은 언제부터 생길까요?", "options": ["계약서를 쓴 날", "주택 인도와 전입신고를 마친 다음 날 0시", "전입신고를 한 당일 0시", "확정일자를 받은 날"], "answer": 1, "explanation": "임차인이 주택을 넘겨받고 전입신고를 마치면 그다음 날 0시부터 제3자에게도 임차권을 주장할 수 있습니다."},
+                {"q": "경매 때 보증금을 후순위 채권자보다 먼저 돌려받는 우선변제권을 갖추려면 받아 두어야 하는 것은?", "options": ["인감증명서", "등기부등본", "확정일자", "사업자등록증"], "answer": 2, "explanation": "대항력(인도+전입신고)에 확정일자까지 받아 두면 우선변제권을 가질 수 있습니다."},
+                {"q": "계약이 끝났는데 보증금을 못 받고 이사해야 할 때 대항력과 우선변제권을 유지하게 해 주는 제도는?", "options": ["임차권등기명령", "지급명령", "가압류", "가처분"], "answer": 0, "explanation": "임차권등기명령을 받아 등기를 마치면 이사를 가더라도 대항력과 우선변제권이 유지됩니다."},
+                {"q": "이사한 뒤 전입신고는 며칠 이내에 해야 할까요?", "options": ["14일 이내", "3일 이내", "30일 이내", "6개월 이내"], "answer": 0, "explanation": "주민등록법상 새 주소로 이사한 날부터 14일 이내에 전입신고를 해야 합니다."},
+                {"q": "자동차 운전면허(제1종·제2종 보통)를 딸 수 있는 최소 나이는?", "options": ["만 16세", "만 18세", "만 19세", "만 20세"], "answer": 1, "explanation": "자동차 운전면허는 만 18세부터 받을 수 있고, 원동기장치자전거 면허는 만 16세부터입니다."},
+                {"q": "청소년보호법상 원칙적으로 술·담배를 판매하면 안 되는 대상은?", "options": ["만 14세 미만", "만 16세 미만", "만 19세 미만 청소년", "만 18세 미만"], "answer": 2, "explanation": "청소년보호법은 만 19세 미만 청소년에게 술·담배 판매를 금지합니다(19세가 되는 해 1월 1일을 맞은 사람은 예외)."},
+                {"q": "온라인 쇼핑 상품을 받은 뒤 원칙적으로 청약철회를 할 수 있는 기간은?", "options": ["1일 이내", "14일 이내", "30일 이내", "7일 이내"], "answer": 3, "explanation": "전자상거래법상 상품을 받은 날부터 7일 이내에 철회할 수 있습니다(제품 훼손 등 예외 있음)."},
+                {"q": "소비자 피해 상담을 받을 수 있는 한국소비자원 상담 번호는?", "options": ["1372", "112", "119", "1388"], "answer": 0, "explanation": "소비자 상담은 1372이고, 112는 경찰, 119는 소방, 1388은 청소년 상담 전화입니다."},
+                {"q": "법정대리인의 동의 없이 미성년자가 맺은 계약은?", "options": ["항상 유효하다", "항상 무효다", "원칙적으로 취소할 수 있다", "경찰이 판단한다"], "answer": 2, "explanation": "미성년자가 법정대리인의 동의 없이 한 법률행위는 본인이나 법정대리인이 취소할 수 있습니다."},
+                {"q": "자녀 한 명과 배우자가 함께 상속할 때 법정상속분은?", "options": ["자녀 1 : 배우자 1", "자녀 1.5 : 배우자 1", "자녀 1 : 배우자 1.5", "모두 배우자 몫"], "answer": 2, "explanation": "민법상 배우자는 직계비속과 공동상속할 때 직계비속 상속분의 5할을 더해 받아 1.5 비율이 됩니다."},
+                {"q": "상속을 포기하거나 한정승인을 하려면 상속이 시작된 것을 안 날부터 몇 개월 이내에 해야 할까요?", "options": ["1개월", "6개월", "3개월", "1년"], "answer": 2, "explanation": "상속 개시를 안 날부터 3개월 이내에 가정법원에 상속포기나 한정승인을 신고해야 합니다."},
+                {"q": "자필증서 유언에 필요하지 않은 것은?", "options": ["전문 자필", "작성 날짜", "주소와 이름, 날인", "증인 2명"], "answer": 3, "explanation": "자필증서 유언은 전문·연월일·주소·성명을 직접 쓰고 날인해야 하며, 증인은 필요하지 않습니다."},
+                {"q": "저작권법상 일반 저작물의 저작재산권은 저작자 사후 몇 년까지 보호될까요?", "options": ["30년", "70년", "50년", "100년"], "answer": 1, "explanation": "저작권법상 저작재산권은 저작자 생존 기간과 사망 후 70년간 보호됩니다."},
+                {"q": "헌법이 모든 기본권의 바탕으로 보장하는 가치는?", "options": ["인간의 존엄과 가치", "재산권 보호", "국가 안전", "경제 성장"], "answer": 0, "explanation": "헌법 제10조는 모든 국민이 인간으로서의 존엄과 가치를 가지며 행복을 추구할 권리를 가진다고 정합니다."},
+                {"q": "헌법이 정한 국민의 4대 의무가 아닌 것은?", "options": ["투표", "납세", "국방", "교육"], "answer": 0, "explanation": "헌법상 국민의 의무는 납세, 국방, 교육, 근로의 4대 의무입니다. 투표는 의무가 아니라 권리예요."},
+                {"q": "범죄와 형벌은 미리 법률로 정해져 있어야 한다는 원칙은?", "options": ["일사부재리", "죄형법정주의", "무죄추정", "영장주의"], "answer": 1, "explanation": "죄형법정주의는 \"법률 없으면 범죄도 형벌도 없다\"는 원칙으로, 국민의 자유를 보호합니다."},
+                {"q": "유죄 판결이 확정되기 전까지는 죄가 없는 것으로 보는 원칙은?", "options": ["무죄추정의 원칙", "죄형법정주의", "일사부재리", "정당방위"], "answer": 0, "explanation": "무죄추정의 원칙은 헌법 제27조에 규정되어 있으며, 의심스러울 때는 피고인에게 유리하게 판단합니다."},
+                {"q": "한 번 확정판결이 난 사건으로 다시 처벌받지 않는다는 원칙은?", "options": ["죄형법정주의", "무죄추정", "일사부재리", "영장주의"], "answer": 2, "explanation": "일사부재리(이중처벌 금지)는 같은 사건으로 두 번 처벌하지 않는다는 원칙입니다."},
+                {"q": "수사기관이 사람을 체포·구속하려면 원칙적으로 필요한 것은?", "options": ["법관이 발부한 영장", "경찰서장의 말 한마디", "검사의 구두 지시", "증인의 동의"], "answer": 0, "explanation": "헌법의 영장주의에 따라 체포·구속·압수수색은 원칙적으로 법관이 발부한 영장이 필요합니다."},
+                {"q": "체포할 때 그 이유와 변호인의 도움을 받을 권리, 진술을 거부할 권리를 알려 주는 것을 흔히 무엇이라 부를까요?", "options": ["일사부재리", "정당방위", "공소시효", "미란다 원칙(체포 고지)"], "answer": 3, "explanation": "체포·구속 때에는 이유와 변호인의 조력을 받을 권리 등을 알려 주어야 합니다."},
+                {"q": "범죄 현장에서 막 범행을 저지른 사람(현행범)은 일반 시민도 영장 없이 체포할 수 있을까요?", "options": ["절대 할 수 없다", "할 수 있다(즉시 수사기관에 넘겨야 함)", "변호사만 할 수 있다", "법원 허락이 있어야만 한다"], "answer": 1, "explanation": "형사소송법상 현행범은 누구든지 영장 없이 체포할 수 있고, 체포한 뒤에는 즉시 수사기관에 인도해야 합니다."},
+                {"q": "우리나라 재판은 원칙적으로 몇 심제일까요?", "options": ["1심제", "2심제", "5심제", "3심제"], "answer": 3, "explanation": "지방법원(1심)→고등법원(2심)→대법원(3심)의 3심제를 원칙으로 합니다."},
+                {"q": "경제적 사정 등으로 변호인을 구하지 못한 피고인에게 국가가 붙여 주는 변호인은?", "options": ["사선변호인", "명예변호인", "특별변호인", "국선변호인"], "answer": 3, "explanation": "국선변호인은 국가가 선정해 비용을 대는 변호인입니다."},
+                {"q": "급박한 부당한 공격을 막기 위한 상당한 행위를 처벌하지 않는 제도는?", "options": ["긴급피난", "자수", "정당방위", "선고유예"], "answer": 2, "explanation": "형법 제21조는 현재의 부당한 침해를 막기 위한 상당한 이유가 있는 행위를 벌하지 않는다고 정합니다."},
+                {"q": "징역형을 선고하되 일정 기간 형의 집행을 미루는 제도는?", "options": ["선고유예", "가석방", "집행유예", "사면"], "answer": 2, "explanation": "집행유예 기간을 무사히 지내면 형 선고의 효력이 사라집니다."},
+                {"q": "일반 시민이 배심원으로 형사재판에 참여하는 제도는?", "options": ["국민참여재판", "약식재판", "즉결심판", "간이재판"], "answer": 0, "explanation": "2008년부터 시행된 국민참여재판은 시민이 배심원으로 참여해 평결을 내리는 제도입니다."},
+                {"q": "남의 명예를 떨어뜨리는 내용을 공연히 퍼뜨렸다면, 그 내용이 사실이어도 명예훼손이 성립할 수 있을까요?", "options": ["사실이면 절대 성립하지 않는다", "성립할 수 있다(공익 목적이면 예외)", "인터넷에서만 성립한다", "친구에게 말하면 언제나 성립한다"], "answer": 1, "explanation": "형법 제307조는 사실을 말해도 명예훼손죄가 될 수 있다고 규정합니다. 다만 오로지 공익을 위한 경우 처벌하지 않을 수 있어요."},
+                {"q": "민법상 일반적인 채권의 소멸시효는 몇 년일까요?", "options": ["1년", "3년", "30년", "10년"], "answer": 3, "explanation": "민법 제162조에 따라 일반 채권은 10년간 행사하지 않으면 소멸시효가 완성됩니다(예외 많음)."},
+                {"q": "살인죄처럼 사형에 해당하는 범죄의 공소시효는?", "options": ["10년", "없다(폐지)", "15년", "25년"], "answer": 1, "explanation": "2015년 형사소송법 개정으로 사형에 해당하는 범죄는 공소시효가 적용되지 않습니다."},
+                {"q": "아기가 태어나면 출생신고는 원칙적으로 언제까지 해야 할까요?", "options": ["3일 이내", "출생 후 1개월 이내", "7일 이내", "6개월 이내"], "answer": 1, "explanation": "가족관계등록법상 출생신고는 출생일부터 1개월 이내에 해야 합니다."},
+                {"q": "법률 문제를 무료나 저렴하게 상담해 주는 대한법률구조공단의 상담 번호는?", "options": ["112", "132", "117", "1388"], "answer": 1, "explanation": "대한법률구조공단은 경제적 약자에게 법률 상담과 소송 지원을 합니다. 번호는 132입니다."}
+            ]
+        };
 
-        const QUESTIONS_PER_WEEK = 5;
+        const TOPICS = {
+            general: { name: '일반상식' },
+            moral:   { name: '도덕·윤리' },
+            science: { name: '과학' },
+            society: { name: '사회·시사' },
+            law:     { name: '법 상식' }
+        };
 
-        function getWeekIndex() {
-            const d = new Date();
-            const start = new Date(d.getFullYear(), 0, 1);
-            const days = Math.floor((d - start) / 86400000);
-            const week = Math.ceil((days + start.getDay() + 1) / 7);
-            return d.getFullYear() * 100 + week;
-        }
-
-        const totalSets = Math.max(1, Math.floor(QUESTION_BANK.length / QUESTIONS_PER_WEEK));
-        const weekIdx = getWeekIndex() % totalSets;
-        const thisWeekQuestions = QUESTION_BANK.slice(weekIdx * QUESTIONS_PER_WEEK, weekIdx * QUESTIONS_PER_WEEK + QUESTIONS_PER_WEEK);
-
+        const QUESTIONS_PER_QUIZ = 10;
         const TIME_PER_Q = 12000; // 12초
+        let currentTopic = 'general';
         let quizQuestions = [];
         let currentIndex = 0;
         let timerInterval = null;
         let answered = false;
+        let score = 0;
+        const seenByTopic = {};   // 이 화면에서 이미 나온 문제(새로고침하면 초기화) — 다시 풀 때 안 나온 문제부터 뽑는다
 
         function shuffle(arr) {
             const a = [...arr];
@@ -615,19 +876,57 @@
             return a;
         }
 
-        function startQuiz() {
-            quizQuestions = shuffle(thisWeekQuestions);
+        function shuffleOptions(q) {
+            const order = shuffle(q.options.map((_, i) => i));
+            return { q: q.q, options: order.map(i => q.options[i]), answer: order.indexOf(q.answer), explanation: q.explanation };
+        }
+
+        function pickQuestions(topic) {
+            const bank = QUESTION_BANK[topic] || [];
+            let seen = seenByTopic[topic] || [];
+            let pool = bank.filter(q => seen.indexOf(q.q) === -1);
+            if (pool.length < QUESTIONS_PER_QUIZ) { seen = []; pool = bank.slice(); }
+            const picked = shuffle(pool).slice(0, QUESTIONS_PER_QUIZ);
+            seenByTopic[topic] = seen.concat(picked.map(q => q.q));
+            return picked.map(shuffleOptions);
+        }
+
+        function scrollToStage() {
+            const st = document.querySelector('.quiz-stage');
+            if (!st) return;
+            const r = st.getBoundingClientRect();
+            if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+                window.scrollTo({ top: window.scrollY + r.top - 80, behavior: 'smooth' });
+            }
+        }
+
+        function startQuiz(topic) {
+            if (topic && QUESTION_BANK[topic]) currentTopic = topic;
+            clearInterval(timerInterval);
+            quizQuestions = pickQuestions(currentTopic);
             currentIndex = 0;
+            score = 0;
             document.getElementById('q-start').classList.add('hidden');
             document.getElementById('q-end').classList.add('hidden');
             document.getElementById('q-play').classList.remove('hidden');
+            document.getElementById('q-explanation').classList.add('hidden');
+            document.getElementById('q-next-btn').classList.add('hidden');
             renderQuestion();
+            scrollToStage();
+        }
+
+        function backToTopics() {
+            clearInterval(timerInterval);
+            document.getElementById('q-play').classList.add('hidden');
+            document.getElementById('q-end').classList.add('hidden');
+            document.getElementById('q-start').classList.remove('hidden');
+            scrollToStage();
         }
 
         function renderQuestion() {
             answered = false;
             const q = quizQuestions[currentIndex];
-            document.getElementById('q-progress').textContent = (currentIndex + 1) + ' / ' + quizQuestions.length;
+            document.getElementById('q-progress').textContent = TOPICS[currentTopic].name + ' · ' + (currentIndex + 1) + ' / ' + quizQuestions.length;
             document.getElementById('q-text').textContent = q.q;
 
             const optsWrap = document.getElementById('q-options');
@@ -667,13 +966,15 @@
 
         function selectAnswer(i) {
             if (answered) return;
-            answered = true;
             clearInterval(timerInterval);
             revealAnswer(i);
         }
 
         function revealAnswer(selectedIndex) {
+            if (answered) return;
+            answered = true;
             const q = quizQuestions[currentIndex];
+            if (selectedIndex === q.answer) score++;
             const buttons = document.querySelectorAll('#q-options .quiz-option');
             buttons.forEach((btn, i) => {
                 btn.disabled = true;
@@ -689,6 +990,19 @@
             document.getElementById('q-next-btn').classList.remove('hidden');
         }
 
+        function showResult() {
+            const total = quizQuestions.length;
+            document.getElementById('q-score').textContent = TOPICS[currentTopic].name + ' · ' + total + '문제 중 ' + score + '문제 정답!';
+            let msg;
+            if (score === total) msg = '모두 맞혔어요! 대단해요 👏';
+            else if (score >= total * 0.8) msg = '상식이 풍부하시네요!';
+            else if (score >= total * 0.5) msg = '좋아요, 해설을 보며 조금만 더 알아가 볼까요?';
+            else msg = '해설을 읽으며 하나씩 알아가면 돼요 💡';
+            document.getElementById('q-score-msg').textContent = msg;
+            document.getElementById('q-play').classList.add('hidden');
+            document.getElementById('q-end').classList.remove('hidden');
+        }
+
         function goToNextQuestion() {
             document.getElementById('q-explanation').classList.add('hidden');
             document.getElementById('q-next-btn').classList.add('hidden');
@@ -696,8 +1010,7 @@
             if (currentIndex < quizQuestions.length) {
                 renderQuestion();
             } else {
-                document.getElementById('q-play').classList.add('hidden');
-                document.getElementById('q-end').classList.remove('hidden');
+                showResult();
             }
         }
     </script>
