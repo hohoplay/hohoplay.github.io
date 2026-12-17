@@ -16,7 +16,8 @@
     /^\/festival\/(tools|worldcup|roulette|pick|camping-worldcup|today-outing|today-game|poster|plan-guide)\.html$/,   // 나들이 도구·포스터·일정표
     /^\/festival\/(index\.html)?$/,                                  // 아이랑 나들이(코스 추천·목록). 지도(map.html)·장소 상세는 제외
     /^\/(fortune|dream)\//,                                         // 운세
-    /^\/(game|quiz|vote)\/(index\.html)?$/,                         // 게임 목록·퀴즈·투표
+    /^\/(game|vote)\/(index\.html)?$/,                              // 게임 목록·투표
+    /^\/quiz\/([a-z]+\/)?(index\.html)?$/,                          // 상식테스트(허브 /quiz/ 와 주제별 /quiz/general/ 등)
     /^\/(mgame\d+|hoya-typing-rpg|hoho-typing-fps|hoho-tile-match|word-puzzle-dungeon|jelly-pop-7|hoya-proverb-typing|hoho-run|hoho-racing|hoho-dash|hoho-cherry-blossom-typing)\.html$/   // 게임 페이지
   ];
   var ok = false;
