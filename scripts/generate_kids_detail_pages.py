@@ -927,6 +927,105 @@ def build_fee_block(p, ent):
     return table + calc
 
 
+# [ADD] 2026-12-17: 주차 시간별 요금표 + 주차요금 계산기 (이용요금이 무료이고 주차가 유료인 장소 등, 요금 표·계산기가 없는 장소의 "이용요금" 줄 아래)
+#   - data/kids_parking_table.json 에 있는 장소만 만든다. 그 파일은 각 장소 parkingNote 에 적힌 요금 규칙(기본 시간·단위 시간·1일 최대 등)만 옮겼고,
+#     h(parkingNote 지문)가 지금 문장과 다르면 표를 만들지 않는다.
+#   - 요금 규칙: 최초 fm분 이내 0원 → 기본 bm분까지 bf원 → 이후 um분마다 uf원(올림) → 1일 최대 mx원을 넘지 않음. (festival/parking-calc.js 도 같은 식)
+import math as _math
+
+def _pk_fee(r, t):
+    """주차 t분의 요금. r: fm/bm/bf/um/uf/mx"""
+    if t <= 0:
+        return 0
+    if r.get("fm") and t <= r["fm"]:
+        return 0
+    f = r.get("bf", 0)
+    if r.get("um") and t > r.get("bm", 0):
+        f += _math.ceil((t - r.get("bm", 0)) / r["um"]) * r.get("uf", 0)
+    if r.get("mx"):
+        f = min(f, r["mx"])
+    return f
+
+def _pk_rule_text(r):
+    parts = []
+    flat = (r.get("bm", 0) >= 1440 and not r.get("um"))
+    if r.get("fm"):
+        parts.append(f"최초 {r['fm']}분 이내 무료")
+    if flat:
+        parts.append(f"1회(1일) {_won(r['bf'])}")
+    else:
+        if r.get("bm"):
+            parts.append(f"최초 {r['bm']}분 " + (_won(r["bf"]) if r.get("bf") else "무료"))
+        if r.get("um"):
+            parts.append(f"이후 {r['um']}분당 {_won(r['uf'])}")
+        if r.get("mx"):
+            parts.append(f"1일 최대 {_won(r['mx'])}")
+    return " · ".join(parts)
+
+def _pk_dur_label(m):
+    h, mm = divmod(m, 60)
+    return (f"{h}시간" if h else "") + (f" {mm}분" if mm and h else (f"{mm}분" if mm else ""))
+
+def build_parking_block(p, ent):
+    note = re.sub(r"\s+", " ", str(p.get("parkingNote") or "")).strip()
+    if not ent or p.get("parking") != "paid" or not note or ent.get("h") != _fee_fp(note):
+        return ""
+    r = {k: int(ent.get(k) or 0) for k in ("fm", "bm", "bf", "um", "uf", "mx")}
+    flat = (r["bm"] >= 1440 and not r["um"])
+    basis = _pk_rule_text(r)
+    extra = (ent.get("note") or "").strip()
+    # 표
+    rows = []
+    if flat:
+        if r["fm"]:
+            rows.append((f"{r['fm']}분 이내", "무료", False))
+        rows.append(("입차 1회(하루)", _won(r["bf"]), False))
+    else:
+        capped = False
+        for m in (30, 60, 90, 120, 180, 240, 360, 480):
+            f = _pk_fee(r, m)
+            is_cap = bool(r["mx"] and f >= r["mx"])
+            rows.append((_pk_dur_label(m), (_won(f) if f else "무료"), is_cap))
+            if is_cap:
+                capped = True
+                break
+        if r["mx"] and not capped:
+            rows.append(("하루 최대", _won(r["mx"]), True))
+    body = "".join(
+        f'<tr><td>{lab}</td><td class="fee-v">{v}' + (' <em class="pk-cap">최대 요금</em>' if cap else "") + '</td></tr>'
+        for lab, v, cap in rows
+    )
+    table = (
+        '    <div class="fee-box" id="pk-table">\n'
+        '      <h3 class="fee-h">🅿️ 주차 시간별 요금표</h3>\n'
+        f'      <p class="fee-basis">{html_escape(basis)}' + (f" · {html_escape(extra)}" if extra else "") + '</p>\n'
+        '      <table class="fee-tbl"><thead><tr><th>주차 시간</th><th>주차요금</th></tr></thead><tbody>' + body + '</tbody></table>\n'
+        f'      <p class="fee-foot">주차장 안내 문구({html_escape(note[:70])}{"…" if len(note) > 70 else ""})를 계산한 값이에요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+    # 계산기 (기본 1시간)
+    dflt = 60
+    f0 = _pk_fee(r, dflt)
+    rate = json.dumps({k: r[k] for k in ("fm", "bm", "bf", "um", "uf", "mx")}, separators=(",", ":"))
+    hopts = "".join(f'<option value="{h}"' + (" selected" if h == 1 else "") + f'>{h}시간</option>' for h in range(0, 24))
+    mopts = "".join(f'<option value="{m}">{m}분</option>' for m in range(0, 60, 5))
+    chips = "".join(f'<button type="button" class="pk-chip" data-m="{m}">{_pk_dur_label(m)}</button>' for m in (30, 60, 120, 180, 240))
+    calc = (
+        f'    <div class="fee-box fee-calc" id="pk-calc" data-rate=\'{rate}\'>\n'
+        '      <h3 class="fee-h">🧮 주차요금 계산기</h3>\n'
+        '      <p class="fee-basis">주차할 시간을 고르면 기본 시간과 추가 요금, 1일 최대 요금까지 반영해 계산해요.</p>\n'
+        f'      <div class="pk-chips">{chips}</div>\n'
+        f'      <div class="pk-sel"><label>시간 <select class="pk-h" aria-label="주차 시간(시간)">{hopts}</select></label>'
+        f'<label>분 <select class="pk-m" aria-label="주차 시간(분)">{mopts}</select></label></div>\n'
+        '      <div class="fee-sum" aria-live="polite">'
+        f'<div class="fee-line"><span class="pk-o-time">주차 {_pk_dur_label(dflt)}</span><b class="fee-o-total pk-o-fee">{_won(f0) if f0 else "무료"}</b></div>'
+        '<div class="pk-o-why"></div></div>\n'
+        '      <p class="fee-foot">추가 요금은 안내 문구의 단위 시간마다 올림해서 계산해요. 실제 요금은 현장 정산 기준이에요.</p>\n'
+        '    </div>\n'
+    )
+    return table + calc
+
+
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
@@ -960,6 +1059,17 @@ def main():
         except Exception as _e:   # 파일이 깨져 있어도 페이지 생성은 계속한다
             print(f"[경고] kids_fee_table.json 을 읽지 못해 요금 표를 건너뜁니다: {_e}")
             fee_tbl = {}
+
+    # [ADD] 2026-12-17: 주차 요금표·계산기용 데이터(data/kids_parking_table.json). 없으면 넣지 않는다.
+    pk_tbl_path = data_path.parent / "kids_parking_table.json"
+    pk_tbl = {}
+    if pk_tbl_path.exists():
+        try:
+            with open(pk_tbl_path, "r", encoding="utf-8") as f:
+                pk_tbl = (json.load(f) or {}).get("items", {}) or {}
+        except Exception as _e:
+            print(f"[경고] kids_parking_table.json 을 읽지 못해 주차 요금표를 건너뜁니다: {_e}")
+            pk_tbl = {}
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1230,11 +1340,13 @@ def main():
         _sec_season = section_season(p)
         _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
 
+        # [ADD] 2026-12-17: 이용요금 표·계산기가 있으면 그것을, 없고 주차 요금표 데이터가 있으면 주차 요금표·계산기를 넣는다.
+        _fee_html = build_fee_block(p, fee_tbl.get(cid)) or build_parking_block(p, pk_tbl.get(cid))
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
             .replace("{{FEE}}", html_escape(fee) if fee else "정보 없음")
-            .replace("{{FEE_BLOCK}}", build_fee_block(p, fee_tbl.get(cid)))
+            .replace("{{FEE_BLOCK}}", _fee_html)
             .replace("{{HOURS}}", html_escape(hours) if hours else "정보 없음")
             .replace("{{CHECKED_ROW}}", checked_row)
             .replace("{{TEL_VALUE}}", tel_value)
