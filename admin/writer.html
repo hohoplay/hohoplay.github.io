@@ -54,6 +54,21 @@
   #pollPager { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   #pollPager button { padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 6px; background: #f1f5f9; color: #1e293b; }
   #pollPager button.active { background: #1e293b; color: #fff; }
+  /* [ADD] 2026-12-17 추천 투표 5개 */
+  #pollPresetBox { margin-top: 16px; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; }
+  #pollPresetBox .ttl { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  #pollPresetBox .ttl span { font-weight: 400; color: #94a3b8; }
+  .preset-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid #e2e8f0; }
+  .preset-item:first-of-type { border-top: 0; }
+  .preset-item .pid { font-size: 11px; color: #94a3b8; }
+  .preset-item .q { flex: 1; font-size: 13px; font-weight: 600; }
+  .preset-item .opts { flex-basis: 100%; font-size: 12px; color: #94a3b8; }
+  .preset-item button { padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; background: #e0e7ff; color: #3730a3; }
+  #pollPresetAllBtn { flex: 1; background: #1e293b; color: #fff; }
+  #pollPresetAllBtn:disabled { background: #94a3b8; cursor: not-allowed; }
+  #pollPresetMsg { margin-top: 8px; font-size: 13px; white-space: pre-wrap; }
+  #pollPresetMsg.ok { color: #16a34a; }
+  #pollPresetMsg.err { color: #dc2626; }
 
   #postList { display: flex; flex-direction: column; gap: 8px; }
   .post-item {
@@ -185,6 +200,15 @@
 </div>
 <div id="pollMsg"></div>
 
+<div id="pollPresetBox">
+  <div class="ttl">💡 추천 투표 5개 <span>(4개 중 1개 고르기 · "채우기"로 폼에 넣고 확인 후 등록하거나, 아래 버튼으로 한 번에 등록)</span></div>
+  <div id="pollPresetList"></div>
+  <div class="btn-group" style="margin-top:10px">
+    <button id="pollPresetAllBtn" onclick="registerAllPollPresets()">추천 5개 한꺼번에 등록</button>
+  </div>
+  <div id="pollPresetMsg"></div>
+</div>
+
 <button id="pollRefreshBtn" onclick="loadPolls()">↻ 새로고침</button>
 <div id="pollList"></div>
 <div id="pollPager"></div>
@@ -210,6 +234,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   loadPosts();
   loadPolls();
+  renderPollPresets();
   // [ADD] 검색창에서 Enter로도 검색되게
   document.getElementById('searchInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') searchPosts();
@@ -1127,6 +1152,90 @@ async function submitPoll() {
   } finally {
     btn.disabled = false;
     btn.textContent = pollEditingId ? '수정 완료' : '등록하기';
+  }
+}
+
+// ── [ADD] 2026-12-17 추천 투표 5개 ──
+// 4개 중 1개 고르는 가벼운 주제 5개. "채우기"는 위 입력칸에만 넣어 주고(등록은 직접), "한꺼번에 등록"은
+// 위 "등록하기"와 같은 방식(POST /admin/polls)으로 5개를 차례로 등록한다. 이미 같은 ID가 등록돼 있으면 건너뛴다.
+const PRESET_POLLS = [
+  { poll_id: 'poll_happy_time', question: '하루 중 가장 행복한 시간은?', options: ['아침 커피 한 잔', '점심 맛있는 식사', '퇴근·하교 후 쉬는 시간', '잠들기 전 침대 위'] },
+  { poll_id: 'poll_chicken_flavor', question: '치킨, 하나만 평생 먹어야 한다면?', options: ['후라이드', '양념', '간장', '파닭'] },
+  { poll_id: 'poll_day_off', question: '쉬는 날 가장 하고 싶은 것은?', options: ['집에서 푹 쉬기', '맛집·카페 가기', '가까운 곳으로 나들이', '게임·영화 몰아보기'] },
+  { poll_id: 'poll_travel_place', question: '여행을 간다면 어디가 좋아요?', options: ['바다', '산·계곡', '도시 구경', '온천·호캉스'] },
+  { poll_id: 'poll_winter_snack', question: '겨울에 가장 생각나는 간식은?', options: ['붕어빵', '호떡', '군고구마', '호빵'] },
+];
+
+function renderPollPresets() {
+  const el = document.getElementById('pollPresetList');
+  if (!el) return;
+  el.innerHTML = PRESET_POLLS.map(function (p, i) {
+    return '<div class="preset-item">' +
+      '<span class="pid">' + escapeHtml(p.poll_id) + '</span>' +
+      '<span class="q">' + escapeHtml(p.question) + '</span>' +
+      '<button type="button" onclick="fillPollPreset(' + i + ')">채우기</button>' +
+      '<div class="opts">' + escapeHtml(p.options.join(' · ')) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function fillPollPreset(i) {
+  const p = PRESET_POLLS[i];
+  if (!p) return;
+  cancelPollEdit();   // 수정 중이었다면 수정 모드를 풀고(실수로 덮어쓰기 방지) 새 등록 폼으로
+  document.getElementById('pollId').value = p.poll_id;
+  document.getElementById('pollQuestion').value = p.question;
+  document.getElementById('pollOptions').value = p.options.join('\n');
+  const msg = document.getElementById('pollMsg');
+  msg.className = 'ok';
+  msg.textContent = '입력칸에 채웠어요. 내용을 확인하고 "등록하기"를 눌러주세요.';
+  document.getElementById('pollId').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function registerAllPollPresets() {
+  const btn = document.getElementById('pollPresetAllBtn');
+  const msg = document.getElementById('pollPresetMsg');
+  msg.className = '';
+  msg.textContent = '';
+  const adminKey = getAdminKey();
+  if (!adminKey) {
+    msg.className = 'err';
+    msg.textContent = '관리자 키를 먼저 입력해주세요.';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '등록 중...';
+  try {
+    const listRes = await fetch(`${WORKER_API}/admin/polls?key=${encodeURIComponent(adminKey)}&_=${Date.now()}`, { cache: 'no-store' });
+    const listData = await listRes.json();
+    if (!listRes.ok) throw new Error(listData.error || listRes.status);
+    const existing = new Set((listData.polls || []).map(function (p) { return p.poll_id; }));
+    let okN = 0, skipN = 0, failN = 0;
+    const lines = [];
+    for (const p of PRESET_POLLS) {
+      if (existing.has(p.poll_id)) { skipN++; lines.push('건너뜀(이미 등록됨): ' + p.poll_id); continue; }
+      try {
+        const res = await fetch(`${WORKER_API}/admin/polls?key=${encodeURIComponent(adminKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ poll_id: p.poll_id, question: p.question, options: p.options }),
+        });
+        const data = await res.json().catch(function () { return {}; });
+        if (res.ok) { okN++; lines.push('등록 완료: ' + p.poll_id); }
+        else { failN++; lines.push('실패: ' + p.poll_id + ' (' + (data.error || res.status) + ')'); }
+      } catch (e) {
+        failN++; lines.push('실패: ' + p.poll_id + ' (' + e.message + ')');
+      }
+    }
+    msg.className = failN ? 'err' : 'ok';
+    msg.textContent = '등록 ' + okN + '개 · 건너뜀 ' + skipN + '개 · 실패 ' + failN + '개\n' + lines.join('\n');
+    loadPolls();
+  } catch (e) {
+    msg.className = 'err';
+    msg.textContent = '투표 목록을 확인하지 못했습니다: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '추천 5개 한꺼번에 등록';
   }
 }
 
