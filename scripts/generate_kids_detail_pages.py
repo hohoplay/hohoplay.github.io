@@ -801,6 +801,132 @@ def nearby_html(places, me, cid):
     )
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# [ADD] 2026-12-17: 요금 표 + 이용요금 계산기 (요금·운영시간 칸 "이용요금" 줄 바로 아래)
+#   - data/kids_fee_table.json (contentid → 성인·청소년·어린이 금액)에 있는 장소만 만든다. 그 파일에는 각 장소의 "fee" 문장에
+#     적힌 금액만 옮겨 두었고, h(문장 지문)가 지금 fee 문장과 다르면(요금 문장이 바뀌면) 표를 만들지 않는다 → 오래된 금액이 남지 않는다.
+#   - 표는 이용요금만(1인·2인·3인…), 계산기는 이용요금 + 주차요금 = 합계. 주차요금은 장소 데이터의 주차 정보(parking/parkingNote)를 쓴다.
+#   - 계산 동작은 /festival/fee-calc.js 가 한다. 스크립트가 없어도 기본 구성(성인 1+어린이 1)의 합계가 글자로 보인다.
+import hashlib as _hashlib
+
+def _won(n):
+    return f"{int(n):,}원"
+
+def _fee_fp(fee):
+    return _hashlib.sha1((fee or "").encode("utf-8")).hexdigest()[:10]
+
+_PK_FLAT_AMT = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,6})\s*원")
+_PK_RATE_WORDS = re.compile(r"당|추가|초과|최대|이후|이내|무료|면제|기본|최초\s*\d|\d\s*시간|\d\s*분")
+
+def _parking_info(p):
+    """주차 상태 → (mode, amount, note). mode: free / paid-auto(안내 문구에 정액 하나) / paid / unknown"""
+    st = (p.get("parking") or "").strip()
+    note = re.sub(r"\s+", " ", str(p.get("parkingNote") or "")).strip()
+    if st == "free":
+        return "free", 0, note
+    if st == "paid":
+        amts = sorted({int(m.group(1).replace(",", "")) for m in _PK_FLAT_AMT.finditer(note)})
+        if len(amts) == 1 and not _PK_RATE_WORDS.search(note):
+            return "paid-auto", amts[0], note
+        return "paid", 0, note
+    return "unknown", 0, ""
+
+def build_fee_block(p, ent):
+    """요금 표 + 계산기 HTML. ent 가 없거나 요금 문장이 바뀌었으면 빈 문자열."""
+    fee = (p.get("fee") or "").strip()
+    if not ent or not fee or ent.get("h") != _fee_fp(fee):
+        return ""
+    a, t, c = ent.get("a"), ent.get("t"), ent.get("c")
+    if a is None:
+        return ""
+    la = html_escape(ent.get("la") or "성인")
+    lt = html_escape(ent.get("lt") or "청소년")
+    lc = html_escape(ent.get("lc") or "어린이")
+    note = (ent.get("note") or "").strip()
+
+    def price_txt(v):
+        return "무료" if v == 0 else _won(v)
+
+    # 표: 대상별 1인 요금 → 인원 구성별 합계
+    rows = [("1인", f"{la} 1명", price_txt(a))]
+    if t is not None:
+        rows.append(("1인", f"{lt} 1명", price_txt(t)))
+    if c is not None:
+        rows.append(("1인", f"{lc} 1명", price_txt(c)))
+    if c is not None:
+        combos = [("2인", "성인 1 + 어린이 1", 1, 1), ("3인", "성인 2 + 어린이 1", 2, 1), ("4인", "성인 2 + 어린이 2", 2, 2), ("5인", "성인 2 + 어린이 3", 2, 3)]
+        for lab, name, na, nc in combos:
+            rows.append((lab, name, _won(a * na + c * nc) if (a * na + c * nc) else "무료"))
+    else:
+        for n in (2, 3, 4):
+            rows.append((f"{n}인", f"성인 {n}명", _won(a * n)))
+    body = "".join(
+        f'<tr><td class="fee-n">{k}</td><td>{n}</td><td class="fee-v">{v}</td></tr>' for k, n, v in rows
+    )
+    table = (
+        '    <div class="fee-box" id="fee-table">\n'
+        '      <h3 class="fee-h">💰 인원별 이용요금 한눈에</h3>\n'
+        + (f'      <p class="fee-basis">{html_escape(note)}</p>\n' if note else "")
+        + '      <table class="fee-tbl"><thead><tr><th>인원</th><th>구성</th><th>이용요금</th></tr></thead><tbody>'
+        + body + '</tbody></table>\n'
+        '      <p class="fee-foot">위 이용요금 안내의 정가를 곱해 더한 값이에요. 무료·할인 대상(영유아·경로·지역 주민·단체 등)은 반영하지 않았어요. 연령 기준은 위 요금 안내를 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+
+    # 계산기
+    mode, pk_amt, pk_note = _parking_info(p)
+    da, dc = 1, (1 if c is not None else 0)
+    admit = a * da + (c or 0) * dc
+    park = pk_amt if mode in ("paid-auto",) else 0
+    total = admit + park
+
+    def step(key, label, price):
+        unit = "무료" if price == 0 else _won(price)
+        init = {"a": da, "t": 0, "c": dc}[key]
+        return (
+            f'<div class="fee-row" data-k="{key}" data-p="{int(price)}">'
+            f'<div class="fee-who"><b>{label}</b><span>1명 {unit}</span></div>'
+            f'<div class="fee-step"><button type="button" class="fee-b" data-d="-1" aria-label="{label} 1명 줄이기">−</button>'
+            f'<output class="fee-cnt" aria-live="polite">{init}</output>'
+            f'<button type="button" class="fee-b" data-d="1" aria-label="{label} 1명 늘리기">+</button></div></div>'
+        )
+    steps = step("a", la, a)
+    if t is not None:
+        steps += step("t", lt, t)
+    if c is not None:
+        steps += step("c", lc, c)
+
+    if mode == "free":
+        park_html = ('<div class="fee-park"><div class="fee-who"><b>🅿️ 주차요금</b><span>' + (html_escape(pk_note) if pk_note else "주차 무료") + '</span></div>'
+                     '<div class="fee-pfix">무료</div></div>')
+    else:
+        if mode == "paid-auto":
+            hint = "안내 문구의 금액을 넣어 두었어요. 시간·차종에 따라 달라질 수 있어요" + (f" ({html_escape(pk_note[:60])})" if pk_note else "")
+        elif mode == "paid":
+            hint = "유료 주차장이에요. " + (f"안내: {html_escape(pk_note[:90])} · " if pk_note else "") + "예상 금액을 직접 입력해 보세요"
+        else:
+            hint = "주차 요금 정보가 확인되지 않아 0원으로 계산했어요. 아는 금액을 직접 입력해 보세요"
+        park_html = (
+            '<div class="fee-park"><div class="fee-who"><b>🅿️ 주차요금</b><span>' + hint + '</span></div>'
+            f'<label class="fee-pin"><input type="text" inputmode="numeric" class="fee-pk" value="{park}" maxlength="7" aria-label="주차요금(원)"><i>원</i></label></div>'
+        )
+    calc = (
+        f'    <div class="fee-box fee-calc" id="fee-calc" data-park="{"fixed" if mode == "free" else "input"}">\n'
+        '      <h3 class="fee-h">🧮 이용요금 계산기</h3>\n'
+        '      <p class="fee-basis">인원을 고르면 이용요금과 주차요금을 따로 더해 합계를 보여 드려요.</p>\n'
+        f'      {steps}\n'
+        f'      {park_html}\n'
+        '      <div class="fee-sum" aria-live="polite">'
+        f'<div class="fee-line"><span>이용요금</span><b class="fee-o-admit">{_won(admit) if admit else "무료"}</b></div>'
+        f'<div class="fee-line"><span>+ 주차요금</span><b class="fee-o-park">{_won(park) if park else ("무료" if mode == "free" else "0원")}</b></div>'
+        f'<div class="fee-line fee-total"><span>= 합계</span><b class="fee-o-total">{_won(total) if total else "무료"}</b></div>'
+        '</div>\n'
+        '      <p class="fee-foot">정가 기준 예상 금액이에요. 실제 요금은 방문 전 공식 안내에서 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+    return table + calc
+
+
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
@@ -823,6 +949,17 @@ def main():
     if notes_path.exists():
         with open(notes_path, "r", encoding="utf-8") as f:
             notes = json.load(f)
+
+    # [ADD] 2026-12-17: 요금 표·계산기용 데이터(data/kids_fee_table.json). 없으면 표·계산기를 넣지 않는다.
+    fee_tbl_path = data_path.parent / "kids_fee_table.json"
+    fee_tbl = {}
+    if fee_tbl_path.exists():
+        try:
+            with open(fee_tbl_path, "r", encoding="utf-8") as f:
+                fee_tbl = (json.load(f) or {}).get("items", {}) or {}
+        except Exception as _e:   # 파일이 깨져 있어도 페이지 생성은 계속한다
+            print(f"[경고] kids_fee_table.json 을 읽지 못해 요금 표를 건너뜁니다: {_e}")
+            fee_tbl = {}
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1097,6 +1234,7 @@ def main():
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
             .replace("{{FEE}}", html_escape(fee) if fee else "정보 없음")
+            .replace("{{FEE_BLOCK}}", build_fee_block(p, fee_tbl.get(cid)))
             .replace("{{HOURS}}", html_escape(hours) if hours else "정보 없음")
             .replace("{{CHECKED_ROW}}", checked_row)
             .replace("{{TEL_VALUE}}", tel_value)
