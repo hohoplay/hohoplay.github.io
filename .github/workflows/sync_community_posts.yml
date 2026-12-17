@@ -28,6 +28,10 @@ jobs:
       - name: 커뮤니티 게시글 동기화 실행
         run: python generate_community_posts.py
 
+      - name: 상단 메뉴 동기화 (매거진 목록 페이지가 옛 메뉴로 되돌아가지 않게 / 실패해도 동기화는 계속)
+        continue-on-error: true
+        run: python scripts/sync_site_nav.py
+
       - name: 홈 최신 소식 갱신 (실패해도 동기화는 계속)
         continue-on-error: true
         run: python scripts/update_home_latest.py
