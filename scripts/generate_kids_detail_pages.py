@@ -1277,6 +1277,43 @@ def build_time_fee_block(p, ent):
     return table + calc
 
 
+# [ADD] 2026-12-17: 운영 달력 — "📅 운영 달력"(오늘부터 7일씩, 운영/휴무 표시) 블록
+#   - data/kids_hours_table.json 에 있는 장소만 만든다. 각 장소 hours 문장에 적힌 요일별 시간·휴관 규칙만 옮겼고,
+#     h(hours 문장 지문)가 지금 문장과 다르면 만들지 않는다. 달력 그리기는 /festival/hours-week.js 가 한다(공휴일 표 포함).
+#   - 스크립트가 없어도 "규칙 요약"과(계절별 시간이 없는 장소는) 요일별 표가 보인다.
+_HW_KEYS = ("w", "ss", "d", "sc", "nx", "hc", "ex", "ho", "hh", "nth", "only")
+
+
+def build_hours_block(p, ent):
+    hours = (p.get("hours") or "").strip()
+    if not ent or not hours or ent.get("h") != _fee_fp(hours) or not ent.get("w"):
+        return ""
+    data = {k: ent[k] for k in _HW_KEYS if k in ent and ent[k] not in (None, "", [], 0)}
+    dj = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    names = "월화수목금토일"
+    static = ""
+    if not ent.get("ss"):
+        cells = ""
+        for i, hrs in enumerate(ent["w"]):
+            if hrs:
+                a, b = hrs.split("-")
+                cells += f'<div class="wk-c o"><span class="dw">{names[i]}</span><span class="st">운영</span><span class="tm">{a}<br>{b}</span></div>'
+            else:
+                cells += f'<div class="wk-c c"><span class="dw">{names[i]}</span><span class="st">휴무</span></div>'
+        static = cells
+    note = (ent.get("n") or "").strip()
+    return (
+        f"    <div class=\"fee-box wk-box\" id=\"wk-cal\" data-wk='{html_escape(dj)}'>\n"
+        '      <h3 class="fee-h">📅 운영 달력</h3>\n'
+        '      <p class="wk-today" aria-live="polite"></p>\n'
+        '      <div class="wk-nav"><button type="button" class="wk-prev" disabled aria-label="이전 주">◀</button><span class="wk-range">이번 주</span><button type="button" class="wk-next" aria-label="다음 주">▶</button></div>\n'
+        f'      <div class="wk-grid">{static}</div>\n'
+        f'      <p class="ex-note">📌 {html_escape(ent.get("sm") or "")}' + (f"<br>{html_escape(note)}" if note else "") + '</p>\n'
+        '      <p class="fee-foot">정기 휴무 기준이에요. 임시 휴무·행사 일정은 반영되지 않아 방문 전 공식 안내를 꼭 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+
+
 
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
@@ -1322,6 +1359,17 @@ def main():
         except Exception as _e:
             print(f"[경고] kids_time_fee_table.json 을 읽지 못해 시간제 표를 건너뜁니다: {_e}")
             tf_tbl = {}
+
+    # [ADD] 2026-12-17: 운영 달력 데이터(data/kids_hours_table.json). 없으면 넣지 않는다.
+    hw_tbl_path = data_path.parent / "kids_hours_table.json"
+    hw_tbl = {}
+    if hw_tbl_path.exists():
+        try:
+            with open(hw_tbl_path, "r", encoding="utf-8") as f:
+                hw_tbl = (json.load(f) or {}).get("items", {}) or {}
+        except Exception as _e:
+            print(f"[경고] kids_hours_table.json 을 읽지 못해 운영 달력을 건너뜁니다: {_e}")
+            hw_tbl = {}
 
     # [ADD] 2026-12-17: "어떤 체험이 있나요?" 표 데이터(data/kids_experience_table.json). 없으면 넣지 않는다.
     exp_tbl_path = data_path.parent / "kids_experience_table.json"
@@ -1619,6 +1667,7 @@ def main():
             .replace("{{FEE}}", html_escape(fee) if fee else "정보 없음")
             .replace("{{FEE_BLOCK}}", _fee_html)
             .replace("{{HOURS}}", html_escape(hours) if hours else "정보 없음")
+            .replace("{{HOURS_BLOCK}}", build_hours_block(p, hw_tbl.get(cid)))
             .replace("{{CHECKED_ROW}}", checked_row)
             .replace("{{TEL_VALUE}}", tel_value)
             .replace("{{HOMEPAGE_VALUE}}", homepage_value)
