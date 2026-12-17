@@ -831,7 +831,7 @@ def _parking_info(p):
         return "paid", 0, note
     return "unknown", 0, ""
 
-def build_fee_block(p, ent):
+def build_fee_block(p, ent, pk_ent=None):
     """요금 표 + 계산기 HTML. ent 가 없거나 요금 문장이 바뀌었으면 빈 문자열.
     ent["r"] (구민·시민 등 거주자 요금)가 있으면 표에 거주자 열을, 계산기에 "일반 / 거주자" 선택을 더한다."""
     fee = (p.get("fee") or "").strip()
@@ -922,7 +922,26 @@ def build_fee_block(p, ent):
         seg = (f'<div class="fee-seg" role="group" aria-label="요금 대상 선택"><button type="button" class="fee-sb on" data-m="g">{gl}</button>'
                f'<button type="button" class="fee-sb" data-m="r">{rl}</button></div>\n      ')
 
-    if mode == "free":
+    # [ADD] 2026-12-17: 주차 시간별 요금표가 있는 장소는 직접 입력 칸 대신 "주차 시간"을 골라 주차요금이 자동으로 합계에 들어가게 한다(주차 계산기 합침).
+    pk_rate = None
+    if _pk_valid(p, pk_ent):
+        pk_rate = {k: int(pk_ent.get(k) or 0) for k in ("fm", "bm", "bf", "um", "uf", "mx")}
+    if pk_rate is not None:
+        _dm = 60
+        park = _pk_fee(pk_rate, _dm)
+        total = admit + park
+        hopts = "".join(f'<option value="{h}"' + (" selected" if h == 1 else "") + f'>{h}시간</option>' for h in range(0, 24))
+        mopts = "".join(f'<option value="{m}">{m}분</option>' for m in range(0, 60, 5))
+        chips = '<button type="button" class="pk-chip" data-m="0">주차 안 해요</button>' + "".join(
+            f'<button type="button" class="pk-chip" data-m="{m}">{_pk_dur_label(m)}</button>' for m in (30, 60, 120, 180, 240))
+        park_html = (
+            '<div class="fee-park fee-parkc"><div class="fee-who"><b>🅿️ 주차요금</b><span>주차 시간을 고르면 요금표대로 자동 계산해 합계에 더해요</span></div>'
+            f'<div class="pk-chips">{chips}</div>'
+            f'<div class="pk-sel"><label>시간 <select class="pk-h" aria-label="주차 시간(시간)">{hopts}</select></label>'
+            f'<label>분 <select class="pk-m" aria-label="주차 시간(분)">{mopts}</select></label></div>'
+            '<div class="pk-o-why"></div></div>'
+        )
+    elif mode == "free":
         park_html = ('<div class="fee-park"><div class="fee-who"><b>🅿️ 주차요금</b><span>' + (html_escape(pk_note) if pk_note else "주차 무료") + '</span></div>'
                      '<div class="fee-pfix">무료</div></div>')
     else:
@@ -937,14 +956,15 @@ def build_fee_block(p, ent):
             f'<label class="fee-pin"><input type="text" inputmode="numeric" class="fee-pk" value="{park}" maxlength="7" aria-label="주차요금(원)"><i>원</i></label></div>'
         )
     calc = (
-        f'    <div class="fee-box fee-calc" id="fee-calc" data-park="{"fixed" if mode == "free" else "input"}">\n'
+        f'    <div class="fee-box fee-calc" id="fee-calc" data-park="{"rate" if pk_rate is not None else ("fixed" if mode == "free" else "input")}"'
+        + (" data-rate='" + json.dumps(pk_rate, separators=(",", ":")) + "'" if pk_rate is not None else "") + '>\n'
         '      <h3 class="fee-h">🧮 이용요금 계산기</h3>\n'
-        '      <p class="fee-basis">인원을 고르면 이용요금과 주차요금을 따로 더해 합계를 보여 드려요.</p>\n'
+        '      <p class="fee-basis">' + ('인원과 주차 시간을 고르면 이용요금과 주차요금을 더해 합계를 보여 드려요.' if pk_rate is not None else '인원을 고르면 이용요금과 주차요금을 따로 더해 합계를 보여 드려요.') + '</p>\n'
         f'      {seg}{steps}\n'
         f'      {park_html}\n'
         '      <div class="fee-sum" aria-live="polite">'
         f'<div class="fee-line"><span>이용요금</span><b class="fee-o-admit">{_won(admit) if admit else "무료"}</b></div>'
-        f'<div class="fee-line"><span>+ 주차요금</span><b class="fee-o-park">{_won(park) if park else ("무료" if mode == "free" else "0원")}</b></div>'
+        f'<div class="fee-line"><span>+ 주차요금</span><b class="fee-o-park">{_won(park) if park else ("무료" if (mode == "free" or pk_rate is not None) else "0원")}</b></div>'
         f'<div class="fee-line fee-total"><span>= 합계</span><b class="fee-o-total">{_won(total) if total else "무료"}</b></div>'
         '</div>\n'
         '      <p class="fee-foot">정가 기준 예상 금액이에요. 실제 요금은 방문 전 공식 안내에서 확인해 주세요.</p>\n'
@@ -1033,9 +1053,16 @@ def _pk_dur_label(m):
     h, mm = divmod(m, 60)
     return (f"{h}시간" if h else "") + (f" {mm}분" if mm and h else (f"{mm}분" if mm else ""))
 
-def build_parking_block(p, ent):
+def _pk_valid(p, ent):
+    """주차 요금표 데이터가 이 장소의 지금 parkingNote 와 맞는지(맞아야 표·계산에 쓴다)."""
     note = re.sub(r"\s+", " ", str(p.get("parkingNote") or "")).strip()
-    if not ent or p.get("parking") != "paid" or not note or ent.get("h") != _fee_fp(note):
+    return bool(ent and p.get("parking") == "paid" and note and ent.get("h") == _fee_fp(note))
+
+
+def build_parking_block(p, ent, calc=True):
+    # [CHANGE] 2026-12-17: calc=False 면 시간별 요금표만 만든다(이용요금 계산기가 있는 장소는 그 계산기 안에 주차 시간 선택을 합쳤다).
+    note = re.sub(r"\s+", " ", str(p.get("parkingNote") or "")).strip()
+    if not _pk_valid(p, ent):
         return ""
     r = {k: int(ent.get(k) or 0) for k in ("fm", "bm", "bf", "um", "uf", "mx")}
     flat = (r["bm"] >= 1440 and not r["um"])
@@ -1071,6 +1098,8 @@ def build_parking_block(p, ent):
            f'      <p class="fee-foot">주차장 안내 문구({html_escape(note[:70])}{"…" if len(note) > 70 else ""})를 계산한 값이에요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n')
         + '    </div>\n'
     )
+    if not calc:
+        return table
     # 계산기 (기본 1시간)
     dflt = 60
     f0 = _pk_fee(r, dflt)
@@ -1420,7 +1449,9 @@ def main():
         _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
 
         # [ADD] 2026-12-17: 이용요금 표·계산기와 주차 요금표·계산기를 각각 데이터가 있을 때 넣는다(둘 다 있으면 이용요금 → 주차 순서).
-        _fee_html = build_fee_block(p, fee_tbl.get(cid)) + build_parking_block(p, pk_tbl.get(cid)) + build_exp_block(p, exp_tbl.get(cid))
+        _fb = build_fee_block(p, fee_tbl.get(cid), pk_tbl.get(cid))
+        # 이용요금 계산기가 있는 장소는 주차 계산기를 따로 두지 않고 그 계산기에 합쳤다(주차 시간별 요금표만 남긴다).
+        _fee_html = _fb + build_parking_block(p, pk_tbl.get(cid), calc=not _fb) + build_exp_block(p, exp_tbl.get(cid))
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
