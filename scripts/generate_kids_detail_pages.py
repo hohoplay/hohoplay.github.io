@@ -953,6 +953,47 @@ def build_fee_block(p, ent):
     return table + calc
 
 
+# [ADD] 2026-12-17: "🎈 어떤 체험이 있나요?" 표 (무료 체험형 시설 등)
+#   - data/kids_experience_table.json 에 있는 장소만 만든다. 그 파일은 각 장소의 소개 글(overview)·한 줄 설명(desc)에 적힌 내용만 옮겼고,
+#     h(소개 글 지문)가 지금 글과 다르면 표를 만들지 않는다(글이 바뀌었는데 예전 표가 남는 일을 막는다).
+#   - rows: [체험·공간, 어떤 활동인지, 대상·예약·참고]. 비어 있는 칸은 "–". 세 번째 칸이 전부 비어 있으면 그 열을 빼고 2열로 그린다.
+def _exp_fp(p):
+    return _hashlib.sha1((((p.get("overview") or "") + "|" + (p.get("desc") or "")).encode("utf-8"))).hexdigest()[:10]
+
+
+def build_exp_block(p, ent):
+    if not ent or ent.get("h") != _exp_fp(p):
+        return ""
+    rows = [r for r in (ent.get("rows") or []) if r and str(r[0]).strip()]
+    if len(rows) < 2:
+        return ""
+    has3 = any(len(r) > 2 and str(r[2]).strip() for r in rows)
+    has2 = any(len(r) > 1 and str(r[1]).strip() for r in rows)
+    dash = '<span class="ex-dash">–</span>'
+    body = ""
+    for r in rows:
+        nm = html_escape(str(r[0]).strip())
+        wh = html_escape(str(r[1]).strip()) if len(r) > 1 and str(r[1]).strip() else ""
+        who = html_escape(str(r[2]).strip()) if len(r) > 2 and str(r[2]).strip() else ""
+        cells = f'<td class="ex-n" data-l="체험">{nm}</td>'
+        if has2:
+            cells += f'<td class="ex-w{"" if wh else " ex-e"}" data-l="활동">{wh or dash}</td>'
+        if has3:
+            cells += f'<td class="ex-x{"" if who else " ex-e"}" data-l="대상·예약">{who or dash}</td>'
+        body += f"<tr>{cells}</tr>"
+    head = "<th>체험·공간</th>" + ("<th>어떤 활동이에요?</th>" if has2 else "") + ("<th>대상·예약·참고</th>" if has3 else "")
+    note = (ent.get("note") or "").strip()
+    return (
+        '    <div class="fee-box ex-box" id="exp-table">\n'
+        '      <h3 class="fee-h">🎈 어떤 체험이 있나요?</h3>\n'
+        '      <p class="fee-basis">소개 글에 적힌 내용을 표로 정리했어요.</p>\n'
+        f'      <table class="fee-tbl ex-tbl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>\n'
+        + (f'      <p class="ex-note">💡 {html_escape(note)}</p>\n' if note else "")
+        + '      <p class="fee-foot">소개 글에 적힌 내용만 옮겼어요. 운영 시간·예약·대상은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n'
+        '    </div>\n'
+    )
+
+
 # [ADD] 2026-12-17: 주차 시간별 요금표 + 주차요금 계산기 (이용요금이 무료이고 주차가 유료인 장소 등, 요금 표·계산기가 없는 장소의 "이용요금" 줄 아래)
 #   - data/kids_parking_table.json 에 있는 장소만 만든다. 그 파일은 각 장소 parkingNote 에 적힌 요금 규칙(기본 시간·단위 시간·1일 최대 등)만 옮겼고,
 #     h(parkingNote 지문)가 지금 문장과 다르면 표를 만들지 않는다.
@@ -1086,6 +1127,17 @@ def main():
         except Exception as _e:   # 파일이 깨져 있어도 페이지 생성은 계속한다
             print(f"[경고] kids_fee_table.json 을 읽지 못해 요금 표를 건너뜁니다: {_e}")
             fee_tbl = {}
+
+    # [ADD] 2026-12-17: "어떤 체험이 있나요?" 표 데이터(data/kids_experience_table.json). 없으면 넣지 않는다.
+    exp_tbl_path = data_path.parent / "kids_experience_table.json"
+    exp_tbl = {}
+    if exp_tbl_path.exists():
+        try:
+            with open(exp_tbl_path, "r", encoding="utf-8") as f:
+                exp_tbl = (json.load(f) or {}).get("items", {}) or {}
+        except Exception as _e:
+            print(f"[경고] kids_experience_table.json 을 읽지 못해 체험 표를 건너뜁니다: {_e}")
+            exp_tbl = {}
 
     # [ADD] 2026-12-17: 주차 요금표·계산기용 데이터(data/kids_parking_table.json). 없으면 넣지 않는다.
     pk_tbl_path = data_path.parent / "kids_parking_table.json"
@@ -1368,7 +1420,7 @@ def main():
         _sec_faq = section_faq(p, _n, title, _am_sum, fee, hours, cid)
 
         # [ADD] 2026-12-17: 이용요금 표·계산기와 주차 요금표·계산기를 각각 데이터가 있을 때 넣는다(둘 다 있으면 이용요금 → 주차 순서).
-        _fee_html = build_fee_block(p, fee_tbl.get(cid)) + build_parking_block(p, pk_tbl.get(cid))
+        _fee_html = build_fee_block(p, fee_tbl.get(cid)) + build_parking_block(p, pk_tbl.get(cid)) + build_exp_block(p, exp_tbl.get(cid))
         html_out = (
             template.replace("{{TITLE}}", html_escape(title))
             .replace("{{ADDR}}", html_escape(addr))
