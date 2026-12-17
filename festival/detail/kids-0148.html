@@ -98,6 +98,30 @@
   .pk-cap{font-style:normal;font-size:11px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
   .fee-tbl .tf-n{white-space:normal;width:auto}
   .tf-extrow.off{display:none}
+  /* [ADD] 2026-12-17: 운영 달력(오늘부터 7일) */
+  .wk-today{margin:0 0 8px;font-size:14px;line-height:1.55;color:#1e293b}
+  .wk-today:empty{display:none}
+  .wk-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+  .wk-nav button{width:38px;height:34px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:10px;font-size:14px;font-weight:900;cursor:pointer}
+  .wk-nav button:disabled{opacity:.35;cursor:default}
+  .wk-range{font-size:13px;font-weight:800;color:#334155}
+  .wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .wk-c{border:1px solid #e2e8f0;border-radius:10px;padding:5px 1px 6px;text-align:center;background:#fff;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .wk-c .mo{font-size:10px;color:#94a3b8;font-weight:700;line-height:1.2}
+  .wk-c .dw{font-size:11px;font-weight:800;color:#64748b;line-height:1.3}
+  .wk-c.sat .dw{color:#2563eb}
+  .wk-c.sun .dw{color:#dc2626}
+  .wk-c .dn{font-size:15px;font-weight:900;color:#0f172a;line-height:1.25}
+  .wk-c .hl{font-size:9px;font-weight:800;color:#dc2626;line-height:1.3}
+  .wk-c .st{font-size:11px;font-weight:900;margin-top:2px}
+  .wk-c .tm{font-size:10px;line-height:1.25;color:#334155;margin-top:2px;font-variant-numeric:tabular-nums}
+  .wk-c.o{background:#ecfdf5;border-color:#a7f3d0}
+  .wk-c.o .st{color:#047857}
+  .wk-c.c{background:#fef2f2;border-color:#fecaca}
+  .wk-c.c .st{color:#b91c1c}
+  .wk-c.u{background:#f1f5f9}
+  .wk-c.past{opacity:.45}
+  .wk-c.today{border:2px solid #4f46e5;box-shadow:0 0 0 2px rgba(79,70,229,.15)}
   .fee-parkc{display:block}
   .fee-parkc .fee-who{margin-bottom:8px}
   .fee-parkc .pk-o-why{margin-top:8px}
@@ -192,6 +216,14 @@
       <p class="fee-foot">정가 기준 예상 금액이에요. 실제 요금은 방문 전 공식 안내에서 확인해 주세요.</p>
     </div>
     <div class="detail-row"><div class="detail-label">운영시간</div><div class="detail-value">화~일요일 09:00~18:00, 매주 월요일 정기휴무</div></div>
+    <div class="fee-box wk-box" id="wk-cal" data-wk='{&quot;w&quot;:[&quot;&quot;,&quot;09:00-18:00&quot;,&quot;09:00-18:00&quot;,&quot;09:00-18:00&quot;,&quot;09:00-18:00&quot;,&quot;09:00-18:00&quot;,&quot;09:00-18:00&quot;]}'>
+      <h3 class="fee-h">📅 운영 달력</h3>
+      <p class="wk-today" aria-live="polite"></p>
+      <div class="wk-nav"><button type="button" class="wk-prev" disabled aria-label="이전 주">◀</button><span class="wk-range">이번 주</span><button type="button" class="wk-next" aria-label="다음 주">▶</button></div>
+      <div class="wk-grid"><div class="wk-c c"><span class="dw">월</span><span class="st">휴무</span></div><div class="wk-c o"><span class="dw">화</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div><div class="wk-c o"><span class="dw">수</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div><div class="wk-c o"><span class="dw">목</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div><div class="wk-c o"><span class="dw">금</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div><div class="wk-c o"><span class="dw">토</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div><div class="wk-c o"><span class="dw">일</span><span class="st">운영</span><span class="tm">09:00<br>18:00</span></div></div>
+      <p class="ex-note">📌 매주 월요일 휴무</p>
+      <p class="fee-foot">정기 휴무 기준이에요. 임시 휴무·행사 일정은 반영되지 않아 방문 전 공식 안내를 꼭 확인해 주세요.</p>
+    </div>
     <div class="detail-row"><div class="detail-label">정보 출처</div><div class="detail-value">요금·운영시간·소개: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)<br>우리 가족 체크: 호호플레이가 따로 정리<br>사진: 한국관광공사(kto.visitkorea.or.kr) 제공 · 공공누리 이용조건 적용 · <a href="https://knto.or.kr/helpdeskCopyrightguide" target="_blank" rel="noopener nofollow" style="color:inherit;text-decoration:underline">저작권 보호정책</a></div></div>
   </div>
 
@@ -402,6 +434,7 @@
 <script src="/festival/fee-calc.js?v=20261217a" defer></script>
 <script src="/festival/parking-calc.js?v=20261217a" defer></script>
 <script src="/festival/time-fee-calc.js?v=20261217a" defer></script>
+<script src="/festival/hours-week.js?v=20261217a" defer></script>
 <script src="/festival/toc-remote.js?v=20261127a" defer></script>
 </body>
 </html>
