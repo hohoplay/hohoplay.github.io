@@ -363,6 +363,20 @@
       }
       wrapper.addEventListener('mouseenter', on);
       wrapper.addEventListener('focusin', on);
+      /* [ADD] 2026-12-17 첫 접속 때 이 파일은 페이지가 다 뜬 뒤(footer.html → 숨은 이미지 onload)에야 도착한다.
+       *  그 전에 마우스를 이미 "플레이하기" 위에 올려 두었다면 mouseenter 를 놓쳐 옛 목록 메뉴가 그대로 떠 있었다
+       *  (마우스를 뺐다 다시 올리면 큰 메뉴로 바뀜). → 도착한 순간 이미 올라가 있으면 바로 큰 메뉴로 바꾼다.
+       *  브라우저가 hover 상태를 갱신하는 데 걸리는 시간을 감안해 몇 번 더 확인한다. 큰 메뉴가 이미 만들어졌으면 아무 일도 안 한다. */
+      function catchUp() {
+        try {
+          if (ready === true) return;
+          if (wrapper.matches(':hover') || wrapper.contains(document.activeElement)) on();
+        } catch (e) {}
+      }
+      catchUp();
+      setTimeout(catchUp, 250);
+      setTimeout(catchUp, 800);
+      setTimeout(catchUp, 2000);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
