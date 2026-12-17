@@ -871,7 +871,11 @@ def build_fee_block(p, ent):
     if c is not None:
         _ca = html_escape(ent.get("ca") or "성인")
         _cc = html_escape(ent.get("cc") or "어린이")
-        combos = [("2인", f"{_ca} 1 + {_cc} 1", 1, 1), ("3인", f"{_ca} 2 + {_cc} 1", 2, 1), ("4인", f"{_ca} 2 + {_cc} 2", 2, 2), ("5인", f"{_ca} 2 + {_cc} 3", 2, 3)]
+        if c == 0 and ent.get("fz"):
+            # [ADD] 2026-12-17: 일정 나이 미만은 무료·그 이상은 같은 요금인 곳(예: 36개월 미만 무료·이상 4,000원) — 무료 영유아가 섞인 구성을 보여 준다.
+            combos = [("2인", f"{_ca} 1 + {_cc} 1", 1, 1), ("3인", f"{_ca} 2 + {_cc} 1", 2, 1), ("4인", f"{_ca} 3 + {_cc} 1", 3, 1), ("5인", f"{_ca} 3 + {_cc} 2", 3, 2)]
+        else:
+            combos = [("2인", f"{_ca} 1 + {_cc} 1", 1, 1), ("3인", f"{_ca} 2 + {_cc} 1", 2, 1), ("4인", f"{_ca} 2 + {_cc} 2", 2, 2), ("5인", f"{_ca} 2 + {_cc} 3", 2, 3)]
         for lab, name, na, nc in combos:
             rows.append(row(lab, name, a * na + c * nc, (ra * na + rc * nc) if has_r else None))
     else:
@@ -892,7 +896,7 @@ def build_fee_block(p, ent):
 
     # 계산기
     mode, pk_amt, pk_note = _parking_info(p)
-    da, dc = 1, (1 if c is not None else 0)
+    da, dc = 1, (1 if (c is not None and not (c == 0 and ent.get("fz"))) else 0)
     admit = a * da + (c or 0) * dc
     park = pk_amt if mode in ("paid-auto",) else 0
     total = admit + park
