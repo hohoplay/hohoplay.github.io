@@ -1020,8 +1020,9 @@ def build_parking_block(p, ent):
         '      <h3 class="fee-h">🅿️ 주차 시간별 요금표</h3>\n'
         f'      <p class="fee-basis">{html_escape(basis)}' + (f" · {html_escape(extra)}" if extra else "") + '</p>\n'
         '      <table class="fee-tbl"><thead><tr><th>주차 시간</th><th>주차요금</th></tr></thead><tbody>' + body + '</tbody></table>\n'
-        f'      <p class="fee-foot">주차장 안내 문구({html_escape(note[:70])}{"…" if len(note) > 70 else ""})를 계산한 값이에요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n'
-        '    </div>\n'
+        + (f'      <p class="fee-foot">{html_escape(ent["src"])} 기준으로 계산한 값이에요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n' if ent.get("src") else
+           f'      <p class="fee-foot">주차장 안내 문구({html_escape(note[:70])}{"…" if len(note) > 70 else ""})를 계산한 값이에요. 요금은 바뀔 수 있어 방문 전 확인해 주세요.</p>\n')
+        + '    </div>\n'
     )
     # 계산기 (기본 1시간)
     dflt = 60
