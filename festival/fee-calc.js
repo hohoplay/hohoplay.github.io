@@ -23,11 +23,19 @@
         var v = parseInt(String(pk.value || '').replace(/[^0-9]/g, ''), 10);
         return isNaN(v) ? 0 : v;
       }
+      var mode = 'g';   // g=일반, r=거주자(구민·시민 등). 거주자 요금이 있는 장소에만 선택 버튼이 있다.
+      function unitPrice(row) {
+        var v = (mode === 'r' && row.hasAttribute('data-pr')) ? row.getAttribute('data-pr') : row.getAttribute('data-p');
+        return parseInt(v, 10) || 0;
+      }
       function calc() {
         var admit = 0;
         for (var i = 0; i < rows.length; i++) {
           var n = parseInt(rows[i].querySelector('.fee-cnt').textContent, 10) || 0;
-          admit += n * (parseInt(rows[i].getAttribute('data-p'), 10) || 0);
+          var up = unitPrice(rows[i]);
+          admit += n * up;
+          var u = rows[i].querySelector('.fee-u');
+          if (u) u.textContent = up ? won(up) : '무료';
         }
         var park = parkValue();
         oAdmit.textContent = admit ? won(admit) : '무료';
@@ -35,6 +43,14 @@
         oTotal.textContent = (admit + park) ? won(admit + park) : '무료';
       }
 
+      var segs = box.querySelectorAll('.fee-sb');
+      for (var s = 0; s < segs.length; s++) {
+        segs[s].addEventListener('click', function () {
+          mode = this.getAttribute('data-m') === 'r' ? 'r' : 'g';
+          for (var q = 0; q < segs.length; q++) segs[q].classList.toggle('on', segs[q] === this);
+          calc();
+        });
+      }
       box.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('.fee-b');
         if (!b || !box.contains(b)) return;
