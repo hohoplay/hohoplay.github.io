@@ -90,6 +90,15 @@
     background: #f1f5f9; color: #475569; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, monospace;
   }
   .post-item .hid:hover { background: #e2e8f0; color: #1e293b; }
+  /* [ADD] 2026-12-18: 📌 고정글 — 같은 번호로 계속 고쳐 쓰는 글(축제·시즌 글)을 일반 글과 구분해서 보여준다. */
+  .post-item.pinned { background: #fffbeb; border-color: #fcd34d; }
+  .post-item .pin { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f59e0b; color: #fff; white-space: nowrap; }
+  .post-item .pinBtn { background: #f1f5f9; color: #92400e; }
+  .post-item.pinned .pinBtn { background: #fef3c7; }
+  #pinRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  #pinRow button { background: #f1f5f9; color: #1e293b; font-size: 13px; padding: 8px 12px; }
+  #pinRow button.on { background: #f59e0b; color: #fff; }
+  #pinStatus { font-size: 12px; color: #94a3b8; }
   #listMsg { font-size: 13px; color: #94a3b8; }
   #refreshBtn { background: #f1f5f9; color: #1e293b; font-size: 13px; padding: 8px 12px; margin-bottom: 12px; }
   #searchRow { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -133,6 +142,12 @@
   <option value="호호 매거진">호호 매거진</option>
 </select>
 
+<div class="row" style="margin-top:4px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px">
+  <input type="checkbox" id="pinPost" style="width:auto;">
+  <label style="margin:0;color:#92400e;font-weight:800" for="pinPost">📌 고정글 (같은 번호로 계속 고쳐 쓰는 글 — 지역 축제·시즌 글)</label>
+  <span style="flex-basis:100%;font-size:12px;color:#92400e;line-height:1.6">체크하면 아래 게시글 목록에서 일반 글과 구분되어 맨 위에 📌로 표시됩니다. 공개 화면에는 아무 표시도 나오지 않습니다. 이후 수정은 같은 번호.html 파일을 끌어다 놓으면 됩니다.</span>
+</div>
+
 <label>작성자</label>
 <input type="text" id="author" placeholder="예: HOHO PLAY" value="HOHO PLAY">
 
@@ -172,6 +187,11 @@
 </div>
 <p id="searchHint">숫자만 입력하면 오른쪽 끝의 글 번호(84.html)로 찾습니다 — 관리자 키 없이 되고, 수정·삭제 버튼도 바로 나옵니다. 제목·본문 검색(예: 본문에 박힌 옛날 링크)은 관리자 키가 필요하고, 본문 속 숫자를 찾으려면 "82"처럼 따옴표로 감싸세요.</p>
 <button id="refreshBtn" onclick="loadPosts()">↻ 새로고침</button>
+<div id="pinRow">
+  <button type="button" id="pinAllBtn" class="on" onclick="setPinFilter(false)">전체</button>
+  <button type="button" id="pinOnlyBtn" onclick="setPinFilter(true)">📌 고정글만</button>
+  <span id="pinStatus"></span>
+</div>
 <div id="dropZone" title="클릭해서 파일 선택도 가능">📂 <b>HTML 파일을 여기에 끌어다 놓기</b> (또는 클릭해서 선택)<br>파일 이름이 <b>31.html</b> 이면 31번 글 본문을 교체합니다. 여러 파일을 한꺼번에 놓아도 됩니다.<br><span style="font-size:12px">특정 글 줄 위에 파일을 놓으면 그 글만 교체합니다.</span></div>
 <input type="file" id="dropFile" accept=".html,.htm,text/html" multiple style="display:none">
 <div id="dropMsg"></div>
@@ -224,6 +244,11 @@ let pollEditingId = null;
 let fullPostsCache = null;
 // [ADD] 글 번호(html 번호) 검색용 — 공개 목록(/posts)은 관리자 키 없이 받을 수 있어서 목록을 불러올 때 같이 보관한다.
 let publicPostsCache = null;
+// [ADD] 2026-12-18: 📌 고정글 — 글 번호 집합, 현재 목록, 필터 상태
+let pinnedIds = new Set();
+let listPosts = [];
+let pinOnly = false;
+let pinLoadedKey = null; // 마지막으로 📌 표시를 불러올 때 쓴 관리자 키(같은 키로 다시 불러오지 않도록)
 
 // ── 관리자 키 기억하기 ──
 window.addEventListener('DOMContentLoaded', () => {
@@ -232,6 +257,9 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('adminKey').value = savedKey;
     document.getElementById('rememberKey').checked = true;
   }
+  document.getElementById('adminKey').addEventListener('change', () => {
+    if (document.getElementById('adminKey').value.trim() !== pinLoadedKey) loadPosts();
+  });
   loadPosts();
   loadPolls();
   renderPollPresets();
@@ -347,8 +375,21 @@ function onRawToggle() {
   document.getElementById('rawHint').style.display = isRawMode() ? 'block' : 'none';
 }
 
-function wrapRawHtml(inner) {
-  return RAW_MARK + '<div class="hh-raw" style="white-space:normal">' + inner.trim() + '</div>';
+// [ADD] 2026-12-18: 📌 고정글 표시 — 본문 안에 보이지 않는 HTML 주석(<!--HH-PIN-->)으로 저장한다.
+// 공개 화면에는 나오지 않고, 이 관리 화면에서만 읽어 배지·정렬·필터에 쓴다. (서버·생성 스크립트 수정 불필요)
+const PIN_MARK = '<!--HH-PIN-->';
+const RAW_OPEN = '<div class="hh-raw" style="white-space:normal">';
+function isPinnedContent(c) { return String(c || '').indexOf(PIN_MARK) !== -1; }
+function stripPin(c) { return String(c || '').split(PIN_MARK).join(''); }
+function setPinnedContent(c, pinned) {
+  const base = stripPin(c);
+  if (!pinned) return base;
+  const head = RAW_MARK + RAW_OPEN;
+  return base.indexOf(head) === 0 ? head + PIN_MARK + base.slice(head.length) : PIN_MARK + base;
+}
+
+function wrapRawHtml(inner, pinned) {
+  return RAW_MARK + RAW_OPEN + (pinned ? PIN_MARK : '') + inner.trim() + '</div>';
 }
 
 function unwrapRawHtml(stored) {
@@ -475,12 +516,15 @@ function renderPostItems(posts, term) {
         snippet = `<div style="flex-basis:100%;font-size:12px;color:#64748b;margin-top:2px;padding-top:6px;border-top:1px dashed #e2e8f0">${highlightMatch(raw, term)}</div>`;
       }
     }
+    const pinned = pinnedIds.has(Number(p.id));
     return `
-      <div class="post-item" data-id="${Number(p.id)}">
+      <div class="post-item${pinned ? ' pinned' : ''}" data-id="${Number(p.id)}">
+        ${pinned ? '<span class="pin">📌 고정</span>' : ''}
         <span class="cat">${escapeHtml(p.category)}</span>
         <span class="title">${highlightMatch(p.title, term)}</span>
         <span class="date">${formatDate(p.created_at)}</span>
         <button class="editBtn" onclick="editPost(${p.id})">수정</button>
+        <button class="pinBtn" onclick="togglePin(${p.id})" title="고정글 표시를 켜거나 끕니다(본문은 그대로)">${pinned ? '📌 해제' : '📌 고정'}</button>
         <button class="deleteBtn" onclick="deletePost(${p.id})">삭제</button>
         <a class="hid" href="${postPagePath(p)}" target="_blank" rel="noopener" title="공개 주소: ${postPagePath(p)}">${Number(p.id)}.html</a>
         ${snippet}
@@ -501,6 +545,7 @@ async function submitPost() {
   const author = document.getElementById('author').value.trim();
   const title = document.getElementById('title').value.trim();
   const rawContent = document.getElementById('content').value.trim();
+  const pinned = document.getElementById('pinPost').checked;
 
   if (!adminKey || !author || !title || !rawContent) {
     msg.className = 'err';
@@ -523,7 +568,7 @@ async function submitPost() {
     if (hosts.length && !confirm('다른 사이트 이미지 주소가 들어 있습니다(' + hosts.join(', ') + ').\n그 사이트가 막거나 주소가 바뀌면 사진이 깨지고, 저작권·이용 조건 문제가 생길 수 있습니다.\n그래도 등록할까요?')) {
       return;
     }
-    content = wrapRawHtml(rawContent);
+    content = wrapRawHtml(rawContent, pinned);
   } else {
     // HTML처럼 보이는데 체크가 꺼져 있으면 태그가 글자로 보이는 사고를 막는다.
     if (/^<\s*(div|table|figure|img|section|p|h[1-6]|ul|ol)\b/i.test(rawContent)) {
@@ -531,7 +576,7 @@ async function submitPost() {
       msg.textContent = '내용이 HTML처럼 시작합니다. "HTML 그대로 올리기"를 체크하고 다시 눌러주세요.';
       return;
     }
-    content = convertContentToHtml(rawContent);
+    content = (pinned ? PIN_MARK : '') + convertContentToHtml(rawContent);
   }
 
   btn.disabled = true;
@@ -556,7 +601,7 @@ async function submitPost() {
       msg.textContent = `${isEdit ? '수정' : '등록'} 실패: ${data.error || res.status}`;
     } else {
       msg.className = 'ok';
-      msg.textContent = isEdit ? '수정 완료!' : `등록 완료! (글 ID: ${data.id})`;
+      msg.textContent = (isEdit ? '수정 완료!' : `등록 완료! (글 ID: ${data.id})`) + (pinned ? ' 📌 고정글로 저장됨' : '');
       cancelEdit();
       loadPosts();
     }
@@ -572,6 +617,7 @@ async function submitPost() {
 function cancelEdit() {
   editingId = null;
   document.getElementById('category').value = '공지사항';
+  document.getElementById('pinPost').checked = false;
   document.getElementById('title').value = '';
   document.getElementById('content').value = '';
   document.getElementById('submitBtn').textContent = '등록하기';
@@ -603,16 +649,82 @@ async function loadPosts() {
     const data = await res.json();
     const posts = data.posts || [];
     publicPostsCache = posts;
+    listPosts = posts;
+    pinnedIds = new Set();
 
-    if (posts.length === 0) {
-      listMsg.textContent = '등록된 게시글이 없습니다.';
-      return;
+    // [ADD] 📌 고정글 표시는 본문 속 주석이라, 본문까지 주는 관리자 목록으로만 알 수 있다.
+    // 관리자 키가 입력돼 있을 때만 한 번 더 불러온다(실패해도 평소 목록은 그대로 보인다).
+    const st = document.getElementById('pinStatus');
+    const key = document.getElementById('adminKey').value.trim();
+    pinLoadedKey = key;
+    st.textContent = '';
+    if (!key) {
+      st.textContent = '관리자 키를 입력하면 📌 고정글 표시가 보입니다.';
+    } else {
+      try {
+        const r2 = await fetch(`${WORKER_API}/admin/posts?key=${encodeURIComponent(key)}&_=${Date.now()}`, { cache: 'no-store' });
+        const d2 = await r2.json();
+        if (r2.ok && Array.isArray(d2.posts)) {
+          fullPostsCache = d2.posts;
+          pinnedIds = new Set(d2.posts.filter(p => isPinnedContent(p.content)).map(p => Number(p.id)));
+          st.textContent = pinnedIds.size ? `📌 고정글 ${pinnedIds.size}개` : '📌 고정글 없음';
+        } else {
+          st.textContent = '키가 맞지 않아 📌 표시를 불러오지 못했습니다.';
+        }
+      } catch (e2) {
+        st.textContent = '📌 표시를 불러오지 못했습니다.';
+      }
     }
-    listMsg.textContent = '';
-    listEl.innerHTML = renderPostItems(posts, '');
+    renderMainList();
   } catch (e) {
     listMsg.textContent = `목록을 불러오지 못했습니다: ${e.message}`;
   }
+}
+
+// [ADD] 2026-12-18: 평소 목록 그리기 — 고정글을 맨 위로, "📌 고정글만" 필터 적용.
+function renderMainList() {
+  const listEl = document.getElementById('postList');
+  const listMsg = document.getElementById('listMsg');
+  document.getElementById('pinAllBtn').classList.toggle('on', !pinOnly);
+  document.getElementById('pinOnlyBtn').classList.toggle('on', pinOnly);
+  let posts = listPosts.slice();
+  if (pinOnly) posts = posts.filter(p => pinnedIds.has(Number(p.id)));
+  posts.sort((a, b) => (pinnedIds.has(Number(b.id)) - pinnedIds.has(Number(a.id))) || (Number(b.id) - Number(a.id)));
+  if (listPosts.length === 0) {
+    listMsg.textContent = '등록된 게시글이 없습니다.';
+    listEl.innerHTML = '';
+    return;
+  }
+  if (posts.length === 0) {
+    listMsg.textContent = pinOnly ? '고정글이 아직 없습니다. 글 줄의 "📌 고정" 버튼이나 등록 화면의 체크로 만들 수 있습니다.' : '';
+    listEl.innerHTML = '';
+    return;
+  }
+  listMsg.textContent = '';
+  listEl.innerHTML = renderPostItems(posts, '');
+}
+
+function setPinFilter(on) {
+  pinOnly = !!on;
+  document.getElementById('searchInput').value = '';
+  renderMainList();
+}
+
+// [ADD] 2026-12-18: 글 줄의 "📌 고정/해제" 버튼 — 본문 내용은 그대로 두고 표시만 켜거나 끈다.
+async function togglePin(id) {
+  const adminKey = getAdminKey();
+  if (!adminKey) { alert('관리자 키를 먼저 입력해주세요.'); return; }
+  let post;
+  try { post = await fetchPostFull(id); } catch (e) { alert(e.message); return; }
+  const was = isPinnedContent(post.content);
+  const q = was
+    ? `${id}번 「${post.title}」의 📌 고정글 표시를 해제할까요?\n(본문 내용은 그대로입니다)`
+    : `${id}번 「${post.title}」을 📌 고정글로 표시할까요?\n(본문 내용은 그대로입니다. 공개 화면에는 표시가 나오지 않습니다)`;
+  if (!confirm(q)) return;
+  try {
+    await putPost(adminKey, post, setPinnedContent(post.content, !was));
+  } catch (e) { alert('저장 실패: ' + e.message); return; }
+  loadPosts();
 }
 
 // ── 내용 검색 ──
@@ -682,6 +794,7 @@ async function searchPosts() {
         return;
       }
       fullPostsCache = data.posts || [];
+      pinnedIds = new Set(fullPostsCache.filter(p => isPinnedContent(p.content)).map(p => Number(p.id)));
     }
 
     const lower = term.toLowerCase();
@@ -766,13 +879,14 @@ async function editPost(id) {
     document.getElementById('author').value = post.author;
     document.getElementById('title').value = post.title;
     // HTML 모드로 저장된 글은 ## 규칙으로 되돌리지 않고(표·이미지가 사라지므로) 입력했던 HTML을 그대로 복원한다.
-    const rawInner = unwrapRawHtml(post.content);
+    document.getElementById('pinPost').checked = isPinnedContent(post.content);
+    const rawInner = unwrapRawHtml(stripPin(post.content));
     if (rawInner !== null) {
       document.getElementById('rawHtml').checked = true;
       document.getElementById('content').value = rawInner;
     } else {
       document.getElementById('rawHtml').checked = false;
-      document.getElementById('content').value = convertHtmlToMarkdown(post.content);
+      document.getElementById('content').value = convertHtmlToMarkdown(stripPin(post.content));
     }
     onRawToggle();
     document.getElementById('submitBtn').textContent = '수정 완료';
@@ -871,7 +985,7 @@ async function replaceByFiles(jobs, skipped) {
   for (const r of ready) {
     dropSay(`교체 중... (${ok.length + fail.length + 1}/${ready.length})`, '');
     try {
-      await putPost(adminKey, r.post, wrapRawHtml(r.html));
+      await putPost(adminKey, r.post, wrapRawHtml(r.html, isPinnedContent(r.post.content)));
       lastReplaceBackup.push({ post: r.post, content: r.post.content });
       ok.push(r.post.id);
       if (editingId === r.post.id) cancelEdit();
