@@ -827,12 +827,21 @@ def render_post_html(template, post, magazine_titles=None, post_lanes=None):
     # 통째로 지운다. 공지·업데이트 등 다른 카테고리 글은 그대로 두고 표시 주석만 지운다.
     # 템플릿에 이 표시가 없으면(옛 템플릿) 아무것도 지우지 않고 로그만 남긴다.
     social_re = re.compile(r'[ \t]*<!-- HH_SOCIAL_START\b[^>]*-->.*?<!-- HH_SOCIAL_END -->[ \t]*\n?', re.S)
+    # [ADD] 2026-12-18: 매거진 글에서는 제목 위 조회수(👁)를 뺀다(대표님 요청). 템플릿은 그대로 두고
+    # 조회수 표시(<span id="page-view-count">)와 숫자를 채우는 스크립트(page-view-num)만 지운다.
+    # 공지사항·업데이트·게임소개 글은 그대로 둔다.
+    view_span_re = re.compile(r'[ \t]*<span id="page-view-count"[^>]*>.*?</span></span>[ \t]*\n?', re.S)
+    view_script_re = re.compile(r'[ \t]*<script>(?:(?!</script>).)*?page-view-num(?:(?!</script>).)*?</script>[ \t]*\n?', re.S)
     if post.get("category") == MAGAZINE_CATEGORY:
         # [ADD] 2026-11-26: 매거진 글 하단의 "← 커뮤니티 전체로 돌아가기" 링크를 뺀다(대표님 요청).
         # 템플릿(templates/community_post_template.html)은 건드리지 않고, 링크 글자를 가진 <a>/<button>만 지운다.
         html_out, back_removed = _BACK_TO_COMMUNITY_RE.subn("", html_out)
         if back_removed == 0:
             print(f"⚠️ {post['id']}: '커뮤니티 전체로 돌아가기' 링크를 못 찾았습니다 (이미 없거나 템플릿 문구가 다름).", file=sys.stderr)
+        html_out, view_removed = view_span_re.subn("", html_out)
+        html_out, view_script_removed = view_script_re.subn("", html_out)
+        if view_removed == 0 or view_script_removed == 0:
+            print(f"⚠️ {post['id']}: 조회수 표시/스크립트를 못 찾았습니다 (이미 없거나 템플릿이 다름).", file=sys.stderr)
         html_out, removed = social_re.subn("", html_out)
         if removed == 0:
             print(
