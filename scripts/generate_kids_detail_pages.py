@@ -1372,6 +1372,33 @@ def _vc_last_entry_text(hours):
     return " / ".join(got[:2])
 
 
+# [ADD] 2026-12-18: 대표 장소에 공식·관광공사 자료로 확인한 연령/머무는 시간/유모차·편의/예약 요령을 kids_notes.json 새 필드로 넣는다.
+#   새 필드(ages, stay, facility, book, src, verified)는 "우리 가족 체크" 카드에만 쓰고, 출처 문구 판정(_own_note/_tour_note)에는 넣지 않는다.
+_VC_NEW_KEYS = ("ages", "stay", "facility", "book", "src", "verified")
+
+
+def _note_vals(n):
+    return [v for k, v in (n or {}).items() if k not in _VC_NEW_KEYS]
+
+
+def _vc_verified_line(n):
+    """연령·시간·편의·예약 새 필드가 있을 때만 '확인 시점·출처' 한 줄을 만든다."""
+    if not any(str((n or {}).get(k) or "").strip() for k in ("ages", "stay", "facility", "book")):
+        return ""
+    ver = str((n or {}).get("verified") or "").strip()
+    m = re.match(r"^(\d{4})-(\d{2})", ver)
+    when = f"{m.group(1)}년 {int(m.group(2))}월" if m else ""
+    src = str((n or {}).get("src") or "").strip()
+    bits = []
+    if when:
+        bits.append(f"{when}에 확인")
+    if src:
+        bits.append(f"출처: {html_escape(src)}")
+    if not bits:
+        return ""
+    return '      <p class="pt-mynote-sub">' + " · ".join(bits) + ". 운영 정보는 바뀔 수 있으니 방문 전 한 번 더 확인해 주세요.</p>\n"
+
+
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
@@ -1528,9 +1555,9 @@ def main():
         # 요금·운영시간 카드 안에 넣어 눈에 띄게 하고(작은 회색 글씨 푸터와 별개), 확인일 줄 바로 아래에 붙는다.
         _src_lines = ["요금·운영시간·소개: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)"]
         _nv2 = notes.get(cid) or {}
-        if any("한국관광공사 공공데이터 기준" in str(v) for v in _nv2.values()):
+        if any("한국관광공사 공공데이터 기준" in str(v) for v in _note_vals(_nv2)):
             _src_lines.append("주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI)")
-        if any(str(v).strip() and "한국관광공사 공공데이터 기준" not in str(v) for v in _nv2.values()):
+        if any(str(v).strip() and "한국관광공사 공공데이터 기준" not in str(v) for v in _note_vals(_nv2)):
             _src_lines.append("우리 가족 체크: 호호플레이가 따로 정리")
         _src_html = "<br>".join(html_escape(x) for x in _src_lines)
         if image:
@@ -1589,7 +1616,7 @@ def main():
         _unknown = []
         if not _pk_set and not str(_cn.get("access") or "").strip():
             _unknown.append("주차·대중교통")
-        if not str(_cn.get("rules") or "").strip() and not _has_amen:
+        if not str(_cn.get("rules") or "").strip() and not _has_amen and not str(_cn.get("facility") or "").strip():
             _unknown.append("유모차·수유실 등 아이 동반 시설")
         if _unknown:
             _items.append(f"<li><b>아직 확인하지 못한 것</b> — {', '.join(_unknown)}. 필요하면 {_contact} 미리 문의해 보세요.</li>")
@@ -1644,8 +1671,8 @@ def main():
         # 문구가 사실과 어긋났다. 출처를 (1) 운영자 직접 조사 (2) 한국관광공사 공공데이터 (3) 호호플레이가 따로 정리한 가족 체크 로 나눠 적는다.
         _nv = notes.get(cid) or {}
         _tour_marker = "한국관광공사 공공데이터 기준"
-        _tour_note = any(_tour_marker in str(v) for v in _nv.values())
-        _own_note = any(str(v).strip() and _tour_marker not in str(v) for v in _nv.values())
+        _tour_note = any(_tour_marker in str(v) for v in _note_vals(_nv))
+        _own_note = any(str(v).strip() and _tour_marker not in str(v) for v in _note_vals(_nv))
         source_note = "장소 정보: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)"
         if _own_note:
             source_note = "장소 정보: 네이버 플레이스·방문 후기를 참고해 호호플레이가 정리"
@@ -1682,7 +1709,7 @@ def main():
         my_notes = ""
         _n = notes.get(cid) or {}
         # [CHANGE] 2026-11-30: "추천 대상"·"관람 팁"·"주의할 점"은 새 칸(이런 분께 추천 · 이곳 꿀팁)으로 옮겼다 — 같은 글이 두 번 나오지 않게 이 카드에서는 뺀다.
-        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("가족 비용", "familyCost"))]
+        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("연령·이용 조건", "ages"), ("머무는 시간", "stay"), ("유모차·주차 등 편의", "facility"), ("예약 요령", "book"), ("가족 비용", "familyCost"))]
         _rows = [(lbl, txt) for lbl, txt in _rows if txt]
         # [ADD] 2026-11-29: 장소 에디터에서 확인한 주차(무료/유료 + 메모)가 있으면 '주차·교통' 행을 이것으로 바꾼다 → 주차 안내가 한 번만 나온다.
         _pk = str(p.get("parking") or "").strip()
@@ -1704,6 +1731,7 @@ def main():
                     for lbl, txt in _rows
                 )
                 + ('      <p class="pt-mynote-sub">가족 비용은 성인 2명+아이 1명 기준으로 위의 요금 안내를 더한 값이에요. 요금은 바뀔 수 있어요.</p>\n' if any(l == "가족 비용" for l, _t in _rows) else "")
+                + _vc_verified_line(_n)
                 + '    </div>\n'
             )
         # [ADD] 2026-11-29: 장소 에디터에서 확인(체크)한 육아 편의시설(수유실·기저귀교환대·유아의자)만 보여 준다. 체크한 것이 없으면 카드 전체를 생략한다.
