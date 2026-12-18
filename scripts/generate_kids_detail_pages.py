@@ -1632,7 +1632,7 @@ def main():
         if not _pk_set and not str(_cn.get("access") or "").strip():
             _unknown.append("주차·대중교통")
         if not str(_cn.get("rules") or "").strip() and not _has_amen and not str(_cn.get("facility") or "").strip():
-            _unknown.append("유모차·수유실 등 아이 동반 시설")
+            _unknown.append("유모차 대여·수유실 등 편의시설 정보")
         if _unknown:
             _items.append(f"<li><b>아직 확인하지 못한 것</b> — {', '.join(_unknown)}. 필요하면 {_contact} 미리 문의해 보세요.</li>")
         if not _items:
