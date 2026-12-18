@@ -1565,9 +1565,10 @@ def main():
                 '</div></div>\n'
             )
 
+        # [CHG] 2026-12-19: 출처 문구를 "직접 조사해 작성"으로 분명히 함(사진만 한국관광공사 TourAPI, 일부 주차·이용 규칙 안내는 따로 표시).
         # [ADD] 2026-11-27: "정보 출처" 줄 — 운영자가 직접 조사한 정보와 공공기관(한국관광공사) 자료를 구분해 보여준다.
         # 요금·운영시간 카드 안에 넣어 눈에 띄게 하고(작은 회색 글씨 푸터와 별개), 확인일 줄 바로 아래에 붙는다.
-        _src_lines = ["요금·운영시간·소개: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)"]
+        _src_lines = ["소개·요금·운영시간·코스 구성: 호호플레이가 직접 조사해 작성 (장소도 호호플레이가 선정, 공공데이터를 그대로 옮기지 않음)"]
         _nv2 = notes.get(cid) or {}
         if any("한국관광공사 공공데이터 기준" in str(v) for v in _note_vals(_nv2)):
             _src_lines.append("주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI)")
@@ -1687,9 +1688,9 @@ def main():
         _tour_marker = "한국관광공사 공공데이터 기준"
         _tour_note = any(_tour_marker in str(v) for v in _note_vals(_nv))
         _own_note = any(str(v).strip() and _tour_marker not in str(v) for v in _note_vals(_nv))
-        source_note = "장소 정보: 공개된 안내를 확인해 호호플레이가 정리 (장소는 호호플레이가 선정)"
+        source_note = "장소 정보(소개·요금·운영시간): 호호플레이가 직접 조사해 작성 (장소도 호호플레이가 선정, 공공데이터를 그대로 옮기지 않음)"
         if _own_note:
-            source_note = "장소 정보: 네이버 플레이스·방문 후기를 참고해 호호플레이가 정리"
+            source_note = "장소 정보(소개·요금·운영시간): 네이버 플레이스·방문 후기를 참고해 호호플레이가 직접 작성"
         if _tour_note:
             source_note += "<br>주차·이용 규칙 등 일부 안내: 한국관광공사 공공데이터(TourAPI) 기준"
         if image:
