@@ -43,6 +43,13 @@ jobs:
         continue-on-error: true
         run: python scripts/build_region_pages.py
 
+      # [ADD] 2026-12-18: 아이랑 나들이 장소 상세 페이지(festival/detail/kids-*.html)를 data/kids_places.json, data/kids_notes.json 으로 다시 만든다.
+      #   (표준 라이브러리만 사용 — 같은 입력이면 같은 결과라 바뀐 게 없으면 커밋되지 않는다. 이 단계 이름을 바꾸거나 지우면 페이지를 직접 올려야 한다.)
+      # 실패해도 기존 자동 업데이트(축제 데이터 커밋)는 계속되도록 continue-on-error 로 둔다.
+      - name: Build kids place detail pages
+        continue-on-error: true
+        run: python scripts/generate_kids_detail_pages.py
+
       - name: Commit and push if changed
         run: |
           git config --global user.name "github-actions[bot]"
