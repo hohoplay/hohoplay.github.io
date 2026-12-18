@@ -37,11 +37,19 @@ jobs:
         continue-on-error: true
         run: python scripts/build_explore.py
 
+      # [ADD] 2026-12-18: 지역별 축제 상시 페이지(festival/seoul.html)를 새 데이터로 다시 만든다(시범: 서울).
+      # 실패해도 기존 자동 업데이트(축제 데이터 커밋)는 계속되도록 continue-on-error 로 둔다.
+      - name: Build region festival pages
+        continue-on-error: true
+        run: python scripts/build_region_pages.py
+
       - name: Commit and push if changed
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add data/festivals.json data/shelters/ data/shelter_raw_cache.json festival/index.html festival/map.html festival/worldcup.html festival/camping-worldcup.html festival/roulette.html festival/detail/ festival/list.html index.html sitemap.xml
+          # [ADD] 2026-12-18: 지역별 축제 페이지. 파일이 아직 없어도 위 add 가 실패하지 않도록 따로 둔다.
+          git add festival/seoul.html 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "변경 사항 없음 — 커밋 생략"
             exit 0
