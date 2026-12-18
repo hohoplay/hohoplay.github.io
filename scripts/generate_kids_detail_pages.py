@@ -1723,7 +1723,7 @@ def main():
         my_notes = ""
         _n = notes.get(cid) or {}
         # [CHANGE] 2026-11-30: "추천 대상"·"관람 팁"·"주의할 점"은 새 칸(이런 분께 추천 · 이곳 꿀팁)으로 옮겼다 — 같은 글이 두 번 나오지 않게 이 카드에서는 뺀다.
-        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("연령·이용 조건", "ages"), ("머무는 시간", "stay"), ("유모차·주차 등 편의", "facility"), ("예약 요령", "book"), ("가족 비용", "familyCost"))]
+        _rows = [(lbl, html_escape(str(_n.get(k) or "").strip())) for lbl, k in (("주차·교통", "access"), ("이용 규칙", "rules"), ("연령·이용 조건", "ages"), ("시간·운영 정보", "stay"), ("유모차·주차 등 편의", "facility"), ("예약 요령", "book"), ("가족 비용", "familyCost"))]
         _rows = [(lbl, txt) for lbl, txt in _rows if txt]
         # [ADD] 2026-11-29: 장소 에디터에서 확인한 주차(무료/유료 + 메모)가 있으면 '주차·교통' 행을 이것으로 바꾼다 → 주차 안내가 한 번만 나온다.
         _pk = str(p.get("parking") or "").strip()
