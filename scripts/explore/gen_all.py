@@ -306,7 +306,11 @@ if(b.parentNode.classList.contains('subr')){var sec=b.closest('section');sec._ar
 var g=b.parentNode.getAttribute('data-g'),v=b.getAttribute('data-v');
 if(g==='rad'){rad=+v||0}else if(g==='tp')tp=v;else if(g==='pk')pk=v;else fee=v;[].forEach.call(document.querySelectorAll('.fc[data-g='+g+']'),function(el){[].forEach.call(el.children,function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)})});run();});
 secs.forEach(function(sec){var g=sec.querySelector('.grid');g._o=[].slice.call(g.children);});
-document.getElementById('rain').addEventListener('change',function(){var on=this.checked;document.body.classList.toggle('rain',on);document.getElementById('wxn').style.display=on?'':'none';
+/* [ADD] 2026-12-19: 비·눈 예보로 '실내 코스 먼저'가 켜지면 코스 카드 사진도 실내(실외가 아닌) 장소의 실제 사진을 앞으로 옮긴다. 예보가 풀리면 원래 순서로 되돌린다.
+   사진 3칸은 코스 앞 3개 장소 사진(장소가 3곳 미만이면 되풀이)이라 장소 순서와 같다. '사진 준비 중' 그림은 앞으로 옮기지 않는다. */
+function thumbRain(on){cards.forEach(function(c){var box=c.querySelector('.thumbs');if(!box)return;var th=c._th;if(!th){th=c._th=[].slice.call(box.children);var ls=[].slice.call(c.querySelectorAll('ol > li:not(.mv)'));c._ti=th.map(function(el,j){var l=ls.length?ls[j%ls.length]:null,bg=el.style.backgroundImage||'';return !!(l&&!l.classList.contains('wo')&&bg&&bg.indexOf('/data/placeholders/')<0)});}
+var arr=th.slice();if(on)arr=th.map(function(el,j){return {el:el,k:c._ti[j]?0:1,j:j}}).sort(function(a,b){return (a.k-b.k)||(a.j-b.j)}).map(function(x){return x.el});arr.forEach(function(el){box.appendChild(el)});});}
+document.getElementById('rain').addEventListener('change',function(){var on=this.checked;document.body.classList.toggle('rain',on);thumbRain(on);document.getElementById('wxn').style.display=on?'':'none';
 secs.forEach(function(sec){var g=sec.querySelector('.grid'),a=g._o.slice();if(on)a.sort(function(x,y){return (x._wo-y._wo)||((+y.getAttribute('data-in'))-(+x.getAttribute('data-in')))||g._o.indexOf(x)-g._o.indexOf(y)});a.forEach(function(c){g.appendChild(c)});});});
 (function(){var W=['일','월','화','수','목','금','토'],now=new Date(),late=(now.getHours()*60+now.getMinutes())>=1110;
 function add(n,base){var d=new Date(base||now);d.setDate(d.getDate()+n);return d}
