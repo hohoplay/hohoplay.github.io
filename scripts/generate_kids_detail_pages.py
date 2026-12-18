@@ -1315,6 +1315,63 @@ def build_hours_block(p, ent):
 
 
 
+# [ADD] 2026-12-18: 방문 전 체크리스트용 — 운영시간·요금 문구에서 휴관·입장마감·예약 문구를 원문 그대로 뽑는다(없으면 빈 문자열).
+def _vc_clauses(text):
+    """쉼표·마침표·세미콜론(괄호 밖)으로 나눈 조각 목록. 괄호 안은 쪼개지 않는다."""
+    out, buf, depth = [], [], 0
+    for ch in str(text or ""):
+        if ch in "(（":
+            depth += 1
+        elif ch in ")）":
+            depth = max(0, depth - 1)
+        if depth == 0 and ch in ",.;，。":
+            out.append("".join(buf)); buf = []
+        else:
+            buf.append(ch)
+    out.append("".join(buf))
+    return [c.strip() for c in out if c.strip()]
+
+
+def _vc_strip_source(clause):
+    """'(한국관광공사 구석구석 2026-10 기준, 방문 전 확인)' 같은 출처·안내 괄호는 지운다."""
+    c = re.sub(r"\([^)]*(?:기준|방문 전|확인|출처)[^)]*\)", "", clause)
+    return re.sub(r"\s{2,}", " ", c).strip(" ,.-")
+
+
+def _vc_closed_text(hours):
+    """운영시간 문구에서 휴관·연중무휴·상시 개방을 말하는 조각만 원문 그대로 뽑는다.
+    휴관 표기가 괄호 안에만 있으면(예: '월~토 10:00~17:00 (일요일 휴관)') 괄호 안에서 뽑는다."""
+    KEY = r"휴관|휴무|연중무휴|상시 개방"
+    got = []
+
+    def add(c):
+        c = _vc_strip_source(c)
+        if c and c not in got and len(c) <= 90 and "확인 필요" not in c and re.search(KEY, c) and not re.search(r"(?:되며|하며|이며|이고|하고|며|고|서)$", c):
+            got.append(c)
+
+    for c in _vc_clauses(hours):
+        if not re.search(KEY, c):
+            continue
+        outside = re.sub(r"[(（][^)）]*[)）]", "", c)
+        if re.search(KEY, outside):
+            add(c)
+        else:
+            for g in re.findall(r"[(（]([^)）]*)[)）]", c):
+                for sub in _vc_clauses(g):
+                    add(sub)
+    text = ", ".join(got[:2])
+    return text if len(text) <= 120 else ""
+
+
+def _vc_last_entry_text(hours):
+    got = []
+    for m in re.finditer(r"입장\s?마감[^,)]{0,16}|입장\s?\d{1,2}:\d{2}\s?까지|(?:발권|입장)은\s?\d{1,2}:\d{2}\s?까지", str(hours or "")):
+        t = m.group(0).strip(" ,.;(")
+        if t and t not in got:
+            got.append(t)
+    return " / ".join(got[:2])
+
+
 def main():
     data_path = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "data" / "kids_places.json"
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO_ROOT / "festival" / "detail"
@@ -1489,35 +1546,55 @@ def main():
         # [ADD] 2026-11-10: "방문 전 체크리스트" 카드. 운영시간·요금은 바뀔 수 있으므로 방문 전에 확인할 항목을
         # 정리해 보여 준다. 장소별로 다른 부분은 이 장소의 데이터(연락처 유무, 운영시간·요금 문구, 실내/실외)에서만
         # 만든다 — 데이터에 없는 사실(주차 가능 여부, 수유실 유무 등)은 적지 않고 "확인하세요"로만 안내한다.
-        _hf = f"{hours or ''} {fee or ''}"
+        # [CHG] 2026-12-18: 모든 장소에 같은 문장("오늘 문 여는지…", "아이 동반 시설…", "실내/야외 장소예요…")이 반복돼
+        #   복사 페이지처럼 보인다는 지적을 받아, 이 장소 데이터에 적힌 사실(휴관 요일·입장 마감·예약·연령 조건·주차)을
+        #   그대로 뽑아 장소마다 다른 체크 항목을 만든다. 데이터에 없는 사실은 지어내지 않고,
+        #   "아직 확인하지 못한 것" 한 줄에 모아 문의처만 안내한다.
+        _cn = notes.get(cid) or {}
+        _pk_set = str(p.get("parking") or "").strip() in ("free", "paid")   # [ADD] 2026-11-29 에디터에서 주차 무료/유료를 확인한 장소
+        _has_amen = any(p.get(_k) for _k in ("nursingRoom", "diaperTable", "highChair", "stroller", "wheelchair", "foodCafe"))   # [CHG] 2026-12-07: 편의시설을 확인해 둔 곳은 '편의시설' 칸이 있어 일반 안내를 반복하지 않는다
         if tel and homepage:
-            _contact = "위의 전화번호나 홈페이지에서"
+            _contact = "위의 전화번호나 홈페이지로"
         elif tel:
             _contact = "위의 전화번호로"
         elif homepage:
             _contact = "위의 홈페이지에서"
         else:
-            _contact = "연락처 정보가 없는 곳이라 지도 앱의 최근 후기나 공식 SNS에서"
-        _items = [f"<li><b>오늘 문 여는지</b> — 운영시간과 휴관일은 바뀔 수 있어요. {_contact} 확인해 주세요.</li>"]
+            _contact = "지도 앱의 최근 후기나 공식 SNS에서"
+        _items = []
+        # 아래 "이런 날은 패스"(휴관 요일·입장 마감)와 "자주 묻는 질문"(예약·연령)에 이미 나오는 내용은 여기서 되풀이하지 않는다.
+        try:
+            _av = {_k for _k, _t in _ka.avoid_items(p)} if _ka else set()
+        except Exception:   # noqa: BLE001
+            _av = set()
+        _closed = _vc_closed_text(hours)
+        if "closed" not in _av:
+            if _closed:
+                _items.append(f"<li><b>쉬는 날</b> — {html_escape(_closed)}. 휴관일은 바뀔 수 있으니 방문 전에 한 번 더 확인하세요.</li>")
+            else:
+                _items.append(f"<li><b>쉬는 날·운영시간</b> — 안내에 휴관일이 분명히 적혀 있지 않아요. {_contact} 확인해 주세요.</li>")
+        if "last" not in _av:
+            _last = _vc_last_entry_text(hours)
+            if _last:
+                _items.append(f"<li><b>입장 마감</b> — {html_escape(_last)}. 마감 직전에 도착하면 못 들어갈 수 있어요.</li>")
         if any(k in str(hours or "") for k in ("임시휴관", "리모델링", "공사")):
             _items.append('<li class="vc-warn">⚠️ 운영시간에 임시휴관·공사 안내가 있어요. 재개 일정을 먼저 확인해 주세요.</li>')
-        if "예약" in _hf:
-            _items.append('<li class="vc-warn">⚠️ 운영시간·요금 안내에 예약 관련 내용이 있어요. 예약이 필요한지 확인하고 가세요.</li>')
-        # [ADD] 2026-11-26: "우리 가족 체크" 카드에 주차·교통/이용 규칙이 직접 정리돼 있는 장소는 같은 뜻의 일반 문구를 반복하지 않는다.
-        _cn = notes.get(cid) or {}
-        _pk_set = str(p.get("parking") or "").strip() in ("free", "paid")   # [ADD] 2026-11-29 에디터에서 주차 무료/유료를 확인한 장소
-        if not str(_cn.get("access") or "").strip() and not _pk_set:
-            _items.append("<li><b>주차·교통</b> — 주차 가능 여부와 요금, 대중교통은 공식 안내나 지도 앱에서 미리 확인하세요.</li>")
-        _has_amen = any(p.get(_k) for _k in ("nursingRoom", "diaperTable", "highChair", "stroller", "wheelchair", "foodCafe"))   # [CHG] 2026-12-07: 편의시설을 확인해 둔 곳은 '편의시설' 칸이 있어 일반 안내를 반복하지 않는다
+        if _pk_set:
+            _pk_word = "무료" if str(p.get("parking")).strip() == "free" else "유료"
+            _pk_note = str(p.get("parkingNote") or "").strip()
+            _pk_extra = ""
+            if _pk_note and len(_pk_note) <= 80 and _pk_note not in ("무료 주차장 있음", "주차는 별도 요금"):
+                _pk_extra = " " + html_escape(_pk_note) + ("" if _pk_note.endswith((".", "요")) else ".")
+            _items.append(f"<li><b>주차</b> — {_pk_word} 주차장이 확인돼요.{_pk_extra} 요금·운영시간은 바뀔 수 있어요.</li>")
+        _unknown = []
+        if not _pk_set and not str(_cn.get("access") or "").strip():
+            _unknown.append("주차·대중교통")
         if not str(_cn.get("rules") or "").strip() and not _has_amen:
-            _items.append("<li><b>아이 동반 시설</b> — 유모차 이용, 수유실, 반려동물 동반 가능 여부는 장소마다 달라요. 필요하면 미리 문의해 보세요.</li>")
-        _pt = str(p.get("placeType") or "").strip()
-        if _pt == "실외":
-            _items.append("<li><b>야외 장소예요</b> — 당일 날씨·미세먼지를 확인하고, 아이 복장과 비 올 때 갈 실내 대안을 챙겨 두세요.</li>")
-        elif _pt == "실내":
-            _items.append("<li><b>실내 장소예요</b> — 주말 낮에는 입장 대기가 생길 수 있어요. 가능하면 오전이나 평일을 고려해 보세요.</li>")
-        elif _pt == "실내외":
-            _items.append("<li><b>실내와 야외를 오가는 곳이에요</b> — 날씨에 맞는 복장을 준비하세요.</li>")
+            _unknown.append("유모차·수유실 등 아이 동반 시설")
+        if _unknown:
+            _items.append(f"<li><b>아직 확인하지 못한 것</b> — {', '.join(_unknown)}. 필요하면 {_contact} 미리 문의해 보세요.</li>")
+        if not _items:
+            _items.append(f"<li><b>방문 전</b> — 운영시간·휴관일은 바뀔 수 있어요. {_contact} 확인해 주세요.</li>")
         visit_check = (
             '<div class="detail-card visit-check">\n'
             '    <h2>✅ 방문 전 체크리스트</h2>\n'
