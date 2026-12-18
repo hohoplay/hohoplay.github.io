@@ -72,9 +72,10 @@ PAGES = [
 DIR = 'festival'
 # [ADD] 2026-12-12: 도구 탭 줄에 들어갈 전체 목록 — 어느 페이지에서 봐도 똑같이 (도구 모음 + 도구 5개 + 일정표 만들기).
 #   예전에는 도구 5개만 만들어서, 도구 모음 페이지에만 있던 '도구 모음'·'일정표 만들기' 탭이 다른 페이지에선 사라졌다.
-TAB_ITEMS = [('tools.html', '🧰', '도구 모음')] + [(f, ic, nm) for f, ic, nm, _k in PAGES] + [('plan-guide.html', '🗓️', '일정표 만들기')]
+# [ADD] 2026-12-19: '코스 추천 안내'(휴무일·날씨 반영 설명 페이지) 탭을 일정표 만들기 옆에 추가
+TAB_ITEMS = [('tools.html', '🧰', '도구 모음')] + [(f, ic, nm) for f, ic, nm, _k in PAGES] + [('plan-guide.html', '🗓️', '일정표 만들기'), ('course-guide.html', '🌦️', '코스 추천 안내')]
 # 도구 탭 줄(FZ_NAV)만 맞춰 주는 페이지(헤더·리모콘은 각 페이지가 따로 가짐)
-TAB_ONLY_PAGES = ['tools.html', 'plan-guide.html']
+TAB_ONLY_PAGES = ['tools.html', 'plan-guide.html', 'course-guide.html']
 # [ADD] 2026-12-14: 상단 메뉴(헤더)만 맞춰 주는 페이지 — 도구 탭·리모콘 없이 공통 헤더만(오늘의 기운 맞춤 나들이)
 HN_ONLY_PAGES = ['today-outing.html', 'today-game.html']
 
