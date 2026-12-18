@@ -250,6 +250,8 @@ def post(s, root, work):
     s = re.sub(r'<div class="tip2">.*?</div>', '', s)
     s = s.replace('<a href="#about-map"', '<a href="#data-notice"')
     s = s.replace('이용 안내 ↓', '데이터 안내 ↓')
+    # [ADD] 2026-12-19: 맨 위 소개 줄의 "데이터 안내 ↓" 옆에 코스 추천 안내 페이지 링크(설명문은 넣지 않고 링크만)
+    s = s.replace('데이터 안내 ↓</a>', '데이터 안내 ↓</a> <a href="/festival/course-guide.html" style="color:var(--pri);font-weight:700;white-space:nowrap">코스 추천 안내 →</a>', 1)
 
     # 3) 날씨 줄: 시안용 스위치 → 실제 날씨(자동) ------------------------------------------------
     s = re.sub(r'<div class="wx">.*?</p></div>',
