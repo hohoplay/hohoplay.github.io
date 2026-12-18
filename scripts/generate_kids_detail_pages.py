@@ -1422,6 +1422,20 @@ def main():
         with open(notes_path, "r", encoding="utf-8") as f:
             notes = json.load(f)
 
+    # [ADD] 2026-12-18: 공식 자료가 없는 상업시설(키즈카페·체험농장 등)은 data/kids_noindex.json(contentid 목록)에 넣어
+    #   색인에서 뺀다. 파일이 없거나 읽지 못하면 아무것도 바뀌지 않는다. 가족 체크 글(kids_notes.json)이 생기면 자동으로 풀린다.
+    #   (같은 목록이 scripts/fetch_data.py 의 사이트맵 등록에도 쓰인다)
+    noindex_ids = set()
+    _ni_path = data_path.parent / "kids_noindex.json"
+    if _ni_path.exists():
+        try:
+            with open(_ni_path, "r", encoding="utf-8") as f:
+                _ni = json.load(f)
+            if isinstance(_ni, list):
+                noindex_ids = set(str(x) for x in _ni)
+        except (OSError, ValueError):
+            noindex_ids = set()
+
     # [ADD] 2026-12-17: 요금 표·계산기용 데이터(data/kids_fee_table.json). 없으면 표·계산기를 넣지 않는다.
     fee_tbl_path = data_path.parent / "kids_fee_table.json"
     fee_tbl = {}
@@ -1851,7 +1865,8 @@ def main():
         # [ADD] 2026-12-11: 확인 시기(checkedAt)도 없고 "우리 가족 체크"(kids_notes.json) 글도 없는 장소는
         #   공공데이터를 옮긴 얇은 페이지라 색인 대상에서 뺀다. 확인 시기나 가족 체크 글이 생기면 다음 생성 때 자동으로 풀린다.
         #   (같은 조건이 scripts/fetch_data.py 의 사이트맵 등록에도 쓰인다)
-        _thin = (not p.get("checkedAt")) and (str(p.get("contentid")) not in notes)
+        _thin = ((not p.get("checkedAt")) and (str(p.get("contentid")) not in notes)) or \
+                (str(p.get("contentid")) in noindex_ids and str(p.get("contentid")) not in notes)
         if p.get("hidden") or _thin:
             canon_tag = f'<link rel="canonical" href="{canonical_url}">'
             if canon_tag in html_out and 'name="robots"' not in html_out:

@@ -1448,6 +1448,19 @@ def _kids_sitemap_entries():
         vis = [p for p in vis if p.get('checkedAt') or str(p['contentid']) in notes_ids]
         if len(vis) < 20:
             return None
+    # [ADD] 2026-12-18: data/kids_noindex.json(공식 자료가 없는 상업시설 contentid 목록)에 있고 가족 체크 글이 없는 장소는
+    # noindex 로 돌렸으므로(scripts/generate_kids_detail_pages.py) 사이트맵에서도 뺀다. 파일이 없거나 못 읽으면 아무것도 빼지 않는다.
+    try:
+        with open(os.path.join('data', 'kids_noindex.json'), 'r', encoding='utf-8') as f:
+            _ni = json.load(f)
+        if isinstance(_ni, list):
+            _ni_ids = set(str(x) for x in _ni)
+            _have = notes_ids if notes_ids is not None else set()
+            _vis2 = [p for p in vis if not (str(p['contentid']) in _ni_ids and str(p['contentid']) not in _have)]
+            if len(_vis2) >= 20:
+                vis = _vis2
+    except (OSError, ValueError):
+        pass
     out = []
     for p in sorted(vis, key=lambda x: str(x['contentid'])):
         cid = html.escape(str(p['contentid']))
