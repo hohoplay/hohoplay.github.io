@@ -820,7 +820,6 @@
 
 <!-- 광고: 메인(홈) 한 곳만 — 최신 소식과 호호플레이 소개 사이, 검색·배너·버튼과 떨어진 자리. 게임·다른 페이지에는 광고 없음 -->
         <div class="hoho-content-ad" style="text-align:center;">
-            <div style="font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.08em;margin-bottom:4px;">광고</div>
             <div id="hoho-home-ad-slot"></div>
         </div>
         <!-- [CHANGE] 2026-12-17: 광고가 실제로 채워지기 전·안 채워질 때·너무 작게 나올 때는 "광고" 글자와 흰 빈칸이 아예 안 보이게 접어 둔다.
@@ -848,6 +847,7 @@
                 var MIN_H = 90;
                 function check() {
                     var ok = ins.getAttribute('data-ad-status') === 'filled' && ins.offsetHeight >= MIN_H;
+                    if (ok && !document.getElementById('hoho-home-ad-lbl')) { var lb = document.createElement('div'); lb.id = 'hoho-home-ad-lbl'; lb.textContent = '광고'; lb.style.cssText = 'font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.08em;margin-bottom:4px;'; box.parentNode.insertBefore(lb, box); }
                     if (wrap && wrap.classList) { if (ok) wrap.classList.add('hoho-ad-on'); else wrap.classList.remove('hoho-ad-on'); }
                 }
                 if (window.MutationObserver) new MutationObserver(check).observe(ins, { attributes: true, attributeFilter: ['data-ad-status', 'style'] });
