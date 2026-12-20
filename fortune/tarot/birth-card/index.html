@@ -689,7 +689,12 @@ img,a{-webkit-user-drag:none;user-drag:none}
                         <button onclick="showFortune('weekly')"      id="tab-weekly"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별자리월간</button>
                         <button onclick="showFortune('monthly')"     id="tab-monthly"     class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">띠별주간</button>
                         -->
-                        <a href="/fortune/tarot/" id="tab-tarot" class="ftab active-ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로</a>
+                        <a href="/fortune/tarot/" id="tab-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 3장뽑기</a>
+                        <a href="/fortune/tarot/daily/" id="tab-tarot-daily" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 오늘의 한 장</a>
+                        <a href="/fortune/tarot/choice/" id="tab-tarot-choice" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 양자택일</a>
+                        <a href="/fortune/tarot/birth-card/" id="tab-tarot-birth" class="ftab active-ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none" aria-current="page" onclick="event.preventDefault();if(window.showFortune)showFortune('tarot-birth');return false;">타로 탄생카드</a>
+                        <a href="/fortune/tarot/relationship/" id="tab-tarot-relationship" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 관계</a>
+                        <a href="/fortune/tarot/combination/" id="tab-tarot-combination" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 카드조합</a>
                         <a href="/fortune/mbti-tarot/" id="tab-mbti-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+타로</a>
                         <a href="/fortune/mbti-dream/" id="tab-mbti-dream" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+꿈해몽</a>
                         <!-- [ADD] 2026-12-14: 오늘의 기운 맞춤 나들이(/festival/today-outing.html) — 운세 결과를 나들이 장소로 이어 주는 도구 -->
@@ -700,8 +705,6 @@ img,a{-webkit-user-drag:none;user-drag:none}
                         <button onclick="showFortune('wisdom')"      id="tab-wisdom"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별빛오솔길의 밤</button>
                         -->
                     </div>
-                    <style id="fsub-style">.fsub{display:inline-block;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;background:#fff;color:#6d28d9;border:1px solid #ddd6fe}.fsub.active-fsub{background:#ede9fe;color:#4c1d95;border-color:#7c3aed;font-weight:800}</style>
-                    <nav id="tarot-subtabs" aria-label="타로 메뉴" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 24px"><a href="/fortune/tarot/" id="sub-tarot" class="fsub">3장 뽑기</a><a href="/fortune/tarot/daily/" id="sub-tarot-daily" class="fsub">오늘의 한 장</a><a href="/fortune/tarot/choice/" id="sub-tarot-choice" class="fsub">양자택일</a><a href="/fortune/tarot/birth-card/" id="sub-tarot-birth" class="fsub active-fsub" aria-current="page">탄생카드</a><a href="/fortune/tarot/relationship/" id="sub-tarot-relationship" class="fsub">관계 스프레드</a><a href="/fortune/tarot/combination/" id="sub-tarot-combination" class="fsub">카드 조합</a></nav>
                     <div id="fortune-content">
                     <!-- [FIX-4] 실제 운세 계산 로직(/fortune.html, 약 600KB)은 비동기로
                          별도 로드되므로, 로드가 끝나기 전까지는 이 칸이 비어 있었음.
@@ -1700,7 +1703,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
  function render(){
   css();
   Array.prototype.forEach.call(document.querySelectorAll('.ftab'),function(t){t.classList.remove('active-ftab');});
-  var tab=document.getElementById('tab-tarot');if(tab) tab.classList.add('active-ftab');
+  var tab=document.getElementById('tab-tarot-birth');if(tab) tab.classList.add('active-ftab');
   var c=document.getElementById('fortune-content');if(!c) return;
   var head=(typeof window.fortuneExplainHead==='function')?window.fortuneExplainHead([['fguide-tarot-birth','이용 안내'],['birth-links','이어서 보기']]):'';
   var links=(typeof window.fortuneRefLink==='function')
