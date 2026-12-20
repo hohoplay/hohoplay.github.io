@@ -265,6 +265,74 @@
             color: #6d28d9;
             font-weight: 700;
         }
+
+        /* ═══ [ADD] 2026-12-20 웹툰형 컷 (운세 탭 웹툰과 같은 캐릭터·배경 — /data/fortune-webtoon/) ═══ */
+        .fa-cut {
+            position: relative; width: 100%; max-width: 400px; margin: 0 auto;
+            aspect-ratio: 358 / 540; border-radius: 16px; overflow: hidden;
+            background: #DDD8F0 center / cover no-repeat;
+            box-shadow: 0 4px 24px rgba(124,58,237,0.12);
+        }
+        .fa-pill {
+            position: absolute; left: 12px; top: 12px; z-index: 2;
+            display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px;
+            border-radius: 999px; background: rgba(255,255,255,.94);
+            box-shadow: 0 1px 4px rgba(30,27,58,.18);
+            font-size: 13px; font-weight: 700; color: #1E1B3A; line-height: 1.2;
+        }
+        .fa-pi {
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
+        }
+        .fa-st { font-weight: 900; }
+        .fa-talk {
+            position: absolute; left: 12px; right: 12px; top: 56px; z-index: 2;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+        .fa-b {
+            position: relative; align-self: flex-start; max-width: 86%;
+            padding: 12px 14px; border-radius: 16px; background: #fff;
+            box-shadow: 0 2px 6px rgba(30,27,58,.2);
+            font-size: 14px; line-height: 1.6; font-weight: 500; color: #1E1B3A;
+            word-break: keep-all; overflow-wrap: anywhere;
+        }
+        .fa-b::after {
+            content: ""; position: absolute; left: 44px; bottom: -6px; width: 14px; height: 14px;
+            background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0;
+        }
+        .fa-b.q { font-weight: 800; font-size: 15px; }
+        .fa-b.me {
+            align-self: flex-end; margin-right: 8%; max-width: 70%;
+            padding: 7px 12px; border-radius: 14px; background: #E7E7EC;
+            font-size: 12.5px; line-height: 1.5; color: #2E2A4D;
+        }
+        .fa-b.me::after { left: 36px; bottom: -5px; width: 11px; height: 11px; background: #E7E7EC; border-radius: 0 0 3px 0; }
+        .fa-b.swap { animation: faSwap .35s ease both; }
+        @keyframes faSwap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .fa-cat { position: absolute; left: 1.7%; bottom: 13%; height: 31.9%; width: auto; z-index: 1; }
+        .fa-me  { position: absolute; bottom: 13%; width: auto; z-index: 1; }
+        .fa-fx  { position: absolute; z-index: 1; }
+        .fa-cuts { display: flex; flex-direction: column; gap: 14px; }
+        .fa-note { font-size: 0.8rem; color: #6b7280; text-align: center; line-height: 1.6; margin-top: 0.9rem; }
+
+        /* 아래 정적 영역 (샘플 컷·질문 예시·설명) */
+        .fa-static { max-width: 36rem; margin: 28px auto 0; }
+        .fa-sec { background: #fff; border: 1px solid #ede9fe; border-radius: 20px; padding: 20px; margin-bottom: 18px; font-size: 14px; line-height: 1.8; color: #475569; }
+        .fa-sec h2 { font-size: 1.1rem; font-weight: 900; color: #1e1b4b; margin: 0 0 8px; }
+        .fa-sec h2 ~ h2 { margin-top: 20px; }
+        .fa-sec p { margin: 0; }
+        .fa-samp { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; -webkit-overflow-scrolling: touch; }
+        .fa-samp > figure { flex: 0 0 82%; max-width: 300px; scroll-snap-align: start; margin: 0; }
+        .fa-samp .fa-cut { max-width: none; }
+        .fa-samp .fa-b { font-size: 12.5px; padding: 9px 11px; }
+        .fa-samp .fa-b.me { font-size: 11.5px; padding: 6px 10px; }
+        .fa-samp .fa-pill { font-size: 12px; }
+        .fa-samp figcaption { font-size: 12.5px; color: #7c3aed; font-weight: 700; text-align: center; margin-top: 8px; line-height: 1.6; }
+        .fa-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .fa-tbl th, .fa-tbl td { border: 1px solid #ede9fe; padding: 8px 10px; text-align: left; vertical-align: top; line-height: 1.6; }
+        .fa-tbl th { background: #faf5ff; color: #6d28d9; font-weight: 800; white-space: nowrap; }
+        .fa-tbl td b { color: #1e1b4b; }
+        @media (max-width: 380px) { .fa-b { font-size: 13px; padding: 10px 12px; } .fa-b.q { font-size: 14px; } }
     </style>
 </head>
 <body>
@@ -430,9 +498,23 @@
         <p class="text-slate-500 text-base">하루에 단 한 번 열리는 선택의 문</p>
     </div>
 
-    <!-- [FIX] 정적 폴백 텍스트(크롤러 대응 + 다른 코너 크로스링크) -->
-    <div style="max-width:36rem;margin:0 auto 24px;padding:20px;background:#fff;border:1px solid #ede9fe;border-radius:20px;font-size:14px;line-height:1.8;color:#475569">
+    <!-- 메인 앱 영역 -->
+    <div id="app"></div>
 
+    <!-- ═══ [ADD] 2026-12-20 아래 정적 영역 — 자바스크립트 없이도 보이는 샘플 컷·질문 예시·설명 ═══ -->
+    <div class="fa-static" id="fa-static">
+        <section class="fa-sec" id="fa-sample" aria-labelledby="fa-sample-h">
+            <h2 id="fa-sample-h">이런 결과 컷이 나와요</h2>
+            <p style="margin-bottom:10px">5개의 질문에 답하면 고양이 상담사가 오늘의 운세를 웹툰 컷으로 읽어 줘요. 아래는 테마별 결과 예시예요. 실제 결과는 고른 선택에 따라 달라지고, 옆으로 밀면 다른 테마를 볼 수 있어요.</p>
+            <div class="fa-samp" role="list"><figure><div class="fa-cut" style="background-image:url(./data/fortune-webtoon/bg-love.webp)"><div class="fa-pill"><span class="fa-pi" style="background:#FDE7EF;color:#B4235A" aria-hidden="true">💝</span><span>오늘의 연애운</span></div><div class="fa-talk"><div class="fa-b">오늘은 예상 못 한 대화 속에서 설렘이 시작될 수 있어요. 작은 인연도 소중히 여겨보세요.</div><div class="fa-b me">두근두근…</div></div><img class="fa-cat" src="./data/fortune-webtoon/cat_card.png" alt="상담사 고양이" loading="lazy" decoding="async"><img class="fa-me" src="./data/fortune-webtoon/me_cheer.png" alt="나" loading="lazy" decoding="async" style="left:52%;height:29.6%"><svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:78%;top:51.7%;width:26px;height:26px"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" fill="#FF5C8A" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg><svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:51%;top:54%;width:20px;height:20px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg></div><figcaption>💝 연애운 결과 예시<br><span style="font-weight:600;color:#6b7280">💡 오늘은 먼저 말을 건네보는 것이 좋습니다.</span></figcaption></figure><figure><div class="fa-cut" style="background-image:url(./data/fortune-webtoon/bg-money.webp)"><div class="fa-pill"><span class="fa-pi" style="background:#FFF1CC;color:#8A5A00" aria-hidden="true">💰</span><span>오늘의 재물운</span></div><div class="fa-talk"><div class="fa-b">작은 기회처럼 보였던 일이 생각보다 큰 흐름으로 이어질 수 있어요. 눈을 크게 뜨고 주변을 살펴보세요.</div><div class="fa-b me">기분 좋은데요!</div></div><img class="fa-cat" src="./data/fortune-webtoon/cat_card.png" alt="상담사 고양이" loading="lazy" decoding="async"><img class="fa-me" src="./data/fortune-webtoon/me_cheer.png" alt="나" loading="lazy" decoding="async" style="left:52%;height:29.6%"><svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:78%;top:51.7%;width:24px;height:24px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg></div><figcaption>💰 재물운 결과 예시<br><span style="font-weight:600;color:#6b7280">💡 오늘은 충동구매를 조심하세요.</span></figcaption></figure><figure><div class="fa-cut" style="background-image:url(./data/fortune-webtoon/bg-health.webp)"><div class="fa-pill"><span class="fa-pi" style="background:#EDE5FF;color:#5A33D6" aria-hidden="true">🔮</span><span>오늘의 심리운</span></div><div class="fa-talk"><div class="fa-b">오늘은 혼자만의 시간이 에너지를 회복시키는 열쇠가 돼요. 내면의 목소리에 귀 기울여 보세요.</div><div class="fa-b me">마음이 편해져요</div></div><img class="fa-cat" src="./data/fortune-webtoon/cat_card.png" alt="상담사 고양이" loading="lazy" decoding="async"><img class="fa-me" src="./data/fortune-webtoon/me_cheer.png" alt="나" loading="lazy" decoding="async" style="left:52%;height:29.6%"><svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:78%;top:51.7%;width:24px;height:24px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg></div><figcaption>🔮 심리운 결과 예시<br><span style="font-weight:600;color:#6b7280">💡 오늘은 산책이 최고의 처방입니다.</span></figcaption></figure><figure><div class="fa-cut" style="background-image:url(./data/fortune-webtoon/bg-relation.webp)"><div class="fa-pill"><span class="fa-pi" style="background:#DFF4E8;color:#17703F" aria-hidden="true">🍀</span><span>오늘의 행운</span></div><div class="fa-talk"><div class="fa-b">예상치 못한 타이밍에 행운의 흐름이 들어올 가능성이 커요. 긍정적인 마음으로 하루를 맞이해 보세요.</div><div class="fa-b me">오늘 좋은 일 있겠죠?</div></div><img class="fa-cat" src="./data/fortune-webtoon/cat_card.png" alt="상담사 고양이" loading="lazy" decoding="async"><img class="fa-me" src="./data/fortune-webtoon/me_cheer.png" alt="나" loading="lazy" decoding="async" style="left:52%;height:29.6%"><svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:78%;top:51.7%;width:24px;height:24px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg></div><figcaption>🍀 행운 결과 예시<br><span style="font-weight:600;color:#6b7280">💡 오늘의 행운 컬러는 보라색입니다.</span></figcaption></figure></div>
+            <p class="fa-note">샘플은 결과 문구 중 일부예요. 결과 문구는 테마마다 여러 가지가 준비돼 있어요.</p>
+        </section>
+        <section class="fa-sec" id="fa-qex" aria-labelledby="fa-qex-h">
+            <h2 id="fa-qex-h">질문은 이렇게 나와요</h2>
+            <p style="margin-bottom:10px">질문마다 선택지는 최대 3개예요. 질문은 네 가지 테마에서 고르게 뽑혀요. 아래는 테마별 질문 예시예요.</p>
+            <div style="overflow-x:auto"><table class="fa-tbl"><thead><tr><th scope="col">테마</th><th scope="col">질문 예시와 선택지</th></tr></thead><tbody><tr><th scope="row">💝 연애운</th><td><b>누군가 먼저 연락한다면?</b><br>기분 좋게 답한다 · 잠시 고민한다 · 읽고 넘긴다</td></tr><tr><th scope="row">💰 재물운</th><td><b>갑자기 여유 시간이 생긴다면?</b><br>돈 되는 일을 찾는다 · 쇼핑한다 · 집에서 쉰다</td></tr><tr><th scope="row">🔮 심리운</th><td><b>혼자 있을 때 주로 뭘 해?</b><br>유튜브 본다 · 생각에 잠긴다 · 잠을 잔다</td></tr><tr><th scope="row">🍀 행운</th><td><b>오늘의 운을 한 단어로?</b><br>좋음 · 보통 · 모르겠음</td></tr></tbody></table></div>
+        </section>
+        <div class="fa-sec" id="fa-guide">
         <h2 style="font-size:1.1rem;font-weight:900;color:#1e1b4b;margin-bottom:8px">오늘의 운세 모험이란?</h2>
         <p>
             질문 카드를 하나씩 골라가며 나만의 이야기를 완성하는 인터랙티브 운세 콘텐츠입니다.
@@ -446,24 +528,7 @@
         </p>
 
         <h2 style="font-size:1.1rem;font-weight:900;color:#1e1b4b;margin:20px 0 8px">4가지 테마</h2>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px">
-            <div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:12px;padding:10px 12px">
-                <b style="color:#be185d">💕 사랑</b>
-                <p style="font-size:12px;color:#6b7280;margin-top:2px">인연·연애 관련 오늘의 흐름</p>
-            </div>
-            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px">
-                <b style="color:#92400e">💰 금전</b>
-                <p style="font-size:12px;color:#6b7280;margin-top:2px">재물·소비와 관련된 오늘의 운</p>
-            </div>
-            <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:10px 12px">
-                <b style="color:#3730a3">🧠 마음</b>
-                <p style="font-size:12px;color:#6b7280;margin-top:2px">감정·내면 상태에 대한 이야기</p>
-            </div>
-            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px">
-                <b style="color:#065f46">🍀 행운</b>
-                <p style="font-size:12px;color:#6b7280;margin-top:2px">전반적인 운·기회에 대한 이야기</p>
-            </div>
-        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px"><div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:12px;padding:10px 12px"><b style="color:#be185d">💝 연애운</b><p style="font-size:12px;color:#6b7280;margin-top:2px">인연·연애 관련 오늘의 흐름</p></div><div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px"><b style="color:#92400e">💰 재물운</b><p style="font-size:12px;color:#6b7280;margin-top:2px">재물·소비와 관련된 오늘의 운</p></div><div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:10px 12px"><b style="color:#3730a3">🔮 심리운</b><p style="font-size:12px;color:#6b7280;margin-top:2px">감정·내면 상태에 대한 이야기</p></div><div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px"><b style="color:#065f46">🍀 행운</b><p style="font-size:12px;color:#6b7280;margin-top:2px">전반적인 운·기회에 대한 이야기</p></div></div>
 
         <h2 style="font-size:1.1rem;font-weight:900;color:#1e1b4b;margin:20px 0 8px">결과는 어떻게 만들어지나요?</h2>
         <p>
@@ -489,6 +554,10 @@
                 <p style="font-size:13px">한 번 문을 닫으면 오늘은 다시 볼 수 없고, 다음 문이 열리기까지 남은 시간만 카운트다운으로 안내됩니다.</p>
             </div>
             <div>
+                <p style="font-weight:800;color:#1e293b">Q. 화면에 나오는 고양이와 회색 캐릭터는 누구예요?</p>
+                <p style="font-size:13px">고양이는 질문을 건네고 결과를 읽어 주는 상담사이고, 얼굴 없는 회색 캐릭터는 선택을 하는 '나'예요. 성별이나 나이가 없는 모습이라 누구든 자기 얘기처럼 볼 수 있어요.</p>
+            </div>
+            <div>
                 <p style="font-weight:800;color:#1e293b">Q. 특정 테마 결과만 계속 보고 싶으면 어떻게 하나요?</p>
                 <p style="font-size:13px">결과는 5번의 선택 중 가장 많이 고른 테마로 정해지니, 원하는 테마의 선택지를 의식적으로 더 많이 고르면 그 테마 결과가 나올 확률이 높아집니다.</p>
             </div>
@@ -502,10 +571,9 @@
             <a href="/hoya-typing-rpg.html" style="color:#7c3aed;text-decoration:underline">호호타자RPG</a> 외 게임 9종,
             <a href="/mgame1.html" style="color:#7c3aed;text-decoration:underline">사다리게임</a> 외 미니게임 9종도 로그인 없이 바로 즐길 수 있습니다.
         </p>
+    
+        </div>
     </div>
-
-    <!-- 메인 앱 영역 -->
-    <div id="app"></div>
 
 </main>
 
@@ -867,6 +935,55 @@ function calcResult(themes) {
     return { category: top, ...pool[Math.floor(Math.random()*pool.length)] };
 }
 
+
+// ═══ [ADD] 2026-12-20 웹툰형 화면 도우미 — 질문·선택·결과 계산 로직은 그대로, 화면(컷)만 바꿈 ═══
+// 이미지: ./data/fortune-webtoon/ (운세 탭 웹툰과 같은 고양이 상담사·회색 아바타·배경)
+const WT_DIR = './data/fortune-webtoon/';
+const WT_BG = { intro:'bg-intro.webp', love:'bg-love.webp', money:'bg-money.webp', mind:'bg-health.webp', luck:'bg-relation.webp', closing:'bg-closing.webp' };
+const WT_ME = { me_stand:{left:54.2,h:34.3}, me_think:{left:54.2,h:34.3}, me_cheer:{left:52,h:29.6} };
+const WT_TONE = { love:{bg:'#FDE7EF',fg:'#B4235A'}, money:{bg:'#FFF1CC',fg:'#8A5A00'}, mind:{bg:'#EDE5FF',fg:'#5A33D6'}, luck:{bg:'#DFF4E8',fg:'#17703F'}, intro:{bg:'#EDE5FF',fg:'#5A33D6'}, closing:{bg:'#E1ECFF',fg:'#1F4FBF'} };
+const WT_ME_THINK = ['음… 뭐가 좋을까?', '마음 가는 쪽으로!', '잠깐 생각해 볼게요'];
+const WT_ME_DONE = {
+    love:  ['두근두근…', '설레는데요!'],
+    money: ['기분 좋은데요!', '아껴 볼게요'],
+    mind:  ['마음이 편해져요', '천천히 가 볼게요'],
+    luck:  ['오늘 좋은 일 있겠죠?', '기대돼요!']
+};
+function escH(t) { return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function wtPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function wtFx(kind) {
+    const sp = (x,y,s) => `<svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#FFC93C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+    const ht = (x,y,s) => `<svg class="fa-fx" viewBox="0 0 24 24" aria-hidden="true" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" fill="#FF5C8A" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+    if (kind === 'love') return ht(78, 51.7, 26) + sp(51, 54, 20);
+    if (kind === 'none') return '';
+    return sp(78, 51.7, 24);
+}
+// 컷 1장. o: {bg, icon, label, step, cat, me, catPose, mePose, fx, q, id}
+function wtCut(o) {
+    const tone = WT_TONE[o.bg] || WT_TONE.intro;
+    const m = WT_ME[o.mePose] || WT_ME.me_stand;
+    return `<div class="fa-cut"${o.id ? ` id="${o.id}"` : ''} style="background-image:url(${WT_DIR}${WT_BG[o.bg]})">
+        <div class="fa-pill"><span class="fa-pi" style="background:${tone.bg};color:${tone.fg}" aria-hidden="true">${o.icon}</span><span>${escH(o.label)}</span>${o.step ? `<span class="fa-st" style="color:${tone.fg}">${escH(o.step)}</span>` : ''}</div>
+        <div class="fa-talk"><div class="fa-b${o.q ? ' q' : ''}" id="${o.id ? o.id + '-cat' : ''}">${escH(o.cat)}</div><div class="fa-b me" id="${o.id ? o.id + '-me' : ''}">${escH(o.me)}</div></div>
+        <img class="fa-cat" src="${WT_DIR}${o.catPose}.png" alt="상담사 고양이" decoding="async">
+        <img class="fa-me" id="${o.id ? o.id + '-meimg' : ''}" src="${WT_DIR}${o.mePose}.png" alt="나" decoding="async" style="left:${m.left}%;height:${m.h}%">
+        ${o.fx || ''}
+    </div>`;
+}
+function wtSetBubble(id, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+}
+function wtSetMe(id, pose) {
+    const img = document.getElementById(id), m = WT_ME[pose];
+    if (!img || !m) return;
+    img.src = WT_DIR + pose + '.png';
+    img.style.left = m.left + '%';
+    img.style.height = m.h + '%';
+}
+
 function renderLocked() {
     // 다음 자정까지 남은 시간 계산
     const now   = new Date();
@@ -877,13 +994,9 @@ function renderLocked() {
     const ss    = String(Math.floor((diff%60000)/1000)).padStart(2,'0');
 
     app.innerHTML = `
-    <div class="locked-card">
-        <div style="font-size:3.5rem;margin-bottom:1.25rem;">🌙</div>
-        <h2 style="font-size:1.35rem;font-weight:900;color:#1e1b4b;margin-bottom:0.75rem;">오늘의 모험이 끝났어요</h2>
-        <p style="color:#6b7280;line-height:1.8;font-size:0.95rem;margin-bottom:1.5rem;">
-            오늘의 운세 모험은 하루에 한 번만 열려요.<br>내일 다시 새로운 문이 열립니다 ✨
-        </p>
-        <div style="background:#f5f3ff;border-radius:14px;padding:1rem 1.5rem;margin-bottom:1.75rem;display:inline-block;min-width:220px;">
+    <div class="locked-card" style="padding:1.25rem 1rem 1.75rem;">
+        ${wtCut({ bg:'closing', icon:'🌙', label:'오늘의 모험 완료', cat:'오늘의 모험은 여기까지예요. 내일 다시 새로운 문이 열려요!', me:'내일 또 올게요!', catPose:'cat_cheer', mePose:'me_cheer', fx:wtFx('sparkle') })}
+        <div style="background:#f5f3ff;border-radius:14px;padding:1rem 1.5rem;margin:1.25rem 0 1.5rem;display:inline-block;min-width:220px;">
             <p style="font-size:0.78rem;color:#7c3aed;font-weight:700;margin-bottom:0.4rem;">⏳ 다음 모험까지</p>
             <p id="countdown" style="font-size:2rem;font-weight:900;color:#4f46e5;letter-spacing:0.05em;">${hh}:${mm}:${ss}</p>
         </div>
@@ -923,6 +1036,12 @@ function render() {
     else if (state.step==='result')   renderResult();
 }
 
+// 새 컷이 나올 때 컷이 화면 위쪽에 보이도록 (고정 메뉴 높이만큼 여유)
+function scrollToApp() {
+    const y = app.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
 function renderStart() {
     // 오늘 이미 플레이했으면 잠금 화면
     if (hasPlayedToday()) { renderLocked(); return; }
@@ -932,19 +1051,15 @@ function renderStart() {
     const pct  = Math.round(seen.length / TOTAL_Q * 100);
 
     app.innerHTML = `
-    <div class="q-card text-center" style="padding:3rem 2rem;">
-        <div style="font-size:3rem;margin-bottom:1rem;">🌙</div>
-        <h2 style="font-size:1.4rem;font-weight:900;color:#1e1b4b;margin-bottom:0.75rem;">오늘의 문이 열려 있어요</h2>
-        <p style="color:#6b7280;line-height:1.7;margin-bottom:1.25rem;font-size:0.95rem;">
-            5개의 질문으로 오늘의 운세를 알아보세요.<br>매번 새로운 질문이 기다리고 있어요.
-        </p>
-        <div style="background:#f5f3ff;border-radius:12px;padding:0.75rem 1rem;margin-bottom:1.5rem;font-size:0.8rem;color:#7c3aed;font-weight:700;">
+    <div class="q-card text-center" style="padding:1.25rem 1rem 1.75rem;">
+        ${wtCut({ bg:'intro', icon:'🌙', label:'오늘의 문이 열려 있어요', cat:'어서 와요! 5개의 질문으로 오늘의 운세를 알아볼까요? 매번 새로운 질문이 기다리고 있어요.', me:'좋아요, 열어 볼게요!', catPose:'cat_explain', mePose:'me_stand', fx:wtFx('none') })}
+        <div style="background:#f5f3ff;border-radius:12px;padding:0.75rem 1rem;margin:1.25rem 0 1.25rem;font-size:0.8rem;color:#7c3aed;font-weight:700;">
             📚 질문 풀 ${rem} / ${TOTAL_Q}개 남음
             <div class="progress-track" style="margin-top:0.4rem;">
                 <div class="progress-fill" style="width:${pct}%"></div>
             </div>
         </div>
-        <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.75rem;">
+        <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem;">
             ${Object.entries(THEMES).map(([k,v])=>`
                 <span class="theme-${v.color}" style="font-size:0.78rem;font-weight:700;padding:0.3rem 0.8rem;border-radius:999px;">
                     ${v.icon} ${v.label}
@@ -968,10 +1083,11 @@ function renderQuestion() {
     const step = state.qStep + 1;
     const pct  = ((step-1)/5)*100;
     const ti   = THEMES[q.theme] || { label:q.theme, icon:'✦', color:'mind' };
+    const bgKey = WT_BG[q.theme] ? q.theme : 'mind';
 
     app.innerHTML = `
-    <div class="q-card">
-        <div style="margin-bottom:1.75rem;">
+    <div class="q-card" style="padding:1.25rem 1rem 1.5rem;">
+        <div style="margin-bottom:1rem;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
                 <span class="theme-${ti.color}" style="font-size:0.75rem;font-weight:900;padding:0.25rem 0.75rem;border-radius:999px;">
                     ${ti.icon} ${ti.label}
@@ -980,47 +1096,42 @@ function renderQuestion() {
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
+        ${wtCut({ id:'fa-qcut', bg:bgKey, icon:ti.icon, label:ti.label, step:step + ' / 5', cat:q.question, me:wtPick(WT_ME_THINK), catPose:'cat_card', mePose:'me_think', fx:wtFx('none'), q:true })}
         ${state.answers.length > 0 ? `
-        <div class="trail">
-            ${state.answers.map(a=>`<span class="trail-chip">${a}</span>`).join('')}
+        <div class="trail" style="margin:1rem 0 0;">
+            ${state.answers.map(a=>`<span class="trail-chip">${escH(a)}</span>`).join('')}
         </div>` : ''}
-        <p style="font-size:1.3rem;font-weight:900;color:#1e1b4b;line-height:1.5;margin-bottom:1.75rem;text-align:center;">
-            ${q.question}
-        </p>
-        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        <div id="fa-choices" style="display:flex;flex-direction:column;gap:0.75rem;margin-top:1.1rem;">
             ${q.choices.map((c,i)=>`
                 <button class="choice-btn" onclick="pickChoice(${i})">
                     <span class="choice-num">${i+1}</span>
-                    <span>${c}</span>
+                    <span>${escH(c)}</span>
                 </button>
             `).join('')}
         </div>
     </div>`;
+    scrollToApp();
 }
 
 function renderResult() {
     const r  = state.result;
     if (!r) { state.step='start'; render(); return; }
     const ti = THEMES[r.category] || { label:r.category, icon:'✨', color:'luck' };
+    const bgKey = WT_BG[r.category] ? r.category : 'luck';
+    const meLine = wtPick(WT_ME_DONE[r.category] || WT_ME_DONE.luck);
 
     app.innerHTML = `
-    <div class="result-card">
-        <div class="result-header" style="background:var(--${r.category}-bg);">
-            <span class="result-icon">${ti.icon}</span>
-            <div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
-            <span class="result-type-label theme-${r.category}" style="margin-top:0.5rem;">오늘의 ${ti.label}</span>
+    <div class="result-card" style="padding:1.25rem 1rem 0;">
+        <div class="fa-cuts">
+            ${wtCut({ bg:bgKey, icon:ti.icon, label:'오늘의 ' + ti.label, cat:r.text.replace(/\n/g,' '), me:meLine, catPose:'cat_card', mePose:'me_cheer', fx:wtFx(r.category) })}
+            ${r.extra ? wtCut({ bg:'closing', icon:'💡', label:'오늘의 한마디', cat:r.extra, me:'고마워요! 오늘도 힘내 볼게요', catPose:'cat_cheer', mePose:'me_stand', fx:wtFx('sparkle') }) : ''}
         </div>
-        <div class="result-text">${r.text.replace(/\n/g,'<br>')}</div>
-        ${r.extra ? `
-        <div style="background:#faf9ff;padding:1rem 2rem;text-align:center;border-top:1px solid #f3f4f6;">
-            <p style="font-size:0.85rem;color:#7c3aed;font-weight:700;">💡 ${r.extra}</p>
-        </div>` : ''}
-        <div style="padding:1rem 2rem;border-top:1px solid #f3f4f6;">
+        <div style="padding:1rem 0.25rem;margin-top:0.75rem;border-top:1px solid #f3f4f6;">
             <p style="font-size:0.78rem;color:#9ca3af;font-weight:700;margin-bottom:0.5rem;">나의 선택</p>
-            <div class="trail">${state.answers.map(a=>`<span class="trail-chip">${a}</span>`).join('')}</div>
+            <div class="trail">${state.answers.map(a=>`<span class="trail-chip">${escH(a)}</span>`).join('')}</div>
         </div>
-        <div style="padding:0 2rem 1rem;">${spotlightTeaserHTML()}</div>
-        <div class="result-footer">
+        <div style="padding:0 0.25rem 1rem;">${spotlightTeaserHTML()}</div>
+        <div class="result-footer" style="margin:0 -1rem;padding:1.5rem 1.5rem;">
             <button class="btn-share" onclick="shareResult()">📤 결과 공유하기</button>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
                 <a href="/fortune/" style="text-decoration:none;">
@@ -1037,6 +1148,7 @@ function renderResult() {
             <p style="font-size:0.75rem;color:#9ca3af;text-align:center;">내일 새로운 질문이 기다리고 있어요 🌙</p>
         </div>
     </div>`;
+    scrollToApp();
 }
 
 // ─── 액션 ─────────────────────────────────────────────────────────────────────
@@ -1067,15 +1179,15 @@ function pickChoice(idx) {
     state.answers.push(q.choices[idx]);
     state.themes.push(q.theme);
 
-    // ③ 문이 열리는 짧은 연출 + 테마별 플레이버 문구 표시
-    const qCard = document.querySelector('.q-card');
-    if (qCard) {
-        const flavor = document.createElement('div');
-        flavor.innerHTML = `
-            <div class="door-beam"></div>
-            <p class="flavor-text">${pickFlavor(q.theme)}</p>
-        `;
-        qCard.appendChild(flavor);
+    // ③ 문이 열리는 짧은 연출 — 내가 고른 답은 내 말풍선으로, 고양이는 테마별 플레이버 문구를 말한다
+    wtSetBubble('fa-qcut-me', q.choices[idx]);
+    wtSetMe('fa-qcut-meimg', 'me_cheer');
+    wtSetBubble('fa-qcut-cat', pickFlavor(q.theme));
+    const cutEl = document.getElementById('fa-qcut');
+    if (cutEl) {
+        const beam = document.createElement('div');
+        beam.className = 'door-beam';
+        cutEl.insertAdjacentElement('afterend', beam);
     }
 
     setTimeout(() => {
