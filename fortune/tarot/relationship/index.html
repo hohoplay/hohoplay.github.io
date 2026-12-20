@@ -1630,7 +1630,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
  function meText(c){var su=suitOf(c);return head(c)+(lineOf(c,'rm')||(c.isReversed?ME_REV[su]:ME[su]))+' '+LENS[S.type].me;}
  function otText(c){
   var su=suitOf(c);
-  return head(c)+'「'+esc(who())+'」 쪽에서는 '+(lineOf(c,'ro')||(c.isReversed?OT_REV[su]:OT[su]))+' '+LENS[S.type].ot+' <span style="color:#9b8fb0">(상대의 속마음을 확정하는 풀이가 아니라 가능성이에요. 실제 마음은 대화로 확인해 주세요.)</span>';
+  return head(c)+'「'+esc(who())+'」 쪽에서는 '+(lineOf(c,'ro')||(c.isReversed?OT_REV[su]:OT[su]))+' '+LENS[S.type].ot+' <span style="color:var(--tp-dim,#9b8fb0)">(상대의 속마음을 확정하는 풀이가 아니라 가능성이에요. 실제 마음은 대화로 확인해 주세요.)</span>';
  }
  function flText(c){var su=suitOf(c);return head(c)+(lineOf(c,'rf')||(c.isReversed?FL_REV[su]:FL[su]))+' '+LENS[S.type].fl;}
 
@@ -1655,17 +1655,17 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   if(document.getElementById('tr-style')) return;
   var st=document.createElement('style');st.id='tr-style';
   st.textContent=
-   '.tr-lbl{display:block;font-size:.78rem;font-weight:700;color:#c9a84c;margin:.2rem 0 .35rem;letter-spacing:.04em}'
-  +'.tr-in{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(201,168,76,.25);color:#e8dcc8;padding:.7rem 1rem;border-radius:12px;font-size:.92rem;outline:none;margin-bottom:.8rem}'
-  +'.tr-in::placeholder{color:#6b5f7a}.tr-in:focus{border-color:#c9a84c}'
-  +'.tr-err{display:none;color:#fca5a5;font-size:.82rem;margin:-.2rem 0 .8rem;line-height:1.6}'
-  +'.tr-help{font-size:.74rem;color:#9b8fb0;text-align:center;margin:-.6rem 0 1rem;line-height:1.6}'
+   '.tr-lbl{display:block;font-size:.78rem;font-weight:700;color:var(--tp-gold,#c9a84c);margin:.2rem 0 .35rem;letter-spacing:.04em}'
+  +'.tr-in{width:100%;box-sizing:border-box;background:rgba(var(--tp-wrgb,255,255,255),.07);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.25);color:var(--tp-text,#e8dcc8);padding:.7rem 1rem;border-radius:12px;font-size:.92rem;outline:none;margin-bottom:.8rem}'
+  +'.tr-in::placeholder{color:var(--tp-dim2,#6b5f7a)}.tr-in:focus{border-color:var(--tp-gold,#c9a84c)}'
+  +'.tr-err{display:none;color:var(--tp-err,#fca5a5);font-size:.82rem;margin:-.2rem 0 .8rem;line-height:1.6}'
+  +'.tr-help{font-size:.74rem;color:var(--tp-dim,#9b8fb0);text-align:center;margin:-.6rem 0 1rem;line-height:1.6}'
   +'.tr-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1.1rem}'
   +'.tr-slot .tarot-pos-label{text-transform:none;letter-spacing:.02em;word-break:break-all;font-size:.7rem;text-align:center}'
   +'.tr-slot .tarot-card{min-height:150px;padding:.8rem .3rem}'
   +'.tr-item{margin-bottom:.8rem}.tr-item .tcib-intro{margin-bottom:0;word-break:keep-all}'
-  +'.tr-save{display:block;width:100%;padding:.8rem;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.4);color:#e8c96a;border-radius:12px;font-size:.85rem;font-weight:700;cursor:pointer;margin-top:.8rem}'
-  +'.tr-note{font-size:.74rem;color:#9b8fb0;line-height:1.7;margin-top:.9rem;text-align:center}';
+  +'.tr-save{display:block;width:100%;padding:.8rem;background:rgba(var(--tp-goldrgb,201,168,76),.12);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.4);color:var(--tp-gold2,#e8c96a);border-radius:12px;font-size:.85rem;font-weight:700;cursor:pointer;margin-top:.8rem}'
+  +'.tr-note{font-size:.74rem;color:var(--tp-dim,#9b8fb0);line-height:1.7;margin-top:.9rem;text-align:center}';
   document.head.appendChild(st);
  }
 
@@ -1701,7 +1701,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
    if(window.HoHoPicker) return res(true);
    if(window.__hpkDead) return res(false);
    var done=false,fin=function(v){if(!done){done=true;if(!v) window.__hpkDead=true;res(v);}};
-   var s=document.createElement('script');s.src='/tarot-picker.js?v=20261220d';
+   var s=document.createElement('script');s.src='/tarot-picker.js?v=20261220e';
    s.onload=function(){fin(!!window.HoHoPicker);};s.onerror=function(){fin(false);};
    document.head.appendChild(s);
    setTimeout(function(){fin(!!window.HoHoPicker);},6000);
@@ -1743,7 +1743,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   var c=S.cards[i];
   return '<div class="tr-slot"><div class="tarot-pos-label">'+label+'</div>'
   +'<div class="tarot-card'+(c.isReversed?' t-reversed':'')+'" id="trc-'+i+'" data-i="'+i+'" role="button" tabindex="0" aria-label="카드 열기">'
-  +'<div class="tarot-back-sym">✦</div><div class="tarot-hint" style="font-size:.65rem;color:#6b5f7a;margin-top:.4rem">터치하여 공개</div>'
+  +'<div class="tarot-back-sym">✦</div><div class="tarot-hint" style="font-size:.65rem;color:var(--tp-dim2,#6b5f7a);margin-top:.4rem">터치하여 공개</div>'
   +'<div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
   +'<div class="tarot-text-wrap"><div class="tarot-name">'+esc(c.card_name||'')+'</div><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
   +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span></div></div></div></div>';
@@ -1817,7 +1817,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   if(!el||typeof window.html2canvas!=='function'){alert('이미지 저장 기능을 불러오지 못했어요. 화면을 캡처해서 저장해 주세요.');return;}
   var btns=el.querySelectorAll('#tr-save,#tr-reset,#tr-all');
   btns.forEach(function(b){b.style.visibility='hidden';});
-  window.html2canvas(el,{backgroundColor:'#0d0818',scale:2,useCORS:true}).then(function(cv){
+  window.html2canvas(el,{backgroundColor:(document.documentElement.classList.contains('hp-dark')?'#0d0818':'#f7f2ff'),scale:2,useCORS:true}).then(function(cv){
    btns.forEach(function(b){b.style.visibility='';});
    cv.toBlob(function(bl){
     if(!bl) return;
@@ -1842,8 +1842,8 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   c.innerHTML=
    '<div class="tarot-wrap" id="tr-wrap"><div id="tr-capture">'
    +'<div class="tarot-title">'
-   +'<h2 style="text-shadow:0 2px 10px rgba(0,0,0,.6)">✦ 관계 타로 스프레드 ✦</h2><p id="tr-date" style="text-shadow:0 1px 4px rgba(0,0,0,.5)"></p></div>'
-   +'<div style="background:rgba(255,255,255,.05);border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:13px;line-height:1.85;color:#c9bdd9">'
+   +'<h2 style="text-shadow:0 2px 10px var(--tp-shadow,rgba(0,0,0,.6))">✦ 관계 타로 스프레드 ✦</h2><p id="tr-date" style="text-shadow:0 1px 4px var(--tp-shadow,rgba(0,0,0,.5))"></p></div>'
+   +'<div style="background:rgba(var(--tp-wrgb,255,255,255),.05);border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:13px;line-height:1.85;color:var(--tp-text2,#c9bdd9)">'
    +'사람 사이의 일은 내 마음만 봐서는 절반만 보여요.<br>나의 마음, 상대의 마음, 그리고 두 사람 사이 관계의 흐름까지 카드 세 장으로 펼쳐 드릴게요.<br>상대의 속마음을 단정하는 도구는 아니에요. 관계를 다른 각도에서 바라보는 거울이에요.</div>'
    +'<div id="tr-input-host">'+inputHtml()+'</div>'
    +'<div id="tr-board" style="display:none"></div><div id="tr-result" style="display:none"></div>'
@@ -1865,7 +1865,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
         // [FIX-6] 2026-11-20: 예전에는 fetch('/fortune.html?'+Date.now(), {cache:'no-store'}) 라서 방문할 때마다
         // 약 600KB를 캐시 없이 새로 받았다. 이제 버전 값(FORTUNE_V)이 같으면 브라우저 캐시를 쓰고,
         // fortune.html 을 고쳤을 때는 이 값만 올리면 모두 새 파일을 받는다. 실패하면 한 번 더 시도한다.
-        var FORTUNE_V='20261220d';
+        var FORTUNE_V='20261220e';
         function runModule(html){
             var tmp = document.createElement('div');
             tmp.innerHTML = html;
