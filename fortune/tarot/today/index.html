@@ -1,0 +1,1796 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+<!-- HP_THEME_HEAD v1 -->
+<script>try{if(localStorage.getItem("hp-theme")==="dark"){var d=document.documentElement;d.classList.add("hp-dark","hp-wait");var l=document.createElement("link");l.rel="stylesheet";l.href="/theme.css?v=20261214b";document.head.appendChild(l);setTimeout(function(){d.classList.remove("hp-wait");if(!window.__hpTheme)d.classList.remove("hp-dark")},2500)}}catch(e){}</script>
+<style>html.hp-wait{background:#0b1120}html.hp-wait body{visibility:hidden}</style>
+<script defer src="/theme.js?v=20261214b"></script>
+<!-- /HP_THEME_HEAD -->
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <!-- [FIX-2] 이전에는 #content를 opacity:0으로 숨겨뒀다가 자바스크립트가
+         실제 콘텐츠로 교체한 뒤에야 opacity:1로 되돌리는 방식이었으나,
+         이 교체 스크립트가 어떤 이유로든 실패/지연되면(자바스크립트 오류,
+         크롤러의 렌더링 타임아웃 등) 페이지가 최대 3초, 심하면 계속 완전히
+         빈 화면으로 보이는 문제가 있었음. 검색엔진·SNS 미리보기·애드센스
+         심사 크롤러가 이 빈 화면 상태를 그대로 캡처할 위험이 있어 제거함.
+         이제 #content는 항상 기본 상태(보임)로 시작하고, 아래
+         정적 텍스트가 즉시 보이다가 자바스크립트가
+         정상 동작하면 실제 인터랙티브 콘텐츠로 순간적으로 교체된다.
+
+         [FIX-3] 위 정적 텍스트를 감싸던 태그가 실제 HTML 표준 태그가 아닌
+         <noscript-fallback>(지어낸 이름)이었음 — 사람 브라우저는 모르는
+         태그도 그냥 보여주므로 화면엔 문제없었지만, "본문만 추출"하는
+         크롤러/콘텐츠 품질 분석 도구는 보통 div·p·article 같은 표준 태그
+         기준으로 본문 후보를 찾기 때문에, 생소한 태그 안의 텍스트는 후보로
+         인식조차 못 하고 "본문 없음"으로 판정할 수 있음(실제로 이렇게
+         "완전히 빈 페이지"로 보이는 게 확인됨 — 어쩌면 그동안의 애드센스
+         Low Value Content 판정에도 영향을 줬을 수 있음). 내용은 그대로 두고
+         태그만 표준 <div>로 교체.
+
+         [FIX-4] FIX-3 배포 후에도 /fortune/ 가 여전히 "완전히 빈 페이지"로
+         보이는 현상이 재현됨 — 진짜 원인은 태그 이름이 아니라, 아래 본문의
+         navigateTo('fortune')가 페이지 로드 즉시(동기적으로) #content의
+         내용을 이 정적 텍스트에서 "오늘운세/타로 등 탭 버튼 + 아직 비어있는
+         #fortune-content" 로 통째로 바꿔버린다는 것이었음. 실제 운세 계산
+         로직(/fortune.html, 약 600KB)은 비동기로 그 뒤에 별도 로드되므로,
+         그 사이의 짧은 순간엔 탭 버튼 몇 글자 말고는 정말로 내용이 없었고,
+         자바스크립트를 실행해서 스냅샷을 찍는 크롤러가 하필 이 순간을
+         캡처하면 "본문 없음"으로 판정됨. 자세한 수정 내용은 본문의
+         "#fortune-content" 관련 두 지점에 [FIX-4] 주석으로 표시해 둠. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>타로로 보는 오늘의 운세 - 번호 5개 중 하나 골라 카드 3장 풀이 | 호호플레이</title>
+    <meta name="description" content="번호 5개 중 마음이 끌리는 하나를 고르면 그 번호의 카드 3장과 오늘의 운세 풀이가 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있는 무료 타로예요. 가입 없이 바로 해 보세요.">
+    <link rel="canonical" href="https://hohoplaylab.com/fortune/tarot/today/">
+    <!-- ═══ Open Graph / 소셜·검색 미리보기 ═══ -->
+    <meta property="og:site_name" content="HOHO PLAY">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="타로로 보는 오늘의 운세 - 번호 5개 중 하나 골라 카드 3장 풀이 | 호호플레이">
+    <meta property="og:description" content="번호 5개 중 마음이 끌리는 하나를 고르면 그 번호의 카드 3장과 오늘의 운세 풀이가 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있는 무료 타로예요. 가입 없이 바로 해 보세요.">
+    <meta property="og:url" content="https://hohoplaylab.com/fortune/tarot/today/">
+    <meta property="og:image" content="https://hohoplaylab.com/data/og-fortune.jpg?v=20261213">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="오늘의 운세 — 생년월일만 넣으면 바로 확인하는 무료 운세">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="타로로 보는 오늘의 운세 - 번호 5개 중 하나 골라 카드 3장 풀이 | 호호플레이">
+    <meta name="twitter:description" content="번호 5개 중 마음이 끌리는 하나를 고르면 그 번호의 카드 3장과 오늘의 운세 풀이가 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있는 무료 타로예요.">
+    <meta name="twitter:image" content="https://hohoplaylab.com/data/og-fortune.jpg?v=20261213">
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VGTXTM4R91"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-VGTXTM4R91');
+    </script>
+    <!-- 캐시 방지: 제작자가 파일 수정 시 항상 최신 버전 로드 -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ═══ Google AdSense ═══ -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7990191075290055" crossorigin="anonymous"></script>
+    <style>
+        /* ── 로딩 중 광고 슬롯 ── */
+        .loading-ad-slot {
+            width: 100%;
+            max-width: 360px;
+            margin: 16px auto 0;
+            background: #f1f5f9;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+            gap: 6px;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+        .loading-ad-slot .ad-label {
+            font-size: 10px;
+            color: #cbd5e1;
+            letter-spacing: .05em;
+        }
+        /* 실제 애드센스 ins 태그 */
+        .loading-ad-slot ins {
+            display: block;
+            width: 100%;
+        }
+        /* ── 띠운세 카드 내부 텍스트 가시성 보장 ── */
+        #ccard-full * { color: inherit !important; }
+        #ccard-full { color: #fff; }
+    </style>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .page-transition { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .game-card:hover { transform: translateY(-5px); transition: all 0.3s ease; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); }
+        .scroll-section { scroll-margin-top: 80px; }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4338ca; }
+        /* 게임 카드 터치 피드백 (모바일) */
+        .game-card.touch-active {
+            border-color: #818cf8 !important;
+            box-shadow: 0 10px 25px -5px rgba(99,102,241,0.25) !important;
+            transform: translateY(-2px);
+        }
+        .game-card.touch-active h3 {
+            color: #4f46e5;
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .game-card:active {
+                border-color: #818cf8;
+                box-shadow: 0 10px 25px -5px rgba(99,102,241,0.25);
+                transform: translateY(-2px);
+            }
+        }
+        /* ── 버튼 로딩 스피너 ── */
+        @keyframes btnSpin { to { transform: rotate(360deg); } }
+        .btn-loading { position:relative; pointer-events:none; opacity:.75; }
+        .btn-loading .btn-spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:btnSpin .7s linear infinite; vertical-align:middle; margin-right:7px; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- ═══ 캐시 버스팅 & 자동 업데이트 감지 ═══ -->
+    <script>
+    (function() {
+        var CHECK_INTERVAL = 2 * 60 * 1000; // 2분마다 체크 (기존 5분 → 2분)
+        var _lastChecked = 0;
+
+        function checkVersion(force) {
+            var now = Date.now();
+            // 10초 이내 중복 호출 방지
+            if (!force && now - _lastChecked < 10000) return;
+            _lastChecked = now;
+
+            fetch('/version.json?_=' + now, {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+            })
+            .then(function(r) {
+                if (!r.ok) throw new Error('fetch fail');
+                return r.json();
+            })
+            .then(function(data) {
+                var stored = sessionStorage.getItem('_app_version');
+                if (!stored) {
+                    sessionStorage.setItem('_app_version', data.version);
+                } else if (stored !== data.version) {
+                    sessionStorage.setItem('_app_version', data.version);
+                    // 새 버전 안내는 필요할 때만 JS로 만든다(HTML에 고정 문구를 두지 않음). 탭당 1회만 표시.
+                    if (!sessionStorage.getItem('_upd_shown') && document.body && !document.getElementById('_update_banner')) {
+                        sessionStorage.setItem('_upd_shown', '1');
+                        var b = document.createElement('div');
+                        b.id = '_update_banner';
+                        b.setAttribute('role', 'status');
+                        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.3)';
+                        var t = document.createElement('span');
+                        t.textContent = '\uD83D\uDD04 \uC0C8 \uBC84\uC804\uC774 \uC5C5\uB370\uC774\uD2B8\uB418\uC5C8\uC2B5\uB2C8\uB2E4!';
+                        var box = document.createElement('div'); box.style.cssText = 'display:flex;gap:8px';
+                        var r = document.createElement('button');
+                        r.textContent = '\uC9C0\uAE08 \uC0C8\uB85C\uACE0\uCE68';
+                        r.style.cssText = 'background:#fff;color:#4f46e5;border:none;padding:5px 14px;border-radius:8px;font-weight:900;cursor:pointer;font-size:13px';
+                        r.addEventListener('click', function () { location.reload(); });
+                        var l = document.createElement('button');
+                        l.textContent = '\uB098\uC911\uC5D0';
+                        l.style.cssText = 'background:rgba(255,255,255,.2);color:#fff;border:none;padding:5px 10px;border-radius:8px;cursor:pointer;font-size:12px';
+                        l.addEventListener('click', function () { b.parentNode && b.parentNode.removeChild(b); });
+                        box.appendChild(r); box.appendChild(l); b.appendChild(t); b.appendChild(box);
+                        document.body.appendChild(b);
+                    }
+                }
+            })
+            .catch(function() { /* 로컬/오프라인 무시 */ });
+        }
+
+        window.addEventListener('load', function() {
+            // 로드 직후 1초 뒤 첫 체크
+            setTimeout(function(){ checkVersion(true); }, 1000);
+            setInterval(function(){ checkVersion(false); }, CHECK_INTERVAL);
+        });
+
+        // 탭 전환 복귀 시 즉시 체크 (오래 열어둔 탭 대응)
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') checkVersion(true);
+        });
+
+        // 창 포커스 복귀 시도 즉시 체크
+        window.addEventListener('focus', function() { checkVersion(true); });
+    })();
+    </script>
+<script>(function(){var h=location.hash,u='';if(/^#(ref-tarot-cards|tcm-[0-9]+|tmn-[0-9]+)/.test(h))u='/fortune/tarot-cards/';else if(/^#ref-basics/.test(h))u='/fortune/basics/';else if(/^#ref-dream-dict/.test(h))u='/fortune/dream-keywords/';if(u){location.replace(u+(/^#ref-/.test(h)?'':h));}})();window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","tarot-daily":"/fortune/tarot/daily/","tarot-today":"/fortune/tarot/today/","tarot-choice":"/fortune/tarot/choice/","tarot-birth":"/fortune/tarot/birth-card/","tarot-relationship":"/fortune/tarot/relationship/","tarot-combination":"/fortune/tarot/combination/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab="tarot-today";window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
+<!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
+<style id="no-drag-style">
+html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-ms-user-select:text;user-select:text}
+img,a{-webkit-user-drag:none;user-drag:none}
+</style>
+<script>
+(function(){
+  function inField(t){
+    if(t && t.nodeType===3) t=t.parentElement;
+    return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart',function(e){ e.preventDefault(); });
+})();
+</script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- 상단 네비게이션 -->
+    <nav class="bg-white/80 backdrop-blur-md border-b sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="location.href='/'">
+                    <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black shadow-indigo-200 shadow-xl" style="font-size:13px;letter-spacing:-0.5px;line-height:1">HOHO<br>PLAY</div>
+                    <span class="text-2xl font-black tracking-tighter uppercase"><span class="text-indigo-600">HOHO</span><span class="text-violet-500"> PLAY</span></span>
+                </div>
+                <div class="hidden md:flex space-x-2 items-center">
+                    <div class="relative group">
+                        <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">🗺️ 아이랑 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute left-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/festival/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도 2.0</a>
+                            <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
+                            <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
+                            <a href="/festival/pick.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
+                            <a href="/festival/roulette.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
+                            <a href="/festival/poster.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
+                            <a href="/blog/magazine/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호 매거진</a>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="text-slate-600 hover:text-indigo-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">🎮 플레이하기 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute left-0 top-full mt-2 w-40 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50" style="max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain">
+                            <a href="/vote/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
+                            <a href="/quiz/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
+                            <a href="/fortune/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">운세 2.0</a>
+                            <a href="/hoya-typing-rpg.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호타자RPG</a>
+                            <a href="/hoya-proverb-typing.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호속담</a>
+                            <a href="/hoho-cherry-blossom-typing.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호벚꽃타자</a>
+                            <a href="/hoho-typing-fps.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호타자FPS</a>
+                            <a href="/hoho-racing.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호레이싱</a>
+                            <a href="/hoho-run.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">HOHO RUN</a>
+                            <a href="/hoho-tile-match.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">호호사천성</a>
+                            <a href="/jelly-pop-7.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">JELLY POP 7</a>
+                            <a href="/hoho-dash.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">HOHO DASH</a>
+                            <a href="/word-puzzle-dungeon.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">낱말퍼즐 던전</a>
+                            <a href="/mgame1.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">사다리게임</a>
+                            <a href="/mgame2.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">동전 던지기</a>
+                            <a href="/mgame3.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">주사위 굴리기</a>
+                            <a href="/mgame4.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">행운의 룰렛</a>
+                            <a href="/mgame5.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">가위바위보</a>
+                            <a href="/mgame6.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">숫자 야구</a>
+                            <a href="/mgame7.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">틱택토</a>
+                            <a href="/mgame8.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">반응속도 테스트</a>
+                            <a href="/mgame9.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">카드 짝맞추기</a>
+                            <a href="/mgame10.html" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">두더지 잡기</a>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="text-slate-400 hover:text-slate-600 font-bold transition text-sm flex items-center gap-1 px-2 py-1">약관·정책 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                        <div class="absolute right-0 top-full mt-2 w-44 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/about/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">소개</a>
+                            <a href="/terms/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">이용약관</a>
+                            <a href="/privacy/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">개인정보처리방침</a>
+                            <a href="/blog/" class="block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition">고객센터</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+
+                    <!-- 햄버거 버튼 (모바일) -->
+                    <button id="menu-btn" onclick="toggleMenu()" class="md:hidden flex flex-col justify-center items-center w-10 h-10 gap-1.5 rounded-xl hover:bg-slate-100 transition">
+                        <span id="bar1" class="block w-6 h-0.5 bg-slate-700 transition-all duration-300"></span>
+                        <span id="bar2" class="block w-6 h-0.5 bg-slate-700 transition-all duration-300"></span>
+                        <span id="bar3" class="block w-6 h-0.5 bg-slate-700 transition-all duration-300"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- 모바일 드롭다운 메뉴 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t shadow-lg">
+            <div class="px-4 py-4 space-y-1" style="max-height:calc(100vh - 90px);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none">
+
+                <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">🗺️ 아이랑</div>
+                <a href="/festival/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">아이랑 나들이 지도 2.0</a>
+                <a href="/festival/worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이 월드컵</a>
+                <a href="/festival/camping-worldcup.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">캠핑장 월드컵</a>
+                <a href="/festival/pick.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">오늘 어디 갈까?</a>
+                <a href="/festival/roulette.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">나들이·캠핑장·숲 룰렛</a>
+                <a href="/festival/poster.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">축제 포스터</a>
+                <a href="/blog/magazine/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호 매거진</a>
+
+                <div class="border-t my-2"></div>
+                <div class="text-xs font-bold text-slate-400 px-4 pt-1 pb-1">🎮 플레이하기</div>
+                <a href="/vote/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">익명투표</a>
+                <a href="/quiz/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">상식테스트</a>
+                <a href="/fortune/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">운세 2.0</a>
+                <a href="/hoya-typing-rpg.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호타자RPG</a>
+                <a href="/hoya-proverb-typing.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호속담</a>
+                <a href="/hoho-cherry-blossom-typing.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호벚꽃타자</a>
+                <a href="/hoho-typing-fps.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호타자FPS</a>
+                <a href="/hoho-racing.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호레이싱</a>
+                <a href="/hoho-run.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">HOHO RUN</a>
+                <a href="/hoho-tile-match.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">호호사천성</a>
+                <a href="/jelly-pop-7.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">JELLY POP 7</a>
+                <a href="/hoho-dash.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">HOHO DASH</a>
+                <a href="/word-puzzle-dungeon.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">낱말퍼즐 던전</a>
+                <a href="/mgame1.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">사다리게임</a>
+                <a href="/mgame2.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">동전 던지기</a>
+                <a href="/mgame3.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">주사위 굴리기</a>
+                <a href="/mgame4.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">행운의 룰렛</a>
+                <a href="/mgame5.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">가위바위보</a>
+                <a href="/mgame6.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">숫자 야구</a>
+                <a href="/mgame7.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">틱택토</a>
+                <a href="/mgame8.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">반응속도 테스트</a>
+                <a href="/mgame9.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">카드 짝맞추기</a>
+                <a href="/mgame10.html" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition">두더지 잡기</a>
+
+                <div class="border-t my-2"></div>
+                <a href="/about/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">소개</a>
+                <a href="/terms/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">이용약관</a>
+                <a href="/privacy/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">개인정보처리방침</a>
+                <a href="/blog/" class="block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 transition text-sm">고객센터</a>
+            </div>
+        </div>
+    </nav>
+    <!-- 모바일 메뉴 오버레이 (햄버거 열릴 때 게임 클릭 방지) -->
+    <div id="menu-overlay" onclick="toggleMenu()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:40;background:rgba(0,0,0,0.3);"></div>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main id="content" class="flex-grow max-w-7xl mx-auto w-full px-4 py-8">
+        <!-- [FIX-5] 사용자 요청으로 로딩 중 화면을 "눈에 보이는 화면"으로 두지 않기로 함.
+             아래 sr-only 클래스(Tailwind 기본 유틸리티)는 요소를 화면에서는 완전히
+             안 보이게 만들지만(실제 사람 눈에는 아무것도 안 보임 — 이전처럼 즉시 비어있다가
+             바로 실제 콘텐츠로 바뀌는 것처럼 느껴짐), display:none과 달리 DOM/접근성
+             트리에는 그대로 남아있어서 텍스트를 읽는 크롤러·스크린리더에게는 계속 보인다.
+             즉 FIX-4가 해결한 "크롤러가 빈 페이지로 보는" 문제는 그대로 유지하면서,
+             화면에 보이던 로딩 카드/스피너는 제거함. -->
+        <div class="seo-fallback sr-only">
+            <h1>타로로 보는 오늘의 운세</h1>
+ <p>번호는 모두 5개, 번호마다 카드가 세 장씩 들어 있어요. 마음이 끌리는 번호 하나를 골라 보세요. 고른 번호의 카드와 풀이가 먼저 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있어요. 카드 묶음은 날짜마다 새로 나와요.</p>
+            <h2>제공 중인 운세 콘텐츠</h2>
+            <ul>
+                <li><a href="/fortune/"><strong>오늘의 운세</strong></a> — 생년월일로 보는 오늘 하루의 종합 운세</li>
+                <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
+                <li><a href="/fortune/tarot/daily/"><strong>오늘의 타로 한 장</strong></a> — 직접 고른 오늘의 카드 한 장과 해볼 행동 하나</li>
+                <li><strong>타로로 보는 오늘의 운세</strong> — 번호 5개 중 하나를 고르면 카드 3장과 오늘의 운세 풀이가 나오는 타로</li>
+                <li><a href="/fortune/tarot/relationship/"><strong>관계 타로 스프레드</strong></a> — 나의 마음·상대의 마음·관계의 흐름을 카드 3장으로 펼쳐 보는 관계 타로</li>
+                <li><a href="/fortune/tarot/combination/"><strong>타로 카드 조합 해설</strong></a> — 카드 두 장을 직접 골라 원소 궁합과 숫자 흐름으로 함께 읽는 공부용 도구</li>
+                <li><a href="/fortune/tarot/choice/"><strong>A/B 양자택일 타로</strong></a> — 두 선택지를 카드 4장으로 비교해 보는 양자택일 타로 리딩</li>
+                <li><a href="/fortune/tarot/birth-card/"><strong>타로 탄생 카드 계산기</strong></a> — 생년월일로 성격 카드와 영혼 카드를 찾는 메이저 아르카나 계산기</li>
+                <li><a href="/fortune/mbti-tarot/"><strong>MBTI+타로</strong></a> — MBTI 성격 유형을 반영한 타로 리딩</li>
+                <li><a href="/fortune/mbti-dream/"><strong>MBTI+꿈해몽</strong></a> — MBTI 성격 유형을 반영한 꿈 해몽</li>
+                <li><a href="/fortune/tarot-cards/"><strong>타로 78장</strong></a> — 메이저 22장·마이너 56장 타로 카드별 의미 해설</li>
+                <li><a href="/fortune/dream-keywords/"><strong>꿈 키워드 사전</strong></a> — 자주 꾸는 꿈 56가지의 상징과 해석</li>
+                <li><a href="/fortune/basics/"><strong>운세 기초</strong></a> — 사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설</li>
+            </ul>
+            <p>각 탭에서 생년월일 등을 입력하면 나만의 운세를 확인할 수 있고, 입력 전에도 실제 계산 로직으로 만든 샘플 결과를 미리 볼 수 있습니다.</p>
+            <h2>다른 코너도 둘러보세요</h2>
+            <ul>
+                <li><a href="/game/">전체게임</a> — 타이핑·퍼즐·러닝·레이싱 게임 10종</li>
+                <li><a href="/vote/">익명투표</a> — 로그인 없이 바로 참여하는 매주 새 주제 투표</li>
+                <li><a href="/quiz/">상식테스트</a> — 주제를 골라 푸는 10문제 상식 퀴즈</li>
+                <li><a href="/festival/">축제 지도</a> — 전국 축제를 지도에서 바로 찾아보는 전국 축제 지도</li>
+                <li><a href="/fortune/mbti-dream/">꿈해몽 사전</a> — 키워드로 찾아보는 꿈해몽, 15가지 꿈 키워드별 의미</li>
+                <li><a href="/game1.html">호호타자RPG</a> 외 게임 9종</li>
+                <li><a href="/mgame1.html">사다리게임</a> 외 초간단 미니게임 9종</li>
+            </ul>
+            <h2>운세 이용 안내</h2>
+            <p>오늘의 운세는 성별·생년월일·태어난 시간, 타로는 궁금한 주제, MBTI 코너는 MBTI와 꿈 키워드를 입력합니다. 생년월일과 태어난 시간은 사주와 띠 계산에, MBTI는 풀이에 성격 유형을 반영하는 데 쓰입니다.</p>
+            <p>오늘의 운세는 사주 명리 규칙, 타로는 78장 카드 풀이, 꿈해몽은 꿈 키워드 사전을 바탕으로 풀이합니다. 앞으로 일어날 일을 예측하거나 보장하지 않으며, 건강·금전·투자·법률·진로 같은 중요한 판단은 전문가 상담과 확인된 정보를 따르시기 바랍니다.</p>
+            <p>입력한 정보는 서버에 저장하지 않습니다(‘이 생일 기억하기’를 켠 경우에만 이 기기의 브라우저에 저장돼요). 처리 방식은 <a href="/privacy/">개인정보처리방침</a>을 참고해 주세요.</p>
+        </div>
+    </main>
+
+    <!-- [STATIC-GUIDE] 크롤러가 자바스크립트 없이도 읽을 수 있는 정적 설명 모음 -->
+    <!-- [FIX] 2026-12-03: 아래 가이드 모음에는 모든 탭의 해설이 들어 있어서 어느 탭에서나 전부 보이던 문제 — 자바스크립트로 운세 화면이 뜨는 브라우저에서는 숨기고(해설은 각 탭에서 본다), 자바스크립트가 없거나 운세 화면 로딩이 실패했을 때만 보인다. -->
+    <style>html.fx-js #fortune-static-guide:not(.fx-on){display:none}</style><style>#fortune-static-guide summary::-webkit-details-marker{display:none}#fortune-static-guide details[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}</style><script>document.documentElement.classList.add("fx-js")</script>
+    <section id="fortune-static-guide" aria-label="운세·타로 설명 모음" style="max-width:80rem;margin:0 auto;padding:0 16px 40px;word-break:keep-all"><h2 style="font-size:18px;font-weight:900;margin:8px 0 6px;color:#1e1b4b">운세·타로 가이드 모음</h2><p style="font-size:14px;line-height:1.8;margin:0 0 12px;color:#4b5563">타로 오늘의 운세 탭의 이용 안내와 해설이에요. 항목을 누르면 설명이 펼쳐져요.</p><details class="sg-item" id="sg-item-tarot-today" data-sgkey="tarot-today" style="margin:0 0 18px;scroll-margin-top:70px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:800;color:#1e1b4b"><span>🍀 타로로 보는 오늘의 운세 이용 안내</span><span aria-hidden="true" style="color:#7c3aed;font-size:13px;font-weight:800">펼쳐 보기 ▾</span></summary><section class="fguide" id="sg-fguide-tarot-today" aria-label="타로로 보는 오늘의 운세 이용 안내" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 16px;margin:16px 0;word-break:keep-all;overflow-wrap:anywhere"><div style="font-size:12px;font-weight:800;letter-spacing:.02em;color:#7c3aed;margin-bottom:8px">📖 타로로 보는 오늘의 운세 이용 안내</div><h2 style="font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b">타로로 보는 오늘의 운세란?</h2><p style="font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563">번호 5개 중 하나를 골라 오늘의 운세를 카드 세 장으로 읽어 보는 데일리 타로예요. 번호마다 카드가 세 장씩 묶여 있고, 마음이 끌리는 번호를 고르면 그 번호의 카드 세 장과 풀이가 먼저 나와요. 나머지 네 개 번호의 카드와 풀이도 아래에 이어서 나와서, 내가 고르지 않은 번호가 어떤 이야기인지도 함께 볼 수 있어요.</p><p style="font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563">카드 한 장으로 오늘의 태도를 보는 오늘의 한 장, 과거·현재·미래를 읽는 3장 뽑기와 달리, 이 도구는 &quot;오늘 하루의 운세&quot;를 카드 세 장의 흐름으로 읽는 데 맞춰져 있어요.</p><h2 style="font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b">이렇게 이용해요</h2><ol style="list-style:decimal;padding-left:1.4em;margin:6px 0 12px"><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">페이지에 들어오면 오늘 날짜와 함께 번호 1번부터 5번까지의 카드 묶음이 뒷면으로 놓여 있어요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">끌리는 번호를 눌러 고르세요. 다시 누르거나 '취소'를 누르면 선택이 풀려요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">'이 번호로 볼게요'를 누르면 고른 번호의 카드 세 장이 공개되고, 정방향인지 역방향인지와 풀이가 나와요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">그 아래에서 나머지 번호의 카드와 풀이도 이어서 읽어 보세요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">마음에 드는 풀이는 이미지로 저장해 하루 동안 가끔 꺼내 보세요.</li></ol><h2 style="font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b">결과는 이렇게 읽어요</h2><p style="font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563">풀이는 세 장의 카드가 차례로 들려주는 이야기예요. 첫 번째 카드는 오늘의 출발점, 두 번째 카드는 이어지는 흐름, 세 번째 카드는 하루를 마무리하는 방향으로 읽으면 편해요. 아래에는 연애와 직장 이야기를 한 줄씩 더했어요.</p><p style="font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563">풀이 글은 카드 78장 각각의 일반·연애·직장 풀이를 이어 만든 거예요. 그래서 같은 카드가 나오면 같은 문장이 보일 수 있어요. 역방향 카드는 나쁜 예고가 아니라 에너지가 안으로 향하거나 속도가 늦춰지는 날로 읽어 주세요.</p><h2 style="font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b">알아두면 좋은 점</h2><ul style="list-style:disc;padding-left:1.4em;margin:6px 0 12px"><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">카드 묶음 5개(카드 15장)와 정·역방향은 한국 날짜를 기준으로 정해져서, 같은 날에는 누가 들어와도 같은 묶음이 나와요. 내가 고르는 번호에 따라 나에게 먼저 보이는 풀이가 달라져요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">고른 번호는 서버로 전송되지 않고, 오늘 날짜와 함께 이 기기의 브라우저에만 저장돼요. 같은 기기에서는 자정까지 새로고침해도 같은 번호가 보이고, 자정이 지나면 새 카드 묶음에서 다시 고를 수 있어요. 브라우저 저장 기능을 막아 두었다면 저장되지 않아요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">타로로 보는 오늘의 운세는 재미와 자기성찰을 위한 콘텐츠예요. 중요한 결정은 카드만으로 내리지 말아 주세요.</li><li style="font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563">오늘의 흐름을 사주로 보고 싶다면 오늘의 운세를, 카드 한 장을 직접 고르고 싶다면 오늘의 한 장을 이용해 보세요.</li></ul><h2 style="font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b">자주 묻는 질문</h2><details open style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6">Q. 다른 번호의 풀이도 같이 나오는 이유는 뭔가요?</summary><div style="font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px">A. 내가 고르지 않은 번호는 어떤 이야기였을지 궁금해하는 분이 많아서 함께 보여 드려요. 고른 번호가 가장 위에 나오고, 나머지 번호는 그 아래에 번호 순서대로 이어져요.</div></details><details open style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6">Q. 다른 사람과 같은 카드가 나오나요?</summary><div style="font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px">A. 네. 카드 묶음은 한국 날짜 기준으로 정해져서 같은 날에는 누구에게나 같아요. 어떤 번호를 고르느냐가 달라질 뿐이에요.</div></details><details open style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6">Q. 고른 번호를 바꿀 수 있나요?</summary><div style="font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px">A. '이 번호로 볼게요'를 누르기 전에는 얼마든지 바꿀 수 있어요. 누른 뒤에는 같은 기기에서 자정까지 그 번호가 유지돼요.</div></details><details open style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6">Q. 카드는 몇 시에 바뀌나요?</summary><div style="font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px">A. 한국 시간 자정 기준이에요. 밤늦게 들어왔다면 화면의 날짜를 확인해 주세요.</div></details><details open style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6">Q. 오늘의 한 장과 뭐가 다른가요?</summary><div style="font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px">A. 오늘의 한 장은 78장이 펼쳐진 곳에서 카드 한 장을 직접 고르고 해볼 행동 하나를 받아요. 이 도구는 번호 5개 중 하나를 고르면 카드 세 장과 하루의 흐름 풀이가 나와요.</div></details></section></details></section>
+
+
+    <!-- 푸터 -->
+    
+    <div id="inquiry-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:20px;overflow-y:auto">
+        <div style="background:#fff;border-radius:24px;box-shadow:0 8px 32px rgba(0,0,0,.15);max-width:520px;width:100%;padding:32px;position:relative;margin:auto">
+            <button onclick="closeInquiryModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:22px;color:#94a3b8;cursor:pointer;line-height:1">×</button>
+            <div style="text-align:center;margin-bottom:24px">
+                <span style="display:inline-block;background:#eef2ff;color:#4f46e5;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:8px">Contact</span>
+                <h2 style="font-size:1.4rem;font-weight:900;color:#1e293b;margin:8px 0 4px">문의하기</h2>
+                <p style="font-size:13px;color:#94a3b8;margin:0">오늘의 운세에 대한 의견·제안·오류를 남겨주세요</p>
+            </div>
+            <div style="margin-bottom:16px">
+                <label style="font-size:13px;font-weight:700;color:#475569;margin-bottom:6px;display:block">이메일 <span style="color:#f87171">*</span></label>
+                <input id="iq-email" type="email" placeholder="example@email.com"
+                    style="width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:14px;font-family:inherit;color:#1e293b;background:#fafafa;outline:none;box-sizing:border-box">
+            </div>
+            <div style="margin-bottom:16px">
+                <label style="font-size:13px;font-weight:700;color:#475569;margin-bottom:6px;display:block">문의 유형 <span style="color:#f87171">*</span></label>
+                <select id="iq-type"
+                    style="width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:14px;font-family:inherit;color:#1e293b;background:#fafafa;outline:none;box-sizing:border-box">
+                    <option value="">선택해 주세요</option>
+                    <option value="bug">버그 신고</option>
+                    <option value="idea">개선 제안·아이디어</option>
+                    <option value="other">기타 문의</option>
+                </select>
+            </div>
+            <div style="margin-bottom:8px">
+                <label style="font-size:13px;font-weight:700;color:#475569;margin-bottom:6px;display:block">내용 <span style="color:#f87171">*</span></label>
+                <textarea id="iq-msg" rows="5" placeholder="어떤 기기·브라우저에서 발생했는지 함께 적어주시면 더 빠르게 확인할 수 있어요."
+                    style="width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:14px;font-family:inherit;color:#1e293b;background:#fafafa;outline:none;box-sizing:border-box;resize:vertical;min-height:100px"></textarea>
+            </div>
+            <div id="iq-error" style="display:none;margin-top:10px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;color:#dc2626;font-size:13px;font-weight:600"></div>
+            <div id="iq-success" style="display:none;margin-top:10px;padding:14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;color:#065f46;font-size:13px;font-weight:700;text-align:center">
+                메일 앱이 열립니다. 내용을 확인하고 전송해 주세요!
+            </div>
+            <button id="iq-btn" onclick="submitInquiry()"
+                style="margin-top:18px;width:100%;background:#4f46e5;color:#fff;padding:14px;border-radius:14px;font-weight:900;font-size:15px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+                <span id="iq-btn-text">문의 보내기</span>
+                <span id="iq-spin" style="display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:iqSpin .7s linear infinite"></span>
+            </button>
+        </div>
+    </div>
+    <style>@keyframes iqSpin { to { transform:rotate(360deg); } }</style>
+    <script>
+        const INQUIRY_GAME_NAME = "오늘의 운세";
+
+        function openInquiryModal() { document.getElementById('inquiry-modal').style.display = 'flex'; }
+        function closeInquiryModal() { document.getElementById('inquiry-modal').style.display = 'none'; }
+        function submitInquiry() {
+            const email = document.getElementById('iq-email').value.trim();
+            const type = document.getElementById('iq-type').value;
+            const msg = document.getElementById('iq-msg').value.trim();
+            const err = document.getElementById('iq-error');
+            const suc = document.getElementById('iq-success');
+            const btn = document.getElementById('iq-btn');
+            const tx = document.getElementById('iq-btn-text');
+            const sp = document.getElementById('iq-spin');
+            err.style.display = 'none';
+            suc.style.display = 'none';
+            if (!email || !type || !msg) {
+                err.textContent = '필수 항목(*)을 모두 입력해 주세요.';
+                err.style.display = 'block';
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                err.textContent = '올바른 이메일 주소를 입력해 주세요.';
+                err.style.display = 'block';
+                return;
+            }
+            btn.disabled = true;
+            tx.textContent = '전송 중...';
+            sp.style.display = 'inline-block';
+            const typeLabel = { bug: '버그 신고', idea: '개선 제안·아이디어', other: '기타 문의' }[type] || type;
+            const body = '[' + INQUIRY_GAME_NAME + ' 문의]\n답장받을 이메일: ' + email + '\n유형: ' + typeLabel + '\n\n' + msg;
+            window.location.href = 'mailto:lyh0929mm@gmail.com?subject=' + encodeURIComponent('[' + INQUIRY_GAME_NAME + ' 문의] ' + typeLabel) + '&body=' + encodeURIComponent(body);
+            setTimeout(() => {
+                btn.disabled = false;
+                tx.textContent = '문의 보내기';
+                sp.style.display = 'none';
+                suc.style.display = 'block';
+                document.getElementById('iq-email').value = '';
+                document.getElementById('iq-type').value = '';
+                document.getElementById('iq-msg').value = '';
+            }, 1200);
+        }
+    </script>
+
+    <div id="footer-placeholder"><nav aria-label="사이트 정보" style="padding:24px 16px;text-align:center;font-size:13px;line-height:2;color:#64748b"><a href="/about/" style="color:#475569;text-decoration:none">호호플레이 소개</a> · <a href="/privacy/" style="color:#475569;text-decoration:none">개인정보처리방침</a> · <a href="/terms/" style="color:#475569;text-decoration:none">이용약관</a> · <a href="/copyright/" style="color:#475569;text-decoration:none">저작권·콘텐츠 정책</a> · <a href="/contact/" style="color:#475569;text-decoration:none">문의하기</a></nav></div>
+    <script>
+        fetch('/footer.html')
+            .then(r => r.text())
+            .then(html => { document.getElementById('footer-placeholder').outerHTML = html; });
+    </script>
+
+    <script>
+        // 모바일 감지
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+        const gameData = [
+            { id: 'g1', name: '호호타자rpg',    genre: '타이핑 액션', version: 'v1.0.0', file: 'game1.html', img: 'data/game1.png' },
+            { id: 'g2', name: '호호속담',        genre: '타이핑',      version: 'v1.0.0', file: 'game2.html', img: 'data/game2.png' },
+            { id: 'g3', name: '호호벚꽃타자',  genre: '타이핑',      version: 'v1.0.0', file: 'game3.html', img: 'data/game3.png' },
+            { id: 'g4',  name: '호호타자FPS', genre: '타이핑 슈터', version: 'v1.0.0', file: 'game4.html', img: 'data/game4.png' },
+            { id: 'g5',  name: '호호레이싱', genre: '레이싱', version: 'v1.0.0', file: 'game5.html', img: 'data/game5.png' },
+            { id: 'g6',  name: 'HOHO RUN', genre: '러닝 액션', version: 'v1.0.0', file: 'game6.html', img: 'data/game6.png' },
+            { id: 'g7',  name: '호호사천성', genre: '퍼즐', version: 'v1.0.0', file: 'game7.html', img: 'data/game7.png' },
+            { id: 'g8',  name: 'JELLY POP 7', genre: '퍼즐', version: 'v1.0.0', file: 'game8.html', img: 'data/game8.png' },
+            { id: 'g9',  name: 'HOHO DASH', genre: '러닝 액션', version: 'v1.0.0', file: 'game9.html', img: 'data/game9.png' },
+            { id: 'g10', name: '준비중', genre: '-', version: '준비중', file: null, img: '' }
+        ];
+        // ★ 배너 설정 (이미지 경로와 링크 URL을 여기서 수정)
+        const bannerConfig = {
+            img: '/data/banner.png',
+            link: '/fortune-adventure.html',  // 독립 파일로 이동
+            alt: '오늘의 운세 모험 시작하기'
+        };
+
+        // 게임 목록 페이지 HTML 생성
+        function buildIndexPage() {
+            var cards = gameData.map(function(game) {
+                var badge = '';
+                if (game.id === 'g1') {
+                    var cls = isMobile
+                        ? 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-400'
+                        : 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-500';
+                    badge = '<span id="pc-badge-g1" class="' + cls + '">PC</span>';
+                } else if (game.id === 'g2') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-500">ALL</span>';
+                } else if (game.id === 'g3') {
+                    var cls3 = isMobile ? 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-400' : 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-500';
+                    badge = '<span class="' + cls3 + '">PC</span>';
+                } else if (game.id === 'g4') {
+                    var cls4 = isMobile ? 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-400' : 'absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-500';
+                    badge = '<span class="' + cls4 + '">PC</span>';
+                } else if (game.id === 'g5') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600">ALL</span>';
+                } else if (game.id === 'g6') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600">ALL</span>';
+                } else if (game.id === 'g7') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600">ALL</span>';
+                } else if (game.id === 'g8') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600">ALL</span>';
+                } else if (game.id === 'g9') {
+                    badge = '<span class="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-600">ALL</span>';
+                }
+                var hasImg = game.img && game.img.trim() !== '';
+                var isReal = (game.id === 'g1' || game.id === 'g2' || game.id === 'g3' || game.id === 'g4' || game.id === 'g5' || game.id === 'g6' || game.id === 'g7' || game.id === 'g8' || game.id === 'g9');
+                var thumbBg = isReal ? '#eef2ff' : '#f8fafc';
+                var thumbColor = isReal ? '#4f46e5' : '#94a3b8';
+                var icon = isReal ? '\uD83C\uDFAE' : '\u23F3';
+                var thumb = hasImg
+                    ? '<div style="width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin-bottom:10px;"><img src="' + game.img + '" alt="' + game.name + '" style="width:100%;height:100%;object-fit:cover;"></div>'
+                    : '<div style="width:100%;aspect-ratio:16/9;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;font-size:28px;background:' + thumbBg + ';color:' + thumbColor + ';">' + icon + '</div>';
+                var onclick = "handleGameClick('" + game.id + "')";
+                return '<button onclick="' + onclick + '" class="game-card group bg-white p-3 rounded-2xl border border-slate-100 hover:border-indigo-400 hover:shadow-lg transition-all flex flex-col items-center text-center relative w-full">'
+                    + badge
+                    + thumb
+                    + '<h3 class="font-bold text-sm text-slate-800 mb-1 tracking-tight group-hover:text-indigo-600 transition-colors leading-tight">' + game.name + '</h3>'
+                    + '<span class="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-400 rounded-full uppercase tracking-tighter">' + game.genre + '</span>'
+                    + '</button>';
+            }).join('');
+
+            var hasBanner = bannerConfig.img && bannerConfig.img.trim() !== '';
+            var bannerInner = hasBanner
+                ? '<img src="' + bannerConfig.img + '" alt="' + bannerConfig.alt + '" style="width:100%;height:auto;display:block;">'
+                : '<div style="height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">'
+                  + '<span style="font-size:32px;">\uD83D\uDDBC\uFE0F</span>'
+                  + '<span style="font-size:12px;font-weight:800;color:#a5b4fc;letter-spacing:.07em;">BANNER &nbsp;\u00B7&nbsp; \uAD8C\uC7A5 \uC0AC\uC774\uC988: 1200 \u00D7 240 px</span>'
+                  + '<span style="font-size:11px;color:#c4b5fd;">bannerConfig.img \uC5D0 \uC774\uBBF8\uC9C0 \uACBD\uB85C, bannerConfig.link \uC5D0 URL\uC744 \uC785\uB825\uD558\uC138\uC694</span>'
+                  + '</div>';
+
+            return '<div class="page-transition">'
+                + '<style>'
+                + '.top-mobile-banner{display:none;margin-bottom:20px;}'
+                + '.game-icon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:48px;}'
+                + '@media(max-width:767px){.top-mobile-banner{display:block;}.game-icon-grid{grid-template-columns:1fr;}}'
+                + '@media(min-width:768px) and (max-width:1023px){.game-icon-grid{grid-template-columns:repeat(3,1fr);}}'
+                + '@media(min-width:1024px) and (max-width:1279px){.game-icon-grid{grid-template-columns:repeat(4,1fr);}}'
+                + '@media(min-width:1280px){.game-icon-grid{grid-template-columns:repeat(5,1fr);}}'
+                + '</style>'
+                + '<div class="text-center mb-6">'
+                + '<h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">\uD50C\uB808\uC774\uD558\uACE0 \uC2F6\uC740 \uAC8C\uC784\uC744 \uC120\uD0DD\uD558\uC138\uC694</h1>'
+                + '<p class="text-base md:text-xl text-slate-500">\uBCC4\uB3C4\uC758 \uC124\uCE58 \uC5C6\uC774 \uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uC989\uC2DC \uC2E4\uD589\uB418\uB294 \uD504\uB9AC\uBBF8\uC5C4 \uAC8C\uC784</p>'
+                + '</div>'
+                + '<section class="top-mobile-banner"><a href="' + bannerConfig.link + '" style="display:block;width:100%;border-radius:20px;overflow:hidden;border:none;text-decoration:none;box-shadow:0 8px 40px rgba(99,102,241,.18);"><img src="' + bannerConfig.img + '" alt="' + bannerConfig.alt + '" style="width:100%;height:auto;display:block;"></a></section>'
+                + '<div class="game-icon-grid" id="game-icon-grid">' + cards + '</div>'                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
+                + '<section style="margin-bottom:40px;">'
+                + '<a href="' + bannerConfig.link + '" id="banner-link" style="display:block;width:100%;border-radius:20px;overflow:hidden;border:none;text-decoration:none;box-shadow:0 8px 40px rgba(99,102,241,.18);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform=\'scale(1.01)\';this.style.boxShadow=\'0 12px 48px rgba(99,102,241,.28)\'" onmouseout="this.style.transform=\'scale(1)\';this.style.boxShadow=\'0 8px 40px rgba(99,102,241,.18)\'">'
+                + bannerInner
+                + '</a>'
+                + '</section>'
+                + '</div>';
+        }
+
+        const pages = {
+            get index() { return buildIndexPage(); },
+            about: `
+                <div class="page-transition max-w-4xl mx-auto py-12">
+                    <div class="flex items-center gap-4 mb-10">
+                        <div class="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black text-3xl shadow-indigo-200 shadow-xl">H</div>
+                        <div>
+                            <h1 class="text-4xl font-black"><span class="text-indigo-600">About HOHO</span><span class="text-violet-500"> PLAY</span></h1>
+                            <p class="text-slate-400 mt-1">로그인 없이 즐기는 브라우저 게임 플랫폼</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-10 rounded-[3rem] shadow-sm border border-slate-100 leading-relaxed text-slate-700 space-y-6 text-lg mb-8">
+                        <p class="font-bold text-slate-900 text-xl">HOHO PLAY은 설치의 번거로움과 복잡한 가입 절차를 완전히 제거했습니다.</p>
+                        <p>우리는 브라우저 기술의 한계를 시험하며, 단순한 도구 모음 이상의 고품질 웹 게임 라이브러리를 구축하고 있습니다. 누구나 링크 하나로 즉시 게임을 시작할 수 있습니다.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                            <div class="p-8 bg-indigo-50 rounded-3xl border border-indigo-100">
+                                <h4 class="font-black text-indigo-700 mb-3 text-xl">🗺️ 나들이 정보를 한눈에</h4>
+                                <p class="text-base font-medium opacity-80">전국의 축제와 아이랑 가볼 만한 곳을 지도에서 지역별로 찾을 수 있어요. 가기 전에는 공식 안내에서 운영시간을 꼭 확인해 주세요.</p>
+                            </div>
+                            <div class="p-8 bg-emerald-50 rounded-3xl border border-emerald-100">
+                                <h4 class="font-black text-emerald-700 mb-3 text-xl">🛡️ 개인정보 최소 수집</h4>
+                                <p class="text-base font-medium opacity-80">가입 정보를 받지 않고, 게시글·댓글·게임 기록처럼 직접 남기신 내용만 저장해요. 자세한 내용은 개인정보처리방침에서 확인하실 수 있어요.</p>
+                            </div>
+                            <div class="p-8 bg-purple-50 rounded-3xl border border-purple-100">
+                                <h4 class="font-black text-purple-700 mb-3 text-xl">🎮 로그인 없이 바로</h4>
+                                <p class="text-base font-medium opacity-80">회원가입 없이 바로 플레이. 기억해야 할 비밀번호가 없습니다.</p>
+                            </div>
+                            <div class="p-8 bg-amber-50 rounded-3xl border border-amber-100">
+                                <h4 class="font-black text-amber-700 mb-3 text-xl">🔮 AI 운세</h4>
+                                <p class="text-base font-medium opacity-80">AI 기반 타로, 사주, 별자리 운세 서비스도 함께 제공합니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                        <h3 class="font-black text-2xl mb-6 text-slate-800">운영 정보</h3>
+                        <div class="space-y-4 text-slate-600">
+                            <div class="flex gap-4 py-3 border-b border-slate-100">
+                                <span class="font-bold text-slate-500 w-32 flex-shrink-0">서비스명</span>
+                                <span class="font-black"><span class="text-indigo-600">HOHO</span><span class="text-violet-500"> PLAY</span></span>
+                            </div>
+                            <div class="flex gap-4 py-3 border-b border-slate-100">
+                                <span class="font-bold text-slate-500 w-32 flex-shrink-0">운영 형태</span>
+                                <span>개인 운영 (1인 개발·운영)</span>
+                            </div>
+                            <div class="flex gap-4 py-3 border-b border-slate-100">
+                                <span class="font-bold text-slate-500 w-32 flex-shrink-0">서비스 시작</span>
+                                <span>2026년</span>
+                            </div>
+                            <div class="flex gap-4 py-3 border-b border-slate-100">
+                                <span class="font-bold text-slate-500 w-32 flex-shrink-0">주요 서비스</span>
+                                <span>브라우저 웹게임, AI 운세, 아이랑 나들이(지도·월드컵·룰렛), 매거진, 커뮤니티</span>
+                            </div>
+                            <div class="flex gap-4 py-3">
+                                <span class="font-bold text-slate-500 w-32 flex-shrink-0">문의</span>
+                                <a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 만든 사람 -->
+                    <div class="bg-gradient-to-br from-indigo-50 to-violet-50 p-10 rounded-[2.5rem] border border-indigo-100 mt-8">
+                        <div class="flex items-center gap-4 mb-8">
+                            <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-violet-500 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-lg">호</div>
+                            <div>
+                                <h3 class="font-black text-2xl text-slate-800">👤 만든 사람</h3>
+                                <p class="text-slate-400 text-sm mt-0.5">호야 · HOHO PLAY 운영자</p>
+                            </div>
+                        </div>
+                        <div class="space-y-5 text-slate-700 text-base leading-relaxed">
+                            <p>게임학교를 졸업하고 게임기획 자격증을 취득했습니다. 게임회사에서 4년을 보내며 직접 만든 게임을 처음으로 세상에 내놓았지만, 회사는 문을 닫았고 저는 다른 길을 선택했습니다.</p>
+                            <p>자영업을 하는 사이, AI가 세상을 바꾸기 시작했습니다. 손님은 줄고, 동네는 점점 조용해졌습니다. 그 시간 속에서 조용히 제 블로그를 다듬었습니다. 호호로그TV에서 시작해, 지금의 HOHO PLAY가 되었습니다.</p>
+                            <div class="bg-white rounded-2xl p-6 border border-indigo-100 mt-2">
+                                <p class="text-slate-500 text-sm font-bold mb-2 uppercase tracking-wider">HOHO PLAY 라는 이름은</p>
+                                <p><span class="font-black text-indigo-600">HOHO</span>는 제 이름 끝 글자 '호'와 별명 '호야'를 합쳤습니다. <span class="font-black text-violet-500">PLAY</span>는 언제 어디서나, 가볍게 즐기자는 마음입니다.</p>
+                            </div>
+                            <p>다른 서비스를 따라 만들고 싶지 않았습니다. 제가 직접 꾸민 놀이터 — 그게 HOHO PLAY입니다.</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+                        fortune: `
+                <div class="page-transition">
+                    <div id="hero-spotlight" style="opacity:1"></div>
+                    <!-- 운세 모험 배너 (/game/ 에서 이동) -->
+                    <section class="fh noprint" id="fh-hub" data-cur="tarot" aria-label="운세·타로 메뉴"><style>
+.fh{margin:0 0 22px}
+.fh-head{text-align:center;margin:2px 0 14px}
+.fh-title{margin:0;font-size:22px;font-weight:900;color:#1e1b4b;letter-spacing:-.01em}
+.fh-sub{margin:4px 0 0;font-size:13px;color:#64748b}
+.fh-tabs{display:flex;gap:6px;margin:0 0 12px;padding:4px;background:#eef2ff;border-radius:16px}
+.fh-tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:0;border-radius:12px;background:transparent;font-family:inherit;color:#475569;cursor:pointer;line-height:1.25}
+.fh-tab b{font-size:13.5px;font-weight:800;white-space:nowrap}
+.fh-tab i{font-style:normal;font-size:11px;font-weight:700;opacity:.65}
+.fh-tab .fh-ic{font-size:19px;line-height:1}
+.fh-tab:hover{background:rgba(255,255,255,.7)}
+.fh-tab[aria-selected="true"]{background:#fff;color:#4f46e5;box-shadow:0 2px 8px rgba(79,70,229,.18)}
+.fh-tab:focus-visible,.fh-card:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
+.fh-panel[hidden]{display:none}
+.fh-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:760px){.fh-grid{grid-template-columns:repeat(3,1fr)}}
+.fh-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 14px 13px;border-radius:16px;background:#fff;border:1.5px solid #e2e8f0;text-decoration:none;color:#1e293b;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}
+.fh-card:hover{transform:translateY(-2px);border-color:#a5b4fc;box-shadow:0 8px 20px -8px rgba(79,70,229,.3)}
+.fh-card .fh-ci{font-size:26px;line-height:1;margin-bottom:4px}
+.fh-card .fh-cn{font-size:15px;font-weight:900;color:#1e1b4b;line-height:1.3}
+.fh-card .fh-cd{font-size:12px;font-weight:600;color:#64748b;line-height:1.5;word-break:keep-all}
+.fh-card[aria-current="page"]{border-color:#6366f1;background:#eef2ff}
+.fh-card[aria-current="page"]::after{content:"보는 중";position:absolute;top:10px;right:10px;font-size:10.5px;font-weight:800;color:#fff;background:#6366f1;border-radius:999px;padding:2px 8px}
+html.hp-dark .fh-title{color:#f8fafc}
+html.hp-dark .fh-sub{color:#94a3b8}
+html.hp-dark .fh-tabs{background:#141d33}
+html.hp-dark .fh-tab{color:#cbd5e1}
+html.hp-dark .fh-tab:hover{background:rgba(255,255,255,.06)}
+html.hp-dark .fh-tab[aria-selected="true"]{background:#1e2a47;color:#fb923c;box-shadow:none}
+html.hp-dark .fh-card{background:#111a2e;border-color:#26324d;color:#e2e8f0}
+html.hp-dark .fh-card:hover{border-color:#fb923c;box-shadow:0 8px 20px -8px rgba(249,115,22,.35)}
+html.hp-dark .fh-card .fh-cn{color:#f8fafc}
+html.hp-dark .fh-card .fh-cd{color:#94a3b8}
+html.hp-dark .fh-card[aria-current="page"]{border-color:#fb923c;background:#1b2740}
+html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
+</style><div class="fh-head"><p class="fh-title">운세·타로</p><p class="fh-sub">원하는 풀이를 골라 보세요. 가입 없이 바로 볼 수 있어요.</p></div><div class="fh-tabs" role="tablist" aria-label="운세·타로 분류"><button type="button" class="fh-tab" role="tab" id="fh-t-fortune" data-g="fortune" data-href="/fortune/" aria-selected="false" aria-controls="fh-p-fortune" onclick="fhSel('fortune')"><span class="fh-ic" aria-hidden="true">🔮</span><b>운세·꿈</b><i>2개</i></button><button type="button" class="fh-tab" role="tab" id="fh-t-tarot" data-g="tarot" data-href="/fortune/tarot/" aria-selected="true" aria-controls="fh-p-tarot" onclick="fhSel('tarot')"><span class="fh-ic" aria-hidden="true">🃏</span><b>타로</b><i>7개</i></button><button type="button" class="fh-tab" role="tab" id="fh-t-energy" data-g="energy" data-href="/fortune-adventure.html" aria-selected="false" aria-controls="fh-p-energy" onclick="fhSel('energy')"><span class="fh-ic" aria-hidden="true">🧭</span><b>오늘의 기운</b><i>3개</i></button><button type="button" class="fh-tab" role="tab" id="fh-t-guide" data-g="guide" data-href="/fortune/tarot-cards/" aria-selected="false" aria-controls="fh-p-guide" onclick="fhSel('guide')"><span class="fh-ic" aria-hidden="true">📖</span><b>해석</b><i>4개</i></button></div><div class="fh-panel" role="tabpanel" id="fh-p-fortune" data-g="fortune" aria-labelledby="fh-t-fortune" hidden><div class="fh-grid"><a class="fh-card" href="/fortune/"><span class="fh-ci" aria-hidden="true">🌞</span><span class="fh-cn">오늘의 운세</span><span class="fh-cd">생년월일로 보는 오늘 하루 종합 운세</span></a><a class="fh-card" href="/fortune/mbti-dream/"><span class="fh-ci" aria-hidden="true">🌙</span><span class="fh-cn">MBTI+꿈해몽</span><span class="fh-cd">MBTI와 꿈 키워드로 읽는 꿈 풀이</span></a></div></div><div class="fh-panel" role="tabpanel" id="fh-p-tarot" data-g="tarot" aria-labelledby="fh-t-tarot"><div class="fh-grid"><a class="fh-card" href="/fortune/tarot/"><span class="fh-ci" aria-hidden="true">🃏</span><span class="fh-cn">3장 뽑기</span><span class="fh-cd">고민 하나를 과거·현재·미래 3장으로</span></a><a class="fh-card" href="/fortune/tarot/daily/"><span class="fh-ci" aria-hidden="true">☀️</span><span class="fh-cn">오늘의 한 장</span><span class="fh-cd">하루를 시작하며 카드 한 장 고르기</span></a><a class="fh-card" href="/fortune/tarot/today/" aria-current="page" onclick="event.preventDefault();if(window.showFortune)showFortune('tarot-today');return false;"><span class="fh-ci" aria-hidden="true">🍀</span><span class="fh-cn">타로 오늘의 운세</span><span class="fh-cd">번호 5개 중 하나 고르면 카드 3장 풀이</span></a><a class="fh-card" href="/fortune/tarot/choice/"><span class="fh-ci" aria-hidden="true">⚖️</span><span class="fh-cn">양자택일</span><span class="fh-cd">두 선택지 사이에서 고민될 때</span></a><a class="fh-card" href="/fortune/tarot/birth-card/"><span class="fh-ci" aria-hidden="true">🎂</span><span class="fh-cn">탄생카드</span><span class="fh-cd">생년월일로 찾는 성격·영혼 카드</span></a><a class="fh-card" href="/fortune/tarot/relationship/"><span class="fh-ci" aria-hidden="true">💞</span><span class="fh-cn">관계 스프레드</span><span class="fh-cd">나와 상대, 관계의 흐름 3장</span></a><a class="fh-card" href="/fortune/mbti-tarot/"><span class="fh-ci" aria-hidden="true">🧠</span><span class="fh-cn">MBTI+타로</span><span class="fh-cd">성격 유형을 반영한 타로 리딩</span></a></div></div><div class="fh-panel" role="tabpanel" id="fh-p-energy" data-g="energy" aria-labelledby="fh-t-energy" hidden><div class="fh-grid"><a class="fh-card" href="/fortune-adventure.html"><span class="fh-ci" aria-hidden="true">🗺️</span><span class="fh-cn">운세 모험</span><span class="fh-cd">하루에 한 번 열리는 선택의 문</span></a><a class="fh-card" href="/festival/today-outing.html"><span class="fh-ci" aria-hidden="true">🧭</span><span class="fh-cn">기운 나들이</span><span class="fh-cd">오늘의 기운에 맞는 나들이 장소</span></a><a class="fh-card" href="/festival/today-game.html"><span class="fh-ci" aria-hidden="true">🎮</span><span class="fh-cn">기운 게임</span><span class="fh-cd">부족한 기운에 맞는 호호플레이 게임</span></a></div></div><div class="fh-panel" role="tabpanel" id="fh-p-guide" data-g="guide" aria-labelledby="fh-t-guide" hidden><div class="fh-grid"><a class="fh-card" href="/fortune/tarot-cards/"><span class="fh-ci" aria-hidden="true">📖</span><span class="fh-cn">타로 카드 78장</span><span class="fh-cd">메이저 22장·마이너 56장 카드별 의미</span></a><a class="fh-card" href="/fortune/tarot/combination/"><span class="fh-ci" aria-hidden="true">🔗</span><span class="fh-cn">카드 조합 해설</span><span class="fh-cd">두 장을 함께 읽는 법</span></a><a class="fh-card" href="/fortune/dream-keywords/"><span class="fh-ci" aria-hidden="true">💭</span><span class="fh-cn">꿈 키워드 사전</span><span class="fh-cd">자주 꾸는 꿈 56가지의 상징과 해석</span></a><a class="fh-card" href="/fortune/basics/"><span class="fh-ci" aria-hidden="true">🐯</span><span class="fh-cn">띠·별자리 12</span><span class="fh-cd">띠 12·별자리 12 해설과 운세 기초</span></a></div></div></section>
+                    <div class="mb-8" id="old-ftabs" aria-hidden="true" style="display:none;gap:8px;flex-wrap:wrap;justify-content:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px">
+                        <a href="/fortune/" id="tab-today" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">오늘운세</a>
+                        <!-- 2026-09-16: 사주 탭 숨김 — 애드센스 Low Value/Replicated Content 재대응. 복원 시 아래 주석만 해제
+                        <button onclick="showFortune('saju')"        id="tab-saju"        class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">사주</button>
+                        -->
+                        <!-- 2026-07-28: 별자리/띠 "일간" 탭 숨김 — 애드센스 Low Value/Replicated Content 대응. 복원 시 아래 주석만 해제
+                        <button onclick="showFortune('zodiac')"      id="tab-zodiac"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별자리</button>
+                        <button onclick="showFortune('chinese')"     id="tab-chinese"     class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">띠운세</button>
+                        -->
+                        <!-- 2026-09-16: 별자리월간/띠별주간 탭 숨김 — 애드센스 Low Value/Replicated Content 재대응. 복원 시 아래 주석만 해제
+                        <button onclick="showFortune('weekly')"      id="tab-weekly"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별자리월간</button>
+                        <button onclick="showFortune('monthly')"     id="tab-monthly"     class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">띠별주간</button>
+                        -->
+                        <a href="/fortune/tarot/" id="tab-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 3장뽑기</a>
+                        <a href="/fortune/tarot/daily/" id="tab-tarot-daily" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 오늘의 한 장</a>
+                        <a href="/fortune/tarot/today/" id="tab-tarot-today" class="ftab active-ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none" aria-current="page" onclick="event.preventDefault();if(window.showFortune)showFortune('tarot-today');return false;">타로 오늘의 운세</a>
+                        <a href="/fortune/tarot/choice/" id="tab-tarot-choice" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 양자택일</a>
+                        <a href="/fortune/tarot/birth-card/" id="tab-tarot-birth" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 탄생카드</a>
+                        <a href="/fortune/tarot/relationship/" id="tab-tarot-relationship" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 관계</a>
+                        <a href="/fortune/tarot/combination/" id="tab-tarot-combination" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로 카드조합</a>
+                        <a href="/fortune/mbti-tarot/" id="tab-mbti-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+타로</a>
+                        <a href="/fortune/mbti-dream/" id="tab-mbti-dream" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+꿈해몽</a>
+                        <!-- [ADD] 2026-12-14: 오늘의 기운 맞춤 나들이(/festival/today-outing.html) — 운세 결과를 나들이 장소로 이어 주는 도구 -->
+                        <a href="/festival/today-outing.html" id="tab-outing" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">🧭 오늘의 기운 나들이</a>
+                        <!-- [ADD] 2026-12-14: 오늘의 기운 맞춤 게임(/festival/today-game.html) — 부족한 기운에 맞는 호호플레이 게임 추천 -->
+                        <a href="/festival/today-game.html" id="tab-game" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">🎮 오늘의 기운 게임</a>
+                        <!-- 2026-09-16: 별빛오솔길의 밤 탭 숨김 — 애드센스 Low Value/Replicated Content 재대응. 복원 시 아래 주석만 해제
+                        <button onclick="showFortune('wisdom')"      id="tab-wisdom"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별빛오솔길의 밤</button>
+                        -->
+                    </div>
+                    <div id="fortune-content">
+                    <!-- [FIX-4] 실제 운세 계산 로직(/fortune.html, 약 600KB)은 비동기로
+                         별도 로드되므로, 로드가 끝나기 전까지는 이 칸이 비어 있었음.
+                         사람 눈에는 아주 짧은 순간이라 문제없지만, 자바스크립트를 실행해서
+                         스냅샷을 찍는 크롤러/콘텐츠 품질 분석 도구가 하필 "탭 버튼 몇 개 +
+                         빈 칸"만 있는 이 짧은 순간을 캡처하면 페이지 전체가 내용 없는 것으로
+                         판정될 수 있었음(실제로 /fortune/ 가 그렇게 "완전히 빈 페이지"로
+                         보이는 현상이 배포 후에도 재현됨 — FIX-3만으로는 해결되지 않았음).
+                         그래서 로딩이 끝나기 전까지 아래 정적 설명 텍스트를 기본값으로
+                         채워두고, 실제 운세 결과가 준비되면(showFortune 실행 시 해당 함수가
+                         이 div의 innerHTML을 덮어씀) 자동으로 교체된다. 아래 setTimeout
+                         분기(로드 실패 시 안내)도 이제 이 칸을 임의로 비우지 않는다. -->
+                    <div class="seo-fallback sr-only">
+                        <h1>타로로 보는 오늘의 운세</h1>
+ <p>번호는 모두 5개, 번호마다 카드가 세 장씩 들어 있어요. 마음이 끌리는 번호 하나를 골라 보세요. 고른 번호의 카드와 풀이가 먼저 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있어요. 카드 묶음은 날짜마다 새로 나와요.</p>
+                        <h2>제공 중인 운세 콘텐츠</h2>
+                        <ul>
+                            <li><a href="/fortune/"><strong>오늘의 운세</strong></a> — 생년월일로 보는 오늘 하루의 종합 운세</li>
+                            <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
+                            <li><a href="/fortune/tarot/daily/"><strong>오늘의 타로 한 장</strong></a> — 직접 고른 오늘의 카드 한 장과 해볼 행동 하나</li>
+                            <li><strong>타로로 보는 오늘의 운세</strong> — 번호 5개 중 하나를 고르면 카드 3장과 오늘의 운세 풀이가 나오는 타로</li>
+                            <li><a href="/fortune/tarot/relationship/"><strong>관계 타로 스프레드</strong></a> — 나의 마음·상대의 마음·관계의 흐름을 카드 3장으로 펼쳐 보는 관계 타로</li>
+                            <li><a href="/fortune/tarot/combination/"><strong>타로 카드 조합 해설</strong></a> — 카드 두 장을 직접 골라 원소 궁합과 숫자 흐름으로 함께 읽는 공부용 도구</li>
+                            <li><a href="/fortune/tarot/choice/"><strong>A/B 양자택일 타로</strong></a> — 두 선택지를 카드 4장으로 비교해 보는 양자택일 타로 리딩</li>
+                            <li><a href="/fortune/tarot/birth-card/"><strong>타로 탄생 카드 계산기</strong></a> — 생년월일로 성격 카드와 영혼 카드를 찾는 메이저 아르카나 계산기</li>
+                            <li><a href="/fortune/mbti-tarot/"><strong>MBTI+타로</strong></a> — MBTI 성격 유형을 반영한 타로 리딩</li>
+                            <li><a href="/fortune/mbti-dream/"><strong>MBTI+꿈해몽</strong></a> — MBTI 성격 유형을 반영한 꿈 해몽</li>
+                            <li><a href="/fortune/tarot-cards/"><strong>타로 78장</strong></a> — 메이저 22장·마이너 56장 타로 카드별 의미 해설</li>
+                            <li><a href="/fortune/dream-keywords/"><strong>꿈 키워드 사전</strong></a> — 자주 꾸는 꿈 56가지의 상징과 해석</li>
+                            <li><a href="/fortune/basics/"><strong>운세 기초</strong></a> — 사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설</li>
+                        </ul>
+                
+                        <p>잠시 후 타로 오늘의 운세 결과가 이 자리에 자동으로 나타납니다.</p>
+                    </div>
+                    </div>
+                    <section id="fortune-notice" aria-label="운세 이용 안내" style="max-width:56rem;margin:28px auto 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:20px 22px;">
+                        <h2 style="font-size:15px;font-weight:800;color:#334155;margin:0 0 10px;">ℹ️ 운세 이용 안내</h2>
+                        <ul style="list-style:none;margin:0;padding:0;font-size:13px;line-height:1.75;color:#475569;">
+                            <li style="padding:7px 0;border-bottom:1px solid #e9eef5;"><b style="color:#1e293b;">어떤 정보를 입력하나요?</b> 오늘의 운세는 성별·생년월일·태어난 시간, 타로는 궁금한 주제, MBTI 코너는 MBTI와 꿈 키워드를 입력해요. 생년월일과 태어난 시간은 사주와 띠 계산에, MBTI는 풀이에 성격 유형을 반영하는 데 쓰여요. </li>
+                            <li style="padding:7px 0;border-bottom:1px solid #e9eef5;"><b style="color:#1e293b;">탭마다 풀이 방식이 달라요</b> 오늘의 운세는 사주 명리 규칙, 타로는 78장 카드 풀이, 꿈해몽은 꿈 키워드 사전을 바탕으로 풀이해요.</li>
+                            <li style="padding:7px 0;border-bottom:1px solid #e9eef5;"><b style="color:#1e293b;">결과의 한계</b> 같은 생년월일이라도 조회하는 날짜에 따라 결과가 달라지고, 타로 카드는 뽑을 때마다 달라져요. 앞으로 일어날 일을 예측하거나 보장하지 않아요.</li>
+                            <li style="padding:7px 0;border-bottom:1px solid #e9eef5;"><b style="color:#1e293b;">중요한 결정에는 쓰지 마세요</b> 건강·금전·투자·법률·진로처럼 중요한 판단은 이 결과가 아니라 전문가 상담과 확인된 정보로 하시길 권해요. 결과를 너무 믿거나 걱정하지 않으셔도 돼요.</li>
+                            <li style="padding:7px 0;"><b style="color:#1e293b;">입력한 정보는 어떻게 되나요?</b> 입력값은 서버에 저장하지 않아요(‘이 생일 기억하기’를 켠 경우에만 이 기기의 브라우저에 저장돼요). 처리 방식은 <a href="/privacy/" style="color:#4f46e5;font-weight:700;text-decoration:underline;">개인정보처리방침</a>에서 확인할 수 있어요.</li>
+                        </ul>
+                    </section>
+                </div>
+            `,
+                        guide: `
+                <div class="page-transition max-w-4xl mx-auto">
+                    <h1 class="text-4xl font-black mb-12 text-center">전체 서비스 가이드</h1>
+                    <div class="grid gap-6">
+                        <div class="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                            <h3 class="font-black text-2xl mb-4 text-indigo-600">1. 게임 플레이 환경</h3>
+                            <p class="text-slate-600 text-lg">HOHO PLAY은 크롬(Chrome), 웨일 브라우저에 최적화되어 있습니다.</p>
+                        </div>
+                        <div class="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                            <h3 class="font-black text-2xl mb-4 text-indigo-600">2. 데이터 저장 방식</h3>
+                            <p class="text-slate-600 text-lg">대부분의 게임은 브라우저의 'Local Storage'를 사용하여 진행 상황을 저장합니다.</p>
+                        </div>
+                        <div class="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                            <h3 class="font-black text-2xl mb-4 text-indigo-600">3. 문의</h3>
+                            <p class="text-slate-600 text-lg">전문적인 피드백이나 비즈니스 문의는 '파트너' 메뉴를 이용해 주세요.</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            contact: `
+                <div class="page-transition max-w-3xl mx-auto">
+                    <div class="text-center mb-12">
+                        <h1 class="text-4xl font-black mb-4">제휴 및 문의</h1>
+                        <p class="text-slate-500">전문적인 피드백이나 비즈니스 문의는 아래 양식을 이용해 주세요.</p>
+                    </div>
+                    <div class="bg-white p-12 rounded-[3rem] shadow-2xl border border-slate-50">
+                        <div class="space-y-8">
+                            <div>
+                                <label class="block text-sm font-black text-slate-700 mb-3 uppercase tracking-wider">Name / Organization</label>
+                                <input type="text" class="w-full bg-slate-50 border-0 rounded-2xl p-5 outline-none focus:ring-4 focus:ring-indigo-100 transition text-lg" placeholder="성함 또는 기업명을 입력하세요">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-black text-slate-700 mb-3 uppercase tracking-wider">Email Address</label>
+                                <input type="email" class="w-full bg-slate-50 border-0 rounded-2xl p-5 outline-none focus:ring-4 focus:ring-indigo-100 transition text-lg" placeholder="회신받을 이메일을 입력하세요">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-black text-slate-700 mb-3 uppercase tracking-wider">Message</label>
+                                <textarea rows="6" class="w-full bg-slate-50 border-0 rounded-2xl p-5 outline-none focus:ring-4 focus:ring-indigo-100 transition text-lg" placeholder="문의 내용을 자유롭게 작성해 주세요."></textarea>
+                            </div>
+                            <button class="w-full bg-indigo-600 text-white font-black py-6 rounded-2xl hover:bg-indigo-700 shadow-xl shadow-indigo-100 text-xl transition transform active:scale-[0.98]" onclick="alert('전송되었습니다. 24시간 내 회신드리겠습니다.')">문의 전송하기</button>
+                        </div>
+                    </div>
+                </div>
+            `,
+            privacy: `
+                <div class="page-transition max-w-4xl mx-auto py-12">
+                    <div class="flex items-center gap-4 mb-8 border-b-2 border-slate-200 pb-6">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center text-2xl">🔒</div>
+                        <div>
+                            <h1 class="text-3xl font-black text-slate-900">개인정보처리방침</h1>
+                            <p class="text-slate-400 text-sm mt-1">최초 시행일: 2026년 1월 1일 &nbsp;|&nbsp; 버전: v2.0 &nbsp;|&nbsp; 개정일·시행일: 2026년 11월 11일</p>
+                        </div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-8 mb-8 text-indigo-800 font-bold text-lg leading-relaxed">
+                        HOHO PLAY(호호플레이)는 회원가입을 받지 않으며, 이용자의 개인정보를 판매하거나 광고·마케팅 목적으로 제3자에게 제공하지 않습니다. 아래에는 서비스를 운영하면서 실제로 처리되는 정보와 그 보관 기간, 거부하는 방법을 항목별로 적었습니다.
+                    </div>
+                    <div class="space-y-8 text-slate-600 leading-loose">
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">1. 처리하는 정보와 처리 목적·보유 기간</h3>
+                            <p class="mb-4">기능별로 처리되는 정보는 다음과 같습니다. 이 표에 없는 정보는 운영자가 수집하지 않습니다.</p>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse min-w-[640px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-700 text-left">
+                                            <th class="border border-slate-200 p-3">기능</th>
+                                            <th class="border border-slate-200 p-3">처리 항목</th>
+                                            <th class="border border-slate-200 p-3">목적</th>
+                                            <th class="border border-slate-200 p-3">보유 기간</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="align-top">
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">댓글 작성<br>(게임·나들이·월드컵·시설 상세 등)</td>
+                                            <td class="border border-slate-200 p-3">닉네임, 댓글 내용, 작성 시각, <strong>접속 IP 주소</strong>, IP 주소를 암호화(SHA-256 해시)한 값, 접속 국가 코드(예: KR)</td>
+                                            <td class="border border-slate-200 p-3">댓글 표시, 도배(30초 이내 연속 작성) 방지, 욕설·광고 등 부적절한 글 대응, 차단 목록 관리</td>
+                                            <td class="border border-slate-200 p-3">서비스 운영 기간 동안 보관하며, 운영자가 부적절하다고 판단해 삭제하거나 이용자가 삭제를 요청하면 지체 없이 삭제합니다. 자동 삭제 주기는 현재 적용하고 있지 않습니다.</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">댓글 작성 차단 (악용 대응)</td>
+                                            <td class="border border-slate-200 p-3">차단된 IP 주소, 차단 사유, 차단 시각</td>
+                                            <td class="border border-slate-200 p-3">욕설·도배 등을 반복하는 접속의 댓글 작성 제한</td>
+                                            <td class="border border-slate-200 p-3">운영자가 차단을 해제할 때까지. 해제 요청 시 지체 없이 삭제합니다.</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">익명 투표</td>
+                                            <td class="border border-slate-200 p-3">선택한 항목, IP 주소를 암호화한 값(IP 원본은 저장하지 않음), 투표 시각</td>
+                                            <td class="border border-slate-200 p-3">한 사람이 같은 투표에 여러 번 참여하는 것 방지, 결과 집계</td>
+                                            <td class="border border-slate-200 p-3">해당 투표 주제가 삭제될 때까지(주제 삭제 시 투표 기록도 함께 삭제)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">조회수 표시</td>
+                                            <td class="border border-slate-200 p-3">페이지별 누적 조회수(숫자). 개별 이용자 식별 정보는 저장하지 않음</td>
+                                            <td class="border border-slate-200 p-3">인기 글·페이지 표시</td>
+                                            <td class="border border-slate-200 p-3">개인정보에 해당하지 않아 별도 기한 없음</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">문의하기·이메일 문의</td>
+                                            <td class="border border-slate-200 p-3">이용자가 직접 입력한 이메일 주소, 문의 유형, 문의 내용</td>
+                                            <td class="border border-slate-200 p-3">문의 확인 및 답변</td>
+                                            <td class="border border-slate-200 p-3">답변 등 문의 처리가 끝나면 지체 없이 삭제합니다.</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">방문 통계 (Google Analytics)</td>
+                                            <td class="border border-slate-200 p-3">쿠키 식별자, 방문 페이지, 이용 시간, 기기·브라우저 종류, 대략적인 지역(IP 주소에서 추정)</td>
+                                            <td class="border border-slate-200 p-3">이용 현황 파악 및 서비스 개선</td>
+                                            <td class="border border-slate-200 p-3">Google Analytics 설정에 따름(최대 14개월)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">광고 (Google AdSense)</td>
+                                            <td class="border border-slate-200 p-3">쿠키, 광고 식별자, IP 주소, 브라우저 정보, 광고 노출·클릭 정보. 수집 주체는 Google</td>
+                                            <td class="border border-slate-200 p-3">광고 게재, 광고 성과 측정, 부정 클릭 방지, 맞춤 광고(동의·설정에 따라)</td>
+                                            <td class="border border-slate-200 p-3">Google의 정책에 따름</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="mt-4 text-sm text-slate-500">댓글 목록 등 공개 화면에는 <strong>닉네임·내용·작성 시각만</strong> 표시되며, IP 주소와 국가 코드는 공개되지 않고 관리자 인증을 거친 운영자만 확인할 수 있습니다. 닉네임과 댓글 내용은 누구나 볼 수 있으므로 실명·연락처·주소 등 개인정보를 적지 마세요.</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">2. 서버 운영과 Cloudflare의 IP 처리</h3>
+                            <p class="mb-3">댓글·투표·조회수 기능은 Cloudflare, Inc.가 제공하는 Cloudflare Workers와 D1 데이터베이스에서 운영됩니다. 이 기능을 사용하면 브라우저의 요청이 Cloudflare를 거치며, 다음과 같이 처리됩니다.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><strong>운영자가 저장하는 정보:</strong> 위 표의 항목입니다. 댓글에는 IP 주소 원본과 해시값, 국가 코드가 함께 저장되고, 투표에는 IP 해시값만 저장됩니다. IP 해시는 같은 접속자를 구분하기 위한 값으로, 원본 IP를 되돌려 알아내기 어렵게 만든 값입니다.</li>
+                                <li><strong>Cloudflare가 자체적으로 처리하는 정보:</strong> Cloudflare는 서비스 제공과 보안(공격 차단)을 위해 요청에 포함된 IP 주소 등 접속 정보를 자체 로그로 처리할 수 있습니다. 운영자는 이 로그를 별도로 내려받아 보관하지 않으며, 처리 방식은 <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener" class="text-indigo-600 underline">Cloudflare 개인정보처리방침</a>을 따릅니다.</li>
+                                <li><strong>정보를 보는 사람:</strong> 저장된 댓글의 IP·국가 정보는 별도의 관리자 키로 보호되는 관리자 화면에서 운영자만 조회합니다. 외부에 제공하지 않습니다. 다만 법령에 따라 수사기관 등이 적법한 절차로 요청하는 경우에는 예외입니다.</li>
+                                <li><strong>전송 구간:</strong> 사이트와 서버 사이의 통신은 HTTPS로 암호화됩니다.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">3. 쿠키와 광고 식별자 (Google AdSense · Google Analytics)</h3>
+                            <p class="mb-3">본 사이트는 Google AdSense로 광고를 게재하고 Google Analytics(GA4)로 방문 통계를 집계합니다. 이 과정에서 이용자의 브라우저에 쿠키가 저장되거나 광고 식별자가 사용될 수 있습니다.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><strong>Google AdSense:</strong> Google 및 Google의 광고 파트너(제3자 광고 공급업체)는 쿠키와 광고 식별자를 사용해 이용자가 본 사이트나 다른 사이트를 방문한 기록을 바탕으로 관심사에 맞는 광고를 표시할 수 있습니다. 광고 쿠키를 사용하면 Google과 파트너가 본 사이트 방문 정보를 바탕으로 인터넷상의 다른 사이트에서도 광고를 게재할 수 있습니다. 자세한 내용은 <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener" class="text-indigo-600 underline">Google 파트너 사이트 이용 시 데이터 사용 방식</a>과 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener" class="text-indigo-600 underline">Google 광고 정책</a>을 참고하세요.</li>
+                                <li><strong>Google Analytics:</strong> 방문 통계 집계를 위해 쿠키(예: _ga)를 사용합니다. Google은 GA4에서 IP 주소를 로그로 저장하지 않는다고 안내하고 있습니다. 운영자는 이 통계를 개별 이용자를 식별하는 데 사용하지 않습니다.</li>
+                                <li><strong>본 사이트 자체 쿠키:</strong> 운영자는 로그인·추적용 자체 쿠키를 발급하지 않습니다. 게임 기록 등은 아래 4항의 브라우저 저장소를 사용합니다.</li>
+                            </ul>
+                            <div class="mt-5 bg-amber-50 border border-amber-100 rounded-2xl p-5 space-y-2 text-sm">
+                                <p class="font-bold text-amber-800">📢 쿠키·광고를 거부하거나 동의를 철회하는 방법</p>
+                                <ul class="list-disc list-inside space-y-1 text-amber-700">
+                                    <li><strong>맞춤 광고 끄기:</strong> <a href="https://adssettings.google.com/" target="_blank" rel="noopener" class="underline font-semibold">Google 광고 설정</a>에서 &lsquo;광고 개인 최적화&rsquo;를 끌 수 있습니다. 한국 외 이용자는 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener" class="underline font-semibold">aboutads.info</a>, <a href="https://www.youronlinechoices.com/" target="_blank" rel="noopener" class="underline font-semibold">youronlinechoices.com</a>에서도 설정할 수 있습니다.</li>
+                                <li><strong>방문 통계 제외:</strong> <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener" class="underline font-semibold">Google Analytics 차단 브라우저 부가기능</a>을 설치하면 통계 집계에서 제외됩니다.</li>
+                                <li><strong>브라우저에서 쿠키 차단·삭제:</strong> Chrome(설정 &gt; 개인정보 및 보안 &gt; 서드 파티 쿠키), Edge(설정 &gt; 쿠키 및 사이트 권한), Safari(설정 &gt; 개인정보 보호 &gt; 모든 쿠키 차단), 모바일 브라우저는 각 앱의 개인정보 설정에서 쿠키를 차단하거나 삭제할 수 있습니다. 모바일 기기의 광고 식별자는 기기 설정의 &lsquo;광고&rsquo; 메뉴에서 재설정·삭제할 수 있습니다.</li>
+                                <li><strong>유럽경제지역(EEA)·영국·스위스 이용자:</strong> 해당 지역에서 접속하면 Google 인증 동의 관리 플랫폼(CMP)의 동의 안내가 표시되며, 거기서 광고·통계 쿠키 동의를 선택하거나 이후에 변경·철회할 수 있습니다. <!-- CONFIRM: AdSense 콘솔 > 개인정보 보호 및 메시지 > GDPR 메시지 게시 여부를 확인한 뒤 이 항목을 유지할 것 --></li>
+                                <li>쿠키를 거부해도 본 사이트의 게임·지도·월드컵 등 기능은 이용할 수 있습니다. 다만 광고는 맞춤형이 아닌 일반 광고로 표시되거나 통계가 제한될 수 있습니다.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">4. 이용자 기기에 저장되는 정보 (로컬 스토리지)</h3>
+                            <p class="mb-3">게임 점수·기록, 환경설정, 입력한 닉네임, 나들이 월드컵·룰렛 선택 조건 등은 이용자의 브라우저 저장소(localStorage)에만 저장되며 서버로 전송되지 않습니다. 댓글을 쓸 때 입력한 닉네임은 다음 입력을 편하게 하려고 기기에 기억해 두며, 브라우저 설정에서 사이트 데이터를 삭제하면 지워집니다.</p>
+                            <p class="text-sm text-slate-500">운세·사주·타로 등에 입력한 생년월일·질문은 브라우저 안에서만 계산하며 서버로 전송하거나 저장하지 않습니다(‘이 생일 기억하기’를 켠 경우에만 이 기기의 브라우저에 저장돼요).</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">5. 위치정보</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>&lsquo;내 주변으로 보기&rsquo; 등을 누르면 브라우저가 위치 권한을 묻고, 허용한 경우에만 현재 위치를 가져옵니다. 현재 위치는 가까운 시설을 찾고 거리를 계산하는 데 브라우저 안에서만 사용하며 운영자 서버에 저장하지 않습니다.</li>
+                                <li>지도 화면의 날씨 안내를 위해 <strong>지도 중심의 대략적인 좌표(소수점 반올림)</strong>가 날씨 조회용 서버(Vercel 프록시)로 전달됩니다. &lsquo;내 주변&rsquo; 모드에서는 이 좌표가 이용자 위치 근처일 수 있으며,</li>
+                                <li>위치 권한은 브라우저 사이트 설정에서 언제든 거부·해제할 수 있으며, 거부해도 지역을 직접 선택해 이용할 수 있습니다.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">6. 문의 기능 (이메일)</h3>
+                            <p class="mb-2">&lsquo;문의 보내기&rsquo; 버튼을 누르면 이용자의 메일 앱이 열리고, 입력한 이메일 주소·문의 유형·내용이 담긴 메일이 운영자 이메일(<a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a>)로 발송됩니다. 입력 내용이 본 사이트 서버를 거쳐 저장되지는 않으며, 이용자가 메일을 직접 전송해야 접수됩니다. 수신한 문의는 답변 등 처리가 끝나면 지체 없이 삭제합니다. <!-- CONFIRM: 실제로 문의 메일을 처리 후 삭제하는지 확인할 것 --></p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">7. 외부 서비스 이용 및 국외 이전</h3>
+                            <p class="mb-3">본 서비스는 아래 외부 서비스를 이용하며, 이용자의 접속 정보(IP 주소, 브라우저 정보 등)가 해당 사업자에게 전송될 수 있습니다. 각 사업자의 서버는 국외에 있을 수 있습니다. 전송을 원하지 않으면 해당 기능(댓글·광고·지도 등) 이용을 중단하거나 위 3항의 방법으로 거부하실 수 있습니다.</p>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse min-w-[600px]">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-700 text-left">
+                                            <th class="border border-slate-200 p-3">사업자(국가)</th>
+                                            <th class="border border-slate-200 p-3">이용 목적·전송 정보</th>
+                                            <th class="border border-slate-200 p-3">안내</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="align-top">
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">Cloudflare, Inc. (미국 등)</td>
+                                            <td class="border border-slate-200 p-3">댓글·투표·조회수 서버 및 데이터베이스 운영. 닉네임·댓글, IP 주소 등 1항 표의 정보</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener" class="text-indigo-600 underline">개인정보처리방침</a></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">Google LLC (미국)</td>
+                                            <td class="border border-slate-200 p-3">AdSense 광고, Analytics 방문 통계, Google Fonts(웹폰트). 쿠키·광고 식별자·IP 주소·브라우저 정보</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="text-indigo-600 underline">개인정보처리방침</a> · <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener" class="text-indigo-600 underline">광고 정책</a></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">GitHub, Inc. (미국)</td>
+                                            <td class="border border-slate-200 p-3">사이트 호스팅(GitHub Pages).</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" class="text-indigo-600 underline">개인정보처리방침</a></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">㈜카카오 (대한민국)</td>
+                                            <td class="border border-slate-200 p-3">지도(카카오맵) 표시, 카카오톡 공유 기능. 접속 IP 주소 등 접속 정보</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://www.kakao.com/policy/privacy" target="_blank" rel="noopener" class="text-indigo-600 underline">개인정보처리방침</a></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">Vercel Inc. (미국)</td>
+                                            <td class="border border-slate-200 p-3">날씨·시설 상세 정보 조회용 중계 서버. 지도 중심의 대략적 좌표, 접속 IP 주소</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener" class="text-indigo-600 underline">개인정보처리방침</a></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="border border-slate-200 p-3 font-bold">한국관광공사 (대한민국)</td>
+                                            <td class="border border-slate-200 p-3">관광공사 이미지 서버(tong.visitkorea.or.kr)에서 사진을 불러올 때 접속 IP 주소 등이 전송될 수 있음</td>
+                                            <td class="border border-slate-200 p-3"><a href="https://knto.or.kr" target="_blank" rel="noopener" class="text-indigo-600 underline">홈페이지</a></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="mt-3 text-sm text-slate-500">위 사업자는 서비스 제공을 위해 필요한 범위에서 정보를 처리하며, 운영자가 이용자의 개인정보를 판매하거나 광고 목적으로 제공하지 않습니다.</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">8. 파기 절차 및 방법</h3>
+                            <p>보유 기간이 지났거나 처리 목적이 달성된 정보는 지체 없이 파기합니다. 데이터베이스에 저장된 정보는 해당 기록을 삭제하는 방식으로, 수신한 이메일은 메일함에서 삭제하는 방식으로 파기합니다. 법령에서 보존을 요구하는 경우에는 그 기간 동안 별도로 보관합니다.</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">9. 이용자의 권리와 행사 방법</h3>
+                            <p class="mb-3">이용자는 언제든지 자신의 정보에 대해 열람, 정정, 삭제, 처리 정지를 요청할 수 있습니다. 회원가입이 없는 서비스이므로 아래와 같이 요청해 주세요.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><strong>요청 방법:</strong> <a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a>으로 ① 요청 내용(삭제·열람 등), ② 댓글이 있는 페이지 주소, ③ 사용한 닉네임과 작성 시각(대략)을 보내 주세요.</li>
+                                <li><strong>본인 확인:</strong> 계정이 없어 신원을 직접 확인하기 어려우므로, 해당 댓글에 사용한 닉네임·작성 시각 등 작성자만 알 수 있는 정보로 본인 여부를 확인합니다. 다른 사람의 정보를 요청하는 경우에는 응하지 않을 수 있습니다.</li>
+                                <li><strong>처리 기간:</strong> 요청을 받은 날부터 10일 이내에 처리하고 결과를 알려 드립니다.</li>
+                                <li>브라우저에 저장된 정보는 이용자가 브라우저 설정에서 직접 삭제할 수 있고, 광고·통계 쿠키는 위 3항의 방법으로 거부할 수 있습니다.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">10. 안전성 확보 조치</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>IP 주소와 같은 저장 정보는 공개 화면에 노출되지 않으며, 별도의 관리자 키로 인증한 운영자만 조회·삭제할 수 있습니다.</li>
+                                <li>투표 기능은 IP 원본이 아닌 해시값만 저장합니다.</li>
+                                <li>사이트와 서버 사이의 통신은 HTTPS로 암호화합니다.</li>
+                                <li>저장 정보에 접근할 수 있는 사람은 운영자로 한정하며, 접근 키는 외부에 공개하지 않습니다.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">11. 개인정보 보호책임자 및 문의</h3>
+                            <p>개인정보 처리에 관한 문의, 불만, 피해구제는 아래로 연락해 주세요.</p>
+                            <div class="mt-4 bg-slate-50 rounded-2xl p-5">
+                                <p class="font-bold text-slate-700">개인정보 보호책임자: HOHO PLAY 운영자</p>
+                                <p class="text-slate-600 mt-1">이메일: <a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a></p>
+                            </div>
+                            <p class="mt-4 text-sm text-slate-500">개인정보 침해로 인한 구제가 필요하면 아래 기관에 상담·신고를 신청할 수 있습니다.</p>
+                            <ul class="mt-2 list-disc list-inside space-y-1 text-sm text-slate-500">
+                                <li>개인정보침해 신고센터(한국인터넷진흥원): <a href="https://privacy.kisa.or.kr" target="_blank" rel="noopener" class="text-indigo-600 underline">privacy.kisa.or.kr</a> · 국번 없이 118</li>
+                                <li>개인정보분쟁조정위원회: <a href="https://www.kopico.go.kr" target="_blank" rel="noopener" class="text-indigo-600 underline">kopico.go.kr</a> · 1833-6972</li>
+                                <li>대검찰청 사이버범죄수사단: 국번 없이 1301 · 경찰청 사이버범죄 신고시스템: 국번 없이 182</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">12. 방침의 변경</h3>
+                            <p class="mb-2">이 방침은 서비스 내용이나 법령이 바뀌면 개정하며, 개정 시 이 페이지에 개정일과 주요 변경 내용을 공지합니다. 처리 항목이나 목적이 크게 바뀌는 경우에는 시행 전에 미리 알립니다.</p>
+                            <ul class="list-disc list-inside space-y-1 text-sm text-slate-500">
+                                <li><strong>v2.0 (2026.11.11):</strong> Cloudflare 서버의 IP·국가 정보 처리와 보유 기간, Google AdSense·Analytics 쿠키 및 거부 방법, 위치정보, 문의 기능, 외부 서비스·국외 이전 현황, 이용자 권리 행사 절차를 실제 운영 방식에 맞게 구체화함</li>
+                                <li><strong>v1.2 (2026.04):</strong> AdSense 광고 쿠키 조항 추가</li>
+                                <li><strong>v1.0 (2026.01.01):</strong> 최초 제정</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `,
+            terms: `
+                <div class="page-transition max-w-4xl mx-auto py-12">
+                    <div class="flex items-center gap-4 mb-8 border-b-2 border-slate-200 pb-6">
+                        <div class="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center text-2xl">📋</div>
+                        <div>
+                            <h1 class="text-3xl font-black text-slate-900">이용약관</h1>
+                            <p class="text-slate-400 text-sm mt-1">최초 시행일: 2026년 1월 1일 &nbsp;|&nbsp; 버전: v2.0 &nbsp;|&nbsp; 개정일·시행일: 2026년 11월 11일</p>
+                        </div>
+                    </div>
+                    <div class="bg-emerald-50 border-emerald-100 text-emerald-800 border rounded-3xl p-8 mb-8 font-bold text-lg leading-relaxed">
+                        HOHO PLAY 서비스를 이용하시면 본 약관에 동의하신 것으로 간주합니다.
+                    </div>
+                    <div class="space-y-8 text-slate-600 leading-loose">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제1조 (목적)</h3>
+                            <p>본 약관은 HOHO PLAY(이하 "서비스")가 제공하는 웹 게임, 운세, 아이랑 나들이 지도와 그 부가 기능, 호호 매거진, 댓글·투표 등의 이용 조건과 절차, 이용자와 서비스 운영자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제2조 (서비스의 제공)</h3>
+                            <p class="mb-3">서비스는 이용자에게 다음과 같은 기능을 제공하며, 대부분 로그인 없이 이용할 수 있습니다.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>브라우저 기반 웹 게임 플레이</li>
+                                <li>운세·타로 등 오락용 콘텐츠</li>
+                                <li>아이랑 나들이 지도: 전국 축제와 아이와 갈 만한 장소의 지도·검색·코스 추천, 나들이 월드컵·캠핑장 월드컵·룰렛·축제 포스터·"오늘 어디 갈까?"</li>
+                                <li>호호 매거진 등 정보성 글</li>
+                                <li>댓글·투표</li>
+                                <li>기타 운영자가 추가로 정하는 서비스</li>
+                            </ul>
+                            <p class="mt-4">서비스는 연중무휴 제공을 원칙으로 하나, 시스템 점검·서버 장애·외부 서비스(지도·공공데이터 등)의 장애, 기타 운영상 사유로 일시 중단되거나 일부 기능이 제한될 수 있습니다.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제3조 (이용자의 의무)</h3>
+                            <p class="mb-3">이용자는 서비스 이용 시 다음 행위를 해서는 안 됩니다.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>타인의 개인정보, 계정을 도용하는 행위</li>
+                                <li>서비스의 정상적인 운영을 방해하는 행위(해킹, DDoS 등)</li>
+                                <li>자동화된 수단으로 서비스에 과도한 요청을 보내거나, 댓글·투표·조회수를 조작하는 행위</li>
+                                <li>서비스 내 게임 코드, 콘텐츠를 무단으로 복제·배포·판매하는 행위</li>
+                                <li>댓글에 음란물, 허위정보, 타인 비방, 광고성 스팸 게시물을 올리는 행위</li>
+                                <li>댓글에 본인 또는 타인의 전화번호·주소 등 개인정보를 올리는 행위</li>
+                                <li>광고를 반복해서 누르거나 누르도록 유도하는 등 광고 운영을 방해하는 행위</li>
+                                <li>관련 법령에 위반되는 행위</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제4조 (게시물 관리와 이용 제한)</h3>
+                            <ul class="list-decimal list-inside space-y-2">
+                                <li>운영자는 제3조의 금지 행위, 법령 위반, 타인의 권리를 침해하는 게시물에 대해 해당 게시물을 삭제하거나 해당 이용자의 접속(IP 기준 차단 포함)을 제한할 수 있습니다.</li>
+                                <li>욕설 등 운영자가 정한 금칙어가 포함된 댓글은 등록이 제한될 수 있고, 짧은 시간에 연속으로 등록하는 것도 제한될 수 있습니다.</li>
+                                <li>이용 제한은 사안이 긴급하거나 반복되는 경우 사전 통보 없이 할 수 있으며, 제한에 이의가 있는 이용자는 제10조의 이메일로 문의할 수 있습니다.</li>
+                                <li>타인의 게시물로 권리가 침해되었다고 주장하는 분은 제10조의 이메일로 게시중단을 요청할 수 있으며, 운영자는 관련 법령(정보통신망법 제44조의2 등)에 따라 확인 후 필요한 임시조치를 합니다.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제5조 (정보의 정확성과 확인 안내)</h3>
+                            <ul class="list-decimal list-inside space-y-2">
+                                <li>나들이 지도의 축제·장소 정보는 한국관광공사 TourAPI 등 공공데이터와 이용자 제보를 바탕으로 자동 수집·정리한 것으로, 일정·장소·요금·운영시간은 주최 측 사정으로 바뀌거나 취소될 수 있습니다. 방문 전에 공식 홈페이지나 전화로 반드시 확인해 주세요.</li>
+                                <li>행사명과 개최 장소가 서로 다른 지역으로 보이는 경우 화면에 확인 안내를 표시하지만, 모든 경우를 가려내지는 못할 수 있습니다.</li>
+                                <li>날씨·거리·이동 시간 등 부가 정보는 참고용이며, 실제와 다를 수 있습니다.</li>
+                                <li>잘못된 정보나 해당 장소와 맞지 않는 사진을 발견하시면 제10조의 이메일로 알려 주세요. 확인 후 수정하거나 삭제합니다.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제6조 (면책 조항)</h3>
+                            <ul class="list-decimal list-inside space-y-2">
+                                <li>서비스는 무료로 제공되며, 서비스 이용으로 발생한 직간접적 손해에 대해 운영자는 법령상 고의·중과실이 없는 한 책임을 지지 않습니다.</li>
+                                <li>운세 서비스의 결과는 오락 목적으로만 제공되며, 실제 의사결정의 근거로 사용해서는 안 됩니다.</li>
+                                <li>제5조의 정보를 믿고 방문하거나 이용하여 생긴 손해(행사 일정 변경·취소, 운영시간 변경 등)에 대해 운영자는 고의·중과실이 없는 한 책임을 지지 않습니다.</li>
+                                <li>이용자가 댓글에 게시한 내용에 대한 책임은 해당 이용자에게 있습니다.</li>
+                                <li>서비스 중단, 데이터 손실 등 불가항력적 사유로 인한 손해에 대해 운영자는 책임을 지지 않습니다.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제7조 (저작권)</h3>
+                            <p>서비스 내 게임, 디자인, 코드, 텍스트, 호호 매거진 글 등 운영자가 만든 콘텐츠의 저작권은 HOHO PLAY 또는 해당 저작권자에게 있습니다. 한국관광공사 등이 제공한 공공데이터와 사진의 권리는 각 제공처에 있습니다. 이용자는 운영자의 명시적 동의 없이 서비스 콘텐츠를 복제·수정·배포·판매할 수 없습니다. (자세한 내용은 저작권 및 콘텐츠 정책 참조)</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제8조 (개인정보)</h3>
+                            <p>서비스는 댓글·투표·접속 통계 등에서 필요한 최소한의 정보를 처리하며, 처리 항목·목적·보관 기간 등은 개인정보처리방침에 따릅니다. 댓글에는 작성자가 입력한 닉네임·내용 외에 접속 IP와 접속 국가 코드가 저장됩니다.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제9조 (약관의 변경)</h3>
+                            <p>운영자는 필요한 경우 본 약관을 변경할 수 있으며, 변경 시 서비스 내 공지를 통해 시행 7일 전(이용자에게 불리하거나 중요한 변경은 30일 전)에 알립니다. 변경 후 서비스를 계속 이용하는 경우 변경된 약관에 동의한 것으로 간주합니다.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">제10조 (문의와 준거법)</h3>
+                            <p class="mb-3">이용약관과 정보 오류·게시중단 요청 관련 문의는 아래로 보내 주세요.</p>
+                            <div class="bg-slate-50 rounded-2xl p-5">
+                                <p class="font-bold text-slate-700">이용약관 관련 문의</p>
+                                <p class="text-slate-600 mt-1">이메일: <a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a></p>
+                            </div>
+                            <p class="mt-4">본 약관은 대한민국 법령에 따라 해석·적용됩니다.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">변경 이력</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>v2.0 (2026.11.11): 아이랑 나들이 지도·월드컵·룰렛 등 서비스 범위 반영, 정보의 정확성과 확인 안내(제5조) 신설, 게시물 관리·이용 제한 기준(제4조) 구체화, 개인정보 조항(제8조) 신설</li>
+                                <li>v1.0 (2026.01.01): 최초 시행</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 rounded-3xl p-6 text-sm text-slate-400 text-center">
+                            본 약관은 2026년 11월 11일부터 시행됩니다. (최초 시행 2026년 1월 1일)
+                        </div>
+                    </div>
+                </div>
+            `,
+            copyright: `
+                <div class="page-transition max-w-4xl mx-auto py-12">
+                    <div class="flex items-center gap-4 mb-8 border-b-2 border-slate-200 pb-6">
+                        <div class="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center text-2xl">©️</div>
+                        <div>
+                            <h1 class="text-3xl font-black text-slate-900">저작권 및 콘텐츠 정책</h1>
+                            <p class="text-slate-400 text-sm mt-1">최초 시행일: 2026년 1월 1일 &nbsp;|&nbsp; 버전: v2.0 &nbsp;|&nbsp; 개정일·시행일: 2026년 11월 11일</p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 border-amber-100 text-amber-800 border rounded-3xl p-8 mb-8 font-bold text-lg leading-relaxed">
+                        HOHO PLAY의 모든 콘텐츠는 저작권법의 보호를 받습니다.
+                    </div>
+                    <div class="space-y-8 text-slate-600 leading-loose">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">1. 서비스 콘텐츠의 저작권</h3>
+                            <p class="mb-3">서비스 내 다음 콘텐츠의 저작권은 HOHO PLAY 또는 원저작권자에게 귀속됩니다.</p>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>웹 게임 소스코드 및 게임 로직</li>
+                                <li>서비스 UI 디자인, 레이아웃, 그래픽 요소</li>
+                                <li>서비스 내 텍스트, 설명문, 게임 내 스토리</li>
+                                <li>호호 매거진 글, 나들이 지도의 장소 소개·코스 구성·통계 문구 등 운영자가 정리해 작성한 콘텐츠</li>
+                                <li>HOHO PLAY 로고 및 브랜드 아이덴티티</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">2. 허용되는 이용</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>개인적, 비상업적 목적의 서비스 이용 및 게임 플레이</li>
+                                <li>서비스 소개 목적의 스크린샷 공유 (출처 표기 필수)</li>
+                                <li>글·페이지 주소(링크) 공유</li>
+                                <li>출처(HOHO PLAY)와 링크를 밝힌 짧은 인용 (저작권법이 허용하는 범위)</li>
+                                <li>학습 목적의 코드 구조 참고 (재배포 금지)</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">3. 금지되는 이용</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>게임 소스코드의 무단 복제, 수정, 재배포</li>
+                                <li>서비스 콘텐츠의 상업적 이용</li>
+                                <li>자동화 도구로 서비스의 글·데이터를 대량 수집해 다른 사이트나 서비스에 게시·제공하는 행위</li>
+                                <li>HOHO PLAY 브랜드명, 로고의 무단 사용</li>
+                                <li>서비스를 통째로 모방한 파생 서비스 제작·운영</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">4. 공공데이터와 외부 자료</h3>
+                            <ul class="list-decimal list-inside space-y-2">
+                                <li>나들이 지도의 축제·관광지 정보와 사진은 한국관광공사 TourAPI(공공데이터포털)로 받은 자료이며, 해당 정보와 사진의 권리는 한국관광공사 및 각 제공처에 있습니다. 서비스는 출처를 표시해 이용하며, 이용자는 이 자료를 별도 이용허락 없이 재배포·상업적으로 이용할 수 없습니다.</li>
+                                <li>이용자 제보로 정리한 정보는 상세 페이지에 "정보 출처: 이용자 제보"로 표시합니다.</li>
+                                <li>지도는 카카오맵 SDK로 표시하며, 지도 데이터의 권리는 카카오에 있습니다.</li>
+                                <li>정보가 잘못되었거나 사진이 해당 장소와 맞지 않는 경우 아래 6항의 이메일로 알려 주시면 확인 후 수정하거나 삭제합니다.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">5. 오픈소스 및 제3자 라이선스</h3>
+                            <p class="mb-3">본 서비스는 다음 오픈소스 및 제3자 서비스를 사용합니다.</p>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse">
+                                    <thead><tr class="bg-slate-50"><th class="text-left p-3 border border-slate-100 font-bold text-slate-700">라이브러리/서비스</th><th class="text-left p-3 border border-slate-100 font-bold text-slate-700">라이선스</th></tr></thead>
+                                    <tbody>
+                                    <tr><td class="p-3 border border-slate-100">Tailwind CSS</td><td class="p-3 border border-slate-100">MIT License</td></tr>
+                                    <tr class="bg-slate-50"><td class="p-3 border border-slate-100">Noto Sans KR (Google Fonts)</td><td class="p-3 border border-slate-100">SIL Open Font License 1.1</td></tr>
+                                    <tr><td class="p-3 border border-slate-100">html2canvas</td><td class="p-3 border border-slate-100">MIT License</td></tr>
+                                    <tr class="bg-slate-50"><td class="p-3 border border-slate-100">GitHub Pages (사이트 호스팅)</td><td class="p-3 border border-slate-100">GitHub Terms of Service</td></tr>
+                                    <tr><td class="p-3 border border-slate-100">Cloudflare Workers / D1 (댓글·투표·조회수 서버)</td><td class="p-3 border border-slate-100">Cloudflare Terms of Service</td></tr>
+                                    <tr class="bg-slate-50"><td class="p-3 border border-slate-100">Kakao Maps SDK / Kakao JS SDK</td><td class="p-3 border border-slate-100">Kakao Developers 이용약관</td></tr>
+                                    <tr><td class="p-3 border border-slate-100">한국관광공사 TourAPI (공공데이터포털)</td><td class="p-3 border border-slate-100">공공데이터포털 이용약관</td></tr>
+                                    <tr class="bg-slate-50"><td class="p-3 border border-slate-100">Google Analytics</td><td class="p-3 border border-slate-100">Google Analytics 서비스 약관</td></tr>
+                                    <tr><td class="p-3 border border-slate-100">Google AdSense</td><td class="p-3 border border-slate-100">Google AdSense 프로그램 정책</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">6. 댓글의 저작권과 침해 신고</h3>
+                            <p class="mb-3">이용자가 댓글에 게시한 글의 저작권은 해당 이용자에게 있습니다. 다만, 이용자는 해당 게시물을 서비스 내에서 표시·공유하는 것에 동의합니다. 타인의 저작물을 무단으로 게시하는 행위는 금지되며, 저작권 침해 게시물은 신고 접수 후 삭제 처리될 수 있습니다.</p>
+                            <p class="mb-3">서비스에서 저작권 침해가 발생했다고 판단되는 경우 아래 연락처로 신고해 주세요. 신고 시 <b>권리자 정보, 침해로 보는 글·페이지의 주소(URL), 권리를 확인할 수 있는 자료</b>를 함께 보내 주시면 확인이 빨라집니다. 접수 후 검토를 거쳐 지체 없이 조치합니다.</p>
+                            <div class="mt-4 bg-slate-50 rounded-2xl p-5">
+                                <p class="font-bold text-slate-700">저작권 침해 신고</p>
+                                <p class="text-slate-600 mt-1">이메일: <a href="mailto:lyh0929mm@gmail.com" class="text-indigo-600 underline">lyh0929mm@gmail.com</a></p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                            <h3 class="text-xl font-black text-slate-800 mb-4">변경 이력</h3>
+                            <ul class="list-disc list-inside space-y-2">
+                                <li>v2.0 (2026.11.11): 호호 매거진·나들이 지도 콘텐츠와 공공데이터(한국관광공사 TourAPI)·외부 자료 이용 기준(4항) 신설, 허용·금지 이용 구체화, 제3자 라이선스 표 정비, 침해 신고 시 제출 정보 안내</li>
+                                <li>v1.0 (2026.01.01): 최초 시행</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 rounded-3xl p-6 text-sm text-slate-400 text-center">
+                            © 2026 HOHO PLAY. All rights reserved. 본 정책은 2026년 11월 11일부터 시행됩니다. (최초 시행 2026년 1월 1일)
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        // 게임 클릭: g1은 game1.html로 이동, 나머지는 준비중 알림
+        function handleGameClick(gameId) {
+            const game = gameData.find(g => g.id === gameId);
+            if (game && game.file) {
+                loadGamePage(game.file, game.name);
+            } else {
+                alert('현재 준비 중인 게임입니다. 조금만 기다려 주세요! 🎮');
+            }
+        }
+
+        async function loadGamePage(file, name) {
+            const contentDiv = document.getElementById('content');
+            // [FIX] 게임 → 다른 게임으로 바로 이동할 때도 이전 게임의 오디오를 정리
+            if (typeof window.stopAllGameAudio === 'function') {
+                try { window.stopAllGameAudio(); } catch (e) {}
+            }
+            contentDiv.innerHTML =
+                '<div class="flex flex-col items-center justify-center py-32 text-slate-400">' +
+                '<div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>' +
+                '<p class="font-bold text-sm">' + name + ' 불러오는 중...</p>' +
+                '</div>';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            try {
+                const r = await fetch('/' + file + '?v=' + Date.now(), { cache: 'no-store' });
+                const html = await r.text();
+                const mainMatch = html.match(/<main[^>]*>([\s\S]*)<\/main>/i);
+                contentDiv.innerHTML = mainMatch
+                    ? '<div class="page-transition">' + mainMatch[1] + '</div>'
+                    : '<div class="page-transition py-20 text-center text-slate-400">게임을 불러올 수 없습니다.</div>';
+                contentDiv.querySelectorAll('script').forEach(function(oldScript) {
+                    const s = document.createElement('script');
+                    s.textContent = oldScript.textContent;
+                    document.body.appendChild(s);
+                });
+            } catch(e) {
+                contentDiv.innerHTML = '<div class="page-transition py-20 text-center text-slate-400">게임을 불러올 수 없습니다.</div>';
+            }
+        }
+
+        async function navigateTo(page) {
+            // [FIX] 어떤 경로로 navigateTo가 호출되든, 모바일 메뉴 오버레이가
+            // 열려있었다면 페이지 전환 시 항상 닫아 잔존을 방지(안전장치)
+            const _moMenu = document.getElementById('mobile-menu');
+            const _moOverlay = document.getElementById('menu-overlay');
+            if (_moMenu) _moMenu.classList.add('hidden');
+            if (_moOverlay) _moOverlay.style.display = 'none';
+
+            // ── URL 분리 마이그레이션: 실제 폴더 URL이 있는 페이지는 진짜 이동 ──
+            // (about/ 부터 시작, 이후 폴더 만들 때마다 이 목록에 추가)
+            const REAL_URL_PAGES = ['index', 'about', 'fortune', 'guide', 'blog', 'terms', 'privacy', 'copyright', 'partner'];
+            if (REAL_URL_PAGES.includes(page)) {
+                const targetPath = (page === 'index') ? '/' : ('/' + page + '/');
+                if (location.pathname !== targetPath && !(page === 'fortune' && window.__fortunePageTab && location.pathname === window.__fortuneTabUrl[window.__fortunePageTab])) {
+                    location.href = targetPath;
+                    return;
+                }
+            }
+
+            const contentDiv = document.getElementById('content');
+
+            // [FIX] game9(hohoDash) 등 게임 페이지에서 벗어날 때 배경음악/효과음이
+            // 계속 재생되는 문제 해결. 게임 스크립트가 window.stopAllGameAudio를
+            // 정의해두면(있을 때만) 페이지 전환 직전에 호출해서 AudioContext를 정리한다.
+            if (typeof window.stopAllGameAudio === 'function') {
+                try { window.stopAllGameAudio(); } catch (e) {}
+            }
+
+            // ── partner: partner.html을 fetch해서 <main> 영역만 삽입 ──
+            if (page === 'partner') {
+                contentDiv.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-32 text-slate-400">
+                        <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+                        <p class="font-bold text-sm">파트너 페이지 불러오는 중...</p>
+                    </div>`;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                try {
+                   const r = await fetch('/partner.html?v=' + Date.now(), { cache: 'no-store' });
+                    const html = await r.text();
+                    // partner.html의 <main>...</main> 내용만 추출
+                    const mainMatch = html.match(/<main[^>]*>([\s\S]*)<\/main>/i);
+                    contentDiv.innerHTML = mainMatch
+                        ? `<div class="page-transition">${mainMatch[1]}</div>`
+                        : `<div class="page-transition py-20 text-center text-slate-400">파트너 페이지를 불러올 수 없습니다.</div>`;
+                    contentDiv.style.opacity = '1';
+                    // partner.html의 인라인 <script> 실행
+                    contentDiv.querySelectorAll('script').forEach(oldScript => {
+                        const s = document.createElement('script');
+                        s.textContent = oldScript.textContent;
+                        document.body.appendChild(s);
+                    });
+                    // .p-fade 요소들: IntersectionObserver 대신 즉시 visible 적용
+                    // (innerHTML 삽입 직후엔 뷰포트 감지가 불안정하므로 강제 처리)
+                    requestAnimationFrame(() => {
+                        contentDiv.querySelectorAll('.p-fade').forEach(el => {
+                            el.classList.add('visible');
+                        });
+                    });
+                } catch(e) {
+                    contentDiv.innerHTML = `<div class="page-transition py-20 text-center text-slate-400">파트너 페이지를 불러올 수 없습니다.</div>`;
+                    contentDiv.style.opacity = '1';
+                }
+                return;
+            }
+
+            if (!pages[page]) return;
+            // 매번 DOM 새로 생성 → 메뉴/H마크 재클릭 시 항상 fresh fetch
+            contentDiv.innerHTML = pages[page];
+            // [FIX] head에서 opacity:0으로 숨겨뒀던 정적 폴백 텍스트를, 실제 콘텐츠로
+            // 교체된 이 시점에 다시 보이게 함
+            contentDiv.style.opacity = '1';
+            // URL은 항상 깔끔하게 유지 (hash 표시 안 함)
+            history.replaceState(null, '', location.pathname);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (page === 'fortune') {
+                // fortune-adventure.html "이번 주의 주인공" 티저 + 메인 통합검색 결과, 둘 다 여기서 처리
+                // sign(별자리/띠)이 있으면 weekly/monthly에서 그 기호까지 선택, 없으면 탭만 이동(오늘운세/사주/타로 등)
+                var _jumpTab = sessionStorage.getItem('fortuneJumpTab');
+                var _jumpSign = sessionStorage.getItem('fortuneJumpSign');
+                // /fortune/tarot-cards/ 등 독립 페이지의 탭 줄에서 /fortune/?tab=tarot 로 들어온 경우
+                if (!_jumpTab && window.__fortuneQueryTab && ['today','tarot','tarot-daily','tarot-today','tarot-choice','tarot-birth','tarot-relationship','tarot-combination','mbti-tarot','mbti-dream'].indexOf(window.__fortuneQueryTab) >= 0) {
+                    _jumpTab = window.__fortuneQueryTab;
+                }
+                window.__fortuneQueryTab = null;
+                if (_jumpTab) {
+                    sessionStorage.removeItem('fortuneJumpTab');
+                    sessionStorage.removeItem('fortuneJumpSign');
+                }
+                function _enterFortune(){
+                    if (_jumpTab) {
+                        if (_jumpTab === 'weekly' && _jumpSign) { _selZodiacWeekly = _jumpSign; }
+                        else if (_jumpTab === 'monthly' && _jumpSign) { _selChineseMonthly = _jumpSign; }
+                        showFortune(_jumpTab);
+                    } else {
+                        showFortune('today');
+                    }
+                    if(typeof renderHeroSpotlight === 'function') renderHeroSpotlight();
+                }
+                if(window.fortuneReady) {
+                    _enterFortune();
+                } else {
+                    // [FIX-4] 예전에는 여기서 #fortune-content 를 innerHTML = '' 로
+                    // 비워버렸음. 운세 모듈(/fortune.html)이 로드되는 짧은 순간 동안
+                    // 화면(그리고 크롤러가 찍는 스냅샷)이 완전히 빈 칸이 되는 문제가 있어
+                    // 제거함 — 위 fortune 템플릿에 기본값으로 넣어둔 정적 안내 텍스트가
+                    // 그대로 유지되다가, 아래에서 실제 콘텐츠로 교체된다.
+                    window._pendingFortune = _enterFortune;
+                    setTimeout(function(){
+                        if(!window.fortuneReady){
+                            var fc2 = document.getElementById('fortune-content');
+                            if(fc2 && fc2.innerHTML.includes('로딩 중'))
+                                fc2.innerHTML = '<div style="text-align:center;padding:60px;color:#aaa">⚠️ 운세 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</div>';
+                        }
+                    }, 5000);
+                }
+            }
+        }
+
+        // 푸터 사이트맵 링크
+        // ※ outerHTML 삽입된 footer.html의 <script>는 브라우저가 실행하지 않으므로
+        //    index.html 자체에 footerNav를 반드시 정의해야 함
+        function footerNav(page) {
+            navigateTo(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.getElementById('menu-overlay');
+            const bar1 = document.getElementById('bar1');
+            const bar2 = document.getElementById('bar2');
+            const bar3 = document.getElementById('bar3');
+            const isOpen = !menu.classList.contains('hidden');
+            if (isOpen) {
+                menu.classList.add('hidden');
+                if(overlay) overlay.style.display = 'none';
+                bar1.style.transform = '';
+                bar2.style.opacity = '1';
+                bar3.style.transform = '';
+            } else {
+                menu.classList.remove('hidden');
+                if(overlay) overlay.style.display = 'block';
+                bar1.style.transform = 'translateY(8px) rotate(45deg)';
+                bar2.style.opacity = '0';
+                bar3.style.transform = 'translateY(-8px) rotate(-45deg)';
+            }
+        }
+
+        function mobileNav(page) {
+            // [FIX] toggleMenu()는 "열림→닫힘/닫힘→열림"을 토글하는 방식이라,
+            // 어떤 이유로든 메뉴가 이미 닫힌 상태에서 호출되면 오히려 다시 열려버려
+            // 화면 전체를 덮는 오버레이(#menu-overlay)가 보이지 않게 남아
+            // 이후 탭 안의 버튼(MBTI 선택 등)을 눌러도 반응이 없는 것처럼 보이는
+            // 원인이 될 수 있음. 토글 대신 항상 "닫힘" 상태로 명시적으로 고정.
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.getElementById('menu-overlay');
+            const bar1 = document.getElementById('bar1');
+            const bar2 = document.getElementById('bar2');
+            const bar3 = document.getElementById('bar3');
+            if (menu) menu.classList.add('hidden');
+            if (overlay) overlay.style.display = 'none';
+            if (bar1) bar1.style.transform = '';
+            if (bar2) bar2.style.opacity = '1';
+            if (bar3) bar3.style.transform = '';
+            navigateTo(page);
+        }
+
+        // [FIX] window.onload(전체 리소스 로드 대기, fortune 모듈 fetch까지 겹치면
+        // 수 초 이상 걸릴 수 있음)를 기다리지 않고, 이 스크립트가 실행되는 시점
+        // (=이미 <main id="content">가 파싱 완료된 시점)에 바로 실제 콘텐츠로 교체
+        (function renderInitialPage() {
+            try {
+                const pendingPage = sessionStorage.getItem('page');
+                if (pendingPage) {
+                    sessionStorage.removeItem('page');
+                    navigateTo(pendingPage);
+                } else {
+                    navigateTo('fortune');
+                }
+            } catch (e) {
+                // 아래 3초 안전장치가 폴백 텍스트를 다시 보이게 처리함
+            }
+        })();
+
+        // [FIX] 안전장치: 어떤 이유로든 위 렌더링이 실패해서 #content가 계속
+        // opacity:0으로 남아있으면 3초 뒤 강제로 다시 보이게 함
+        setTimeout(() => {
+            const c = document.getElementById('content');
+            if (c && getComputedStyle(c).opacity === '0') c.style.opacity = '1';
+        }, 3000);
+
+        // 현재 활성 페이지에 nav 강조 표시
+        function updateActiveNav(page) {
+            document.querySelectorAll('nav button[onclick]').forEach(btn => {
+                btn.classList.remove('text-indigo-600', 'text-purple-800');
+            });
+        }
+
+    </script>
+
+    <script id="tarot-today-tool">
+/* [TAROT-TODAY] 2026-12-20: 타로 오늘의 운세 — 번호 5개(카드 3장씩 묶음) 중 하나를 고르면 그 묶음의 카드 3장과 풀이가 나오고,
+   나머지 4개 번호의 카드·풀이도 아래로 이어서 보여 준다. 카드 15장과 정·역방향은 한국 날짜 기준으로 정해져 같은 날은 누구에게나 같다.
+   고른 번호는 오늘 날짜와 함께 이 기기(브라우저)에만 저장한다(자정이 지나면 새로 고름).
+   풀이 글은 새로 쓰지 않고 기존 데이터를 이어 만든다: 덱 = loadTarotDeck(), 카드별 일반·연애·직장 풀이 = loadTarotReadings()(tarot_card_readings.csv).
+   나중에 이모지 대신 카드 이미지를 넣을 때는 cardFace() 한 곳만 바꾸면 된다. */
+(function(){
+ var DOW=['일','월','화','수','목','금','토'];
+ var NUM=['','1','2','3','4','5'];
+ var S={dt:null,deck:null,piles:null,mine:0,sel:0,saved:false};
+
+ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function h53(str,seed){
+  var h1=0xdeadbeef^seed,h2=0x41c6ce57^seed,i,ch;
+  for(i=0;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return 4294967296*(2097151&h2)+(h1>>>0);
+ }
+ function kstToday(){var k=new Date(Date.now()+9*3600*1000);return {y:k.getUTCFullYear(),m:k.getUTCMonth()+1,d:k.getUTCDate(),w:k.getUTCDay()};}
+ function pad(n){return (n<10?'0':'')+n;}
+ function ymd(dt){return dt.y+'-'+pad(dt.m)+'-'+pad(dt.d);}
+ function sentences(t){return String(t||'').match(/[^.?!]+[.?!]+/g)||[];}
+ function kw(c){return String(c.keywords_ko||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
+
+ /* 오늘 날짜로 카드 15장(5묶음 x 3장)과 정·역방향을 정한다. 같은 날은 항상 같다. */
+ function makePiles(deck,dt){
+  var seed=ymd(dt),idx=[],i;
+  for(i=0;i<deck.length;i++) idx.push(i);
+  idx.sort(function(a,b){var x=h53(seed+'|c|'+a,7),y=h53(seed+'|c|'+b,7);return x<y?-1:x>y?1:0;});
+  var piles=[],p,q,k=0;
+  for(p=0;p<5;p++){
+   var cards=[];
+   for(q=0;q<3;q++){
+    var base=deck[idx[k]],o={},key;
+    for(key in base) o[key]=base[key];
+    o.isReversed=(h53(seed+'|r|'+k,11)%3)===0;
+    cards.push(o);k++;
+   }
+   piles.push(cards);
+  }
+  return piles;
+ }
+
+ /* ── 풀이 글: 기존 카드별 풀이를 이어 붙인다 ── */
+ function readingOf(c,cat){
+  var key=c.card_name_ko+'|'+cat+'|'+(c.isReversed?'역방향':'정방향'),txt='';
+  try{txt=(typeof TAROT_READINGS_MAP!=='undefined'&&TAROT_READINGS_MAP[key])||'';}catch(e){txt='';}
+  return txt;
+ }
+ function fallbackOf(c){
+  var m=c.isReversed?c.reversed_meaning:c.upright_meaning,k=kw(c).join(' · ');
+  return c.card_name_ko+' 카드는 '+(m?String(m).split(/\s+/).slice(0,3).join(', ')+'의 기운':(k||'오늘의 기운'))+'을 비춰 줘요.';
+ }
+ function firstTwo(t){return sentences(t).slice(0,2).join('').trim();}
+ function nm(c){return c.card_name_ko+(c.isReversed?'(역방향)':'');}
+ function explain(cards,n){
+  var g=cards.map(function(c){return readingOf(c,'일반')||fallbackOf(c);});
+  var lv=cards[n%3],wk=cards[(n+1)%3];
+  var love=firstTwo(readingOf(lv,'연애')),work=firstTwo(readingOf(wk,'직장'));
+  var out=[];
+  out.push('오늘 '+n+'번을 고르신 분께는 '+nm(cards[0])+' 카드가 먼저 말을 걸어요. '+g[0]);
+  out.push('이어서 '+nm(cards[1])+' 카드예요. '+g[1]);
+  out.push('마지막으로 '+nm(cards[2])+' 카드는 이렇게 이야기해요. '+g[2]);
+  if(love) out.push('💗 연애운에서는 '+lv.card_name_ko+' 카드를 이렇게 읽어요. '+love);
+  if(work) out.push('💼 직장운에서는 '+wk.card_name_ko+' 카드를 이렇게 읽어요. '+work);
+  return out;
+ }
+
+ /* 카드 한 장의 앞면. 나중에 카드 이미지를 넣을 때는 이 함수만 바꾸면 된다. */
+ function cardFace(c){
+  return '<div class="tarot-card'+(c.isReversed?' t-reversed':'')+' t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
+   +'<div class="tarot-text-wrap"><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
+   +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span></div></div></div>';
+ }
+ function pileHtml(n,cards,mine){
+  var cap=cards.map(function(c){return esc(c.card_name_ko)+(c.isReversed?'(역)':'');}).join(' · ');
+  var ps=explain(cards,n).map(function(t){return '<p>'+esc(t)+'</p>';}).join('');
+  return '<section class="tt-pile'+(mine?' tt-mine':'')+'" id="tt-pile-'+n+'" aria-label="'+n+'번 풀이">'
+   +'<div class="tt-ph"><span class="tt-ph-n">'+n+'</span><span class="tt-ph-t">'+(mine?'내가 고른 '+n+'번':n+'번')+'</span></div>'
+   +'<div class="tt-cards">'+cards.map(cardFace).join('')+'</div>'
+   +'<div class="tt-cap">'+cap+'</div>'
+   +'<div class="tt-box">'+ps+'</div></section>';
+ }
+
+ function css(){
+  if(document.getElementById('tt-style')) return;
+  var st=document.createElement('style');st.id='tt-style';
+  st.textContent=
+   '.tt-date{text-align:center;font-size:.95rem;font-weight:800;color:var(--tp-gold2,#e8c96a);margin:.2rem 0 1rem;letter-spacing:.02em}'
+  +'.tt-help{font-size:.78rem;color:var(--tp-dim,#9b8fb0);text-align:center;margin:.2rem 0 1rem;line-height:1.7}'
+  +'.tt-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem;margin:0 0 1rem}'
+  +'.tt-slot{display:flex;flex-direction:column;align-items:center;gap:.45rem;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}'
+  +'.tt-sn{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;background:rgba(var(--tp-goldrgb,201,168,76),.15);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.45);color:var(--tp-gold2,#e8c96a)}'
+  +'.tt-sc{width:100%;aspect-ratio:2/3.1;border-radius:10px;border:1px solid rgba(var(--tp-goldrgb,201,168,76),.35);background:linear-gradient(160deg,#4d2f98,#2a1552);display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#e8c96a;transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:0 2px 8px var(--tp-shadow,rgba(0,0,0,.5))}'
+  +'.tt-slot:hover .tt-sc{transform:translateY(-3px)}'
+  +'.tt-slot.on .tt-sc{border-color:var(--tp-gold2,#e8c96a);box-shadow:0 0 0 2px rgba(var(--tp-gold2rgb,232,201,106),.5),0 6px 16px rgba(120,60,200,.35);transform:translateY(-5px)}'
+  +'.tt-slot.on .tt-sn{background:var(--tp-gold,#c9a84c);color:#fff;border-color:var(--tp-gold,#c9a84c)}'
+  +'.tt-slot:focus-visible{outline:2px solid var(--tp-gold2,#e8c96a);outline-offset:3px;border-radius:10px}'
+  +'.tt-note{display:none;text-align:center;font-size:.85rem;font-weight:800;color:var(--tp-gold2,#e8c96a);margin:0 0 .8rem}'
+  +'.tt-act{display:flex;gap:.5rem;margin:0 0 1rem}.tt-act .tarot-draw-btn{margin:0;flex:1}'
+  +'.tt-act .tt-undo{flex:0 0 auto;padding:.9rem 1.1rem;border-radius:14px;border:1px solid rgba(var(--tp-goldrgb,201,168,76),.4);background:rgba(var(--tp-goldrgb,201,168,76),.12);color:var(--tp-gold2,#e8c96a);font-weight:800;font-size:.9rem;cursor:pointer}'
+  +'.tt-pile{margin:0 0 1.6rem}'
+  +'.tt-ph{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:.4rem 0 .8rem}'
+  +'.tt-ph-n{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:var(--tp-gold,#c9a84c);color:#fff}'
+  +'.tt-ph-t{font-size:1.15rem;font-weight:900;color:var(--tp-gold2,#e8c96a)}'
+  +'.tt-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:0 0 .6rem}'
+  +'.tt-cards .tarot-card{min-height:140px;padding:.7rem .3rem;cursor:default}'
+  +'.tt-cards .tarot-emoji{font-size:2rem}.tt-cards .tarot-name-ko{font-size:.76rem}.tt-cards .tarot-dir{font-size:.58rem;padding:.1rem .4rem}'
+  +'.tt-cap{text-align:center;font-size:.85rem;font-weight:700;color:var(--tp-text2,#c9bdd9);margin:0 0 .8rem;line-height:1.6}'
+  +'.tt-box{background:rgba(var(--tp-wrgb,255,255,255),.04);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.12);border-left:3px solid rgba(var(--tp-goldrgb,201,168,76),.4);border-radius:0 12px 12px 0;padding:.9rem 1rem}'
+  +'.tt-box p{font-size:.88rem;color:var(--tp-text,#e8dcc8);line-height:1.8;margin:0 0 .65rem;word-break:keep-all}.tt-box p:last-child{margin-bottom:0}'
+  +'.tt-mine .tt-box{border-left-color:var(--tp-gold2,#e8c96a)}'
+  +'.tt-others-t{font-size:.95rem;font-weight:800;color:var(--tp-gold,#c9a84c);letter-spacing:.04em;text-align:center;margin:1.4rem 0 1rem;padding-top:1rem;border-top:1px solid rgba(var(--tp-goldrgb,201,168,76),.2)}'
+  +'.tt-save{display:block;width:100%;padding:.8rem;background:rgba(var(--tp-goldrgb,201,168,76),.12);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.4);color:var(--tp-gold2,#e8c96a);border-radius:12px;font-size:.88rem;font-weight:700;cursor:pointer;margin-top:.9rem}'
+  +'.tt-next{font-size:.78rem;color:var(--tp-dim,#9b8fb0);text-align:center;margin-top:.9rem;line-height:1.7}'
+  +'.tt-err{color:var(--tp-err,#fca5a5);font-size:.85rem;text-align:center;line-height:1.7;padding:1rem 0}';
+  document.head.appendChild(st);
+ }
+
+ /* 고른 번호를 이 기기에만 저장: 같은 날 다시 와도 같은 번호, 자정(한국 시간)이 지나면 새로 고름 */
+ var DK='hp_tarot_today_v1';
+ function readSaved(dt){try{var o=JSON.parse(localStorage.getItem(DK)||'null');if(o&&o.d===ymd(dt)&&o.n>=1&&o.n<=5) return o.n;}catch(e){}return 0;}
+ function saveMine(dt,n){try{localStorage.setItem(DK,JSON.stringify({d:ymd(dt),n:n}));return readSaved(dt)===n;}catch(e){return false;}}
+
+ function slotsHtml(){
+  var h='<div class="tt-slots" id="tt-slots" role="group" aria-label="번호 5개 중 하나 고르기">',n;
+  for(n=1;n<=5;n++) h+='<button type="button" class="tt-slot" data-n="'+n+'" aria-pressed="false" aria-label="'+n+'번 카드 묶음 고르기"><span class="tt-sn">'+n+'</span><span class="tt-sc">✦</span></button>';
+  return h+'</div>';
+ }
+ function setSel(n){
+  S.sel=(S.sel===n)?0:n;
+  Array.prototype.forEach.call(document.querySelectorAll('#tt-slots .tt-slot'),function(b){
+   var on=parseInt(b.getAttribute('data-n'),10)===S.sel;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  var note=document.getElementById('tt-note'),go=document.getElementById('tt-go'),undo=document.getElementById('tt-undo');
+  if(note){note.style.display=S.sel?'block':'none';note.textContent=S.sel?S.sel+'번을 골랐어요. 마음에 들면 아래 버튼을 눌러 주세요.':'';}
+  if(go) go.disabled=!S.sel;
+  if(undo) undo.style.display=S.sel?'':'none';
+ }
+
+ function showErr(msg){var h=document.getElementById('tt-body');if(h) h.innerHTML='<div class="tt-err">'+esc(msg)+'</div>';}
+
+ function reveal(n,quiet){
+  S.mine=n;
+  var pick=document.getElementById('tt-pick');if(pick) pick.style.display='none';
+  var d0=document.getElementById('tt-date');if(d0) d0.style.display='none';
+  var res=document.getElementById('tt-result');if(!res) return;
+  var others='',i;
+  for(i=1;i<=5;i++) if(i!==n) others+=pileHtml(i,S.piles[i-1],false);
+  res.style.display='block';
+  res.innerHTML='<div id="tt-capture-wrap" style="padding:.4rem .2rem"><div class="tt-date">'+S.dt.y+'년 '+S.dt.m+'월 '+S.dt.d+'일 '+DOW[S.dt.w]+'요일의 운세</div>'+pileHtml(n,S.piles[n-1],true)+'</div>'
+   +'<button type="button" class="tt-save" id="tt-save">결과 이미지 저장</button>'
+   +'<div class="tt-next">'+(S.saved?'오늘 고른 번호는 이 기기에서 자정까지 그대로 보여요. 내일은 카드 묶음이 새로 나와요.':'내일은 카드 묶음이 새로 나와요.')+'</div>'
+   +'<div class="tt-others-t">다른 번호는 이렇게 나왔어요</div>'+others;
+  document.getElementById('tt-save').addEventListener('click',save);
+  if(!quiet){try{res.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+ }
+
+ function save(){
+  var el=document.getElementById('tt-capture-wrap');
+  if(!el||typeof window.html2canvas!=='function'){alert('이미지 저장 기능을 불러오지 못했어요. 화면을 캡처해서 저장해 주세요.');return;}
+  var btn=document.getElementById('tt-save');if(btn) btn.style.visibility='hidden';
+  window.html2canvas(el,{backgroundColor:(document.documentElement.classList.contains('hp-dark')?'#0d0818':'#f7f2ff'),scale:2,useCORS:true}).then(function(cv){
+   if(btn) btn.style.visibility='';
+   cv.toBlob(function(bl){
+    if(!bl) return;
+    var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='hohoplay-tarot-today.png';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+   },'image/png');
+  }).catch(function(){if(btn) btn.style.visibility='';alert('이미지 저장에 실패했어요. 화면을 캡처해서 저장해 주세요.');});
+ }
+
+ async function start(){
+  var deck=null;
+  try{deck=await loadTarotDeck();}catch(e){deck=null;}
+  if(!deck||!deck.length){showErr('카드를 불러오지 못했어요. 잠시 후 다시 들어와 주세요.');return;}
+  try{await loadTarotReadings();}catch(e){}
+  if(!document.getElementById('tt-body')) return;
+  S.deck=deck;S.dt=kstToday();S.piles=makePiles(deck,S.dt);
+  var body=document.getElementById('tt-body');
+  body.innerHTML='<div id="tt-pick">'+slotsHtml()
+   +'<div class="tt-note" id="tt-note" role="status"></div>'
+   +'<div class="tt-act"><button type="button" class="tarot-draw-btn" id="tt-go" disabled>✦ 이 번호로 볼게요 ✦</button><button type="button" class="tt-undo" id="tt-undo" style="display:none">취소</button></div></div>'
+   +'<div id="tt-result" style="display:none"></div>';
+  Array.prototype.forEach.call(body.querySelectorAll('.tt-slot'),function(b){b.addEventListener('click',function(){setSel(parseInt(b.getAttribute('data-n'),10));});});
+  document.getElementById('tt-undo').addEventListener('click',function(){setSel(S.sel);});
+  document.getElementById('tt-go').addEventListener('click',function(){
+   if(!S.sel) return;
+   S.saved=saveMine(S.dt,S.sel);reveal(S.sel,false);
+  });
+  var m=readSaved(S.dt);
+  if(m){S.saved=true;reveal(m,true);}
+ }
+
+ function render(){
+  css();
+  Array.prototype.forEach.call(document.querySelectorAll('.ftab'),function(t){t.classList.remove('active-ftab');});
+  var tab=document.getElementById('tab-tarot-today');if(tab) tab.classList.add('active-ftab');
+  var c=document.getElementById('fortune-content');if(!c) return;
+  var dt=kstToday();
+  var head=(typeof window.fortuneExplainHead==='function')?window.fortuneExplainHead([['fguide-tarot-today','이용 안내'],['today-links','이어서 보기']]):'';
+  var links=(typeof window.fortuneRefLink==='function')
+   ?window.fortuneRefLink('/fortune/','🌟','오늘의 운세','생년월일로 보는 하루의 흐름은')
+    +window.fortuneRefLink('/fortune/tarot/daily/','☀️','타로 오늘의 한 장','카드 한 장을 직접 고르고 싶다면')
+    +window.fortuneRefLink('/fortune/tarot/','🔮','타로 3장 뽑기','고민을 깊게 보고 싶다면')
+    +window.fortuneRefLink('/fortune/tarot-cards/','🎴','타로 카드 78장 해설','카드 의미가 더 궁금하다면')
+   :'<ul><li><a href="/fortune/">오늘의 운세</a></li><li><a href="/fortune/tarot/daily/">타로 오늘의 한 장</a></li><li><a href="/fortune/tarot/">타로 3장 뽑기</a></li><li><a href="/fortune/tarot-cards/">타로 카드 78장 해설</a></li></ul>';
+  c.innerHTML=
+   '<div class="tarot-wrap" id="tt-wrap"><div>'
+   +'<div class="tarot-title"><h2>✦ 오늘의 타로 운세 ✦</h2></div>'
+   +'<div style="background:rgba(var(--tp-wrgb,255,255,255),.05);border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:13px;line-height:1.85;color:var(--tp-text2,#c9bdd9)">'
+   +'번호는 모두 5개, 번호마다 카드가 세 장씩 들어 있어요.<br>마음이 끌리는 번호 하나를 골라 보세요. 고른 번호의 카드와 풀이가 먼저 나오고, 나머지 번호의 풀이도 아래에서 함께 볼 수 있어요.</div>'
+   +'<div class="tt-date" id="tt-date">'+dt.y+'년 '+dt.m+'월 '+dt.d+'일 '+DOW[dt.w]+'요일의 운세</div>'
+   +'<div id="tt-body"><div class="tt-help">카드를 불러오는 중이에요…</div></div>'
+   +'</div></div>'
+   +head+"<section class=\"fguide\" id=\"fguide-tarot-today\" aria-label=\"타로로 보는 오늘의 운세 이용 안내\" style=\"background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 16px;margin:16px 0;word-break:keep-all;overflow-wrap:anywhere\"><div style=\"font-size:12px;font-weight:800;letter-spacing:.02em;color:#7c3aed;margin-bottom:8px\">📖 타로로 보는 오늘의 운세 이용 안내<\/div><h2 style=\"font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b\">타로로 보는 오늘의 운세란?<\/h2><p style=\"font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563\">번호 5개 중 하나를 골라 오늘의 운세를 카드 세 장으로 읽어 보는 데일리 타로예요. 번호마다 카드가 세 장씩 묶여 있고, 마음이 끌리는 번호를 고르면 그 번호의 카드 세 장과 풀이가 먼저 나와요. 나머지 네 개 번호의 카드와 풀이도 아래에 이어서 나와서, 내가 고르지 않은 번호가 어떤 이야기인지도 함께 볼 수 있어요.<\/p><p style=\"font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563\">카드 한 장으로 오늘의 태도를 보는 오늘의 한 장, 과거·현재·미래를 읽는 3장 뽑기와 달리, 이 도구는 &quot;오늘 하루의 운세&quot;를 카드 세 장의 흐름으로 읽는 데 맞춰져 있어요.<\/p><h2 style=\"font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b\">이렇게 이용해요<\/h2><ol style=\"list-style:decimal;padding-left:1.4em;margin:6px 0 12px\"><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">페이지에 들어오면 오늘 날짜와 함께 번호 1번부터 5번까지의 카드 묶음이 뒷면으로 놓여 있어요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">끌리는 번호를 눌러 고르세요. 다시 누르거나 '취소'를 누르면 선택이 풀려요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">'이 번호로 볼게요'를 누르면 고른 번호의 카드 세 장이 공개되고, 정방향인지 역방향인지와 풀이가 나와요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">그 아래에서 나머지 번호의 카드와 풀이도 이어서 읽어 보세요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">마음에 드는 풀이는 이미지로 저장해 하루 동안 가끔 꺼내 보세요.<\/li><\/ol><h2 style=\"font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b\">결과는 이렇게 읽어요<\/h2><p style=\"font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563\">풀이는 세 장의 카드가 차례로 들려주는 이야기예요. 첫 번째 카드는 오늘의 출발점, 두 번째 카드는 이어지는 흐름, 세 번째 카드는 하루를 마무리하는 방향으로 읽으면 편해요. 아래에는 연애와 직장 이야기를 한 줄씩 더했어요.<\/p><p style=\"font-size:14px;line-height:1.85;margin:0 0 12px;color:#4b5563\">풀이 글은 카드 78장 각각의 일반·연애·직장 풀이를 이어 만든 거예요. 그래서 같은 카드가 나오면 같은 문장이 보일 수 있어요. 역방향 카드는 나쁜 예고가 아니라 에너지가 안으로 향하거나 속도가 늦춰지는 날로 읽어 주세요.<\/p><h2 style=\"font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b\">알아두면 좋은 점<\/h2><ul style=\"list-style:disc;padding-left:1.4em;margin:6px 0 12px\"><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">카드 묶음 5개(카드 15장)와 정·역방향은 한국 날짜를 기준으로 정해져서, 같은 날에는 누가 들어와도 같은 묶음이 나와요. 내가 고르는 번호에 따라 나에게 먼저 보이는 풀이가 달라져요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">고른 번호는 서버로 전송되지 않고, 오늘 날짜와 함께 이 기기의 브라우저에만 저장돼요. 같은 기기에서는 자정까지 새로고침해도 같은 번호가 보이고, 자정이 지나면 새 카드 묶음에서 다시 고를 수 있어요. 브라우저 저장 기능을 막아 두었다면 저장되지 않아요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">타로로 보는 오늘의 운세는 재미와 자기성찰을 위한 콘텐츠예요. 중요한 결정은 카드만으로 내리지 말아 주세요.<\/li><li style=\"font-size:14px;line-height:1.8;margin:4px 0;color:#4b5563\">오늘의 흐름을 사주로 보고 싶다면 오늘의 운세를, 카드 한 장을 직접 고르고 싶다면 오늘의 한 장을 이용해 보세요.<\/li><\/ul><h2 style=\"font-size:16px;font-weight:900;margin:22px 0 8px;color:#1e1b4b\">자주 묻는 질문<\/h2><details open style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc\"><summary style=\"cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6\">Q. 다른 번호의 풀이도 같이 나오는 이유는 뭔가요?<\/summary><div style=\"font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px\">A. 내가 고르지 않은 번호는 어떤 이야기였을지 궁금해하는 분이 많아서 함께 보여 드려요. 고른 번호가 가장 위에 나오고, 나머지 번호는 그 아래에 번호 순서대로 이어져요.<\/div><\/details><details open style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc\"><summary style=\"cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6\">Q. 다른 사람과 같은 카드가 나오나요?<\/summary><div style=\"font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px\">A. 네. 카드 묶음은 한국 날짜 기준으로 정해져서 같은 날에는 누구에게나 같아요. 어떤 번호를 고르느냐가 달라질 뿐이에요.<\/div><\/details><details open style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc\"><summary style=\"cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6\">Q. 고른 번호를 바꿀 수 있나요?<\/summary><div style=\"font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px\">A. '이 번호로 볼게요'를 누르기 전에는 얼마든지 바꿀 수 있어요. 누른 뒤에는 같은 기기에서 자정까지 그 번호가 유지돼요.<\/div><\/details><details open style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc\"><summary style=\"cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6\">Q. 카드는 몇 시에 바뀌나요?<\/summary><div style=\"font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px\">A. 한국 시간 자정 기준이에요. 밤늦게 들어왔다면 화면의 날짜를 확인해 주세요.<\/div><\/details><details open style=\"border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 8px;background:#f8fafc\"><summary style=\"cursor:pointer;font-size:14px;font-weight:800;color:#1e1b4b;line-height:1.6\">Q. 오늘의 한 장과 뭐가 다른가요?<\/summary><div style=\"font-size:13.5px;line-height:1.75;color:#64748b;margin-top:6px\">A. 오늘의 한 장은 78장이 펼쳐진 곳에서 카드 한 장을 직접 고르고 해볼 행동 하나를 받아요. 이 도구는 번호 5개 중 하나를 고르면 카드 세 장과 하루의 흐름 풀이가 나와요.<\/div><\/details><\/section>"+'<div id="today-links">'+links+'</div>';
+  start();
+ }
+
+ window.__fortuneCustomTabs=window.__fortuneCustomTabs||{};
+ window.__fortuneCustomTabs['tarot-today']=render;
+})();
+</script>
+
+<!-- 운세·타로·MBTI 모듈 동적 로드 -->
+    <script>
+    window.fortuneReady = false;
+    (function(){
+        // [FIX-6] 2026-11-20: 예전에는 fetch('/fortune.html?'+Date.now(), {cache:'no-store'}) 라서 방문할 때마다
+        // 약 600KB를 캐시 없이 새로 받았다. 이제 버전 값(FORTUNE_V)이 같으면 브라우저 캐시를 쓰고,
+        // fortune.html 을 고쳤을 때는 이 값만 올리면 모두 새 파일을 받는다. 실패하면 한 번 더 시도한다.
+        var FORTUNE_V='20261220f';
+        function runModule(html){
+            var tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            var scripts = tmp.querySelectorAll('script');
+            scripts.forEach(function(s){
+                var ns = document.createElement('script');
+                if(s.src) { ns.src = s.src; ns.async = false; }
+                else { ns.textContent = s.textContent; }
+                document.body.appendChild(ns);
+            });
+            // [TAB-URL] 2026-12-20: 오늘운세·타로·MBTI+타로·MBTI+꿈해몽은 각자 주소(/fortune/…)를 가진다.
+ // 엔진 안의 링크가 showFortune('tarot') 처럼 탭을 바꾸면 그 탭의 주소로 이동하고, 이미 그 주소에 있으면 그대로 그린다.
+ try{var _fo=window.showFortune;if(typeof _fo==='function'&&!_fo.__tabNav){var _fw=function(t){var m=window.__fortuneTabUrl||{};if(Object.prototype.hasOwnProperty.call(m,t)){var cur=location.pathname.replace(/index\.html$/,'');if(!/\/$/.test(cur))cur+='/';if(cur!==m[t]){location.href=m[t];return;}var cf=window.__fortuneCustomTabs&&window.__fortuneCustomTabs[t];if(typeof cf==='function'){return cf();}}return _fo.apply(this,arguments);};_fw.__tabNav=true;window.showFortune=_fw;}}catch(_e){}
+
+ // [ADD] 2026-12-20 운세 허브 분류 탭(운세·꿈/타로/오늘의 기운/해석) — 다른 분류 탭을 누르면 그 분류의 첫 메뉴 페이지로 이동, 지금 보는 분류 탭은 카드 목록만 보여 준다
+ window.fhSel=function(g){try{var R=document.getElementById('fh-hub');if(!R)return;var B=R.querySelector('.fh-tab[data-g="'+g+'"]');if(B&&g!==R.getAttribute('data-cur')){var u=B.getAttribute('data-href');if(u){location.href=u;return;}}[].forEach.call(R.querySelectorAll('.fh-tab'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===g?'true':'false');});[].forEach.call(R.querySelectorAll('.fh-panel'),function(p){p.hidden=p.getAttribute('data-g')!==g;});}catch(e){}};
+ window.fortuneReady = true;
+            // 대기 중인 운세 페이지 요청 처리
+            if(window._pendingFortune) {
+                window._pendingFortune();
+                window._pendingFortune = null;
+            }
+        }
+        // 운세 화면(탭별 설명)이 정상으로 뜨면 맨 아래 '가이드 모음'은 보이지 않는다 — 각 해설은 자기 이름의 탭에서만 보인다.
+        // 운세 화면을 끝내 못 불러왔을 때만(또는 자바스크립트가 없을 때) 이 가이드 모음이 대신 보인다.
+        function showStaticGuide(){
+            var g = document.getElementById('fortune-static-guide');
+            if(g) g.classList.add('fx-on');
+        }
+        function loadFortune(retry){
+            fetch('/fortune.html?v=' + FORTUNE_V)
+                .then(function(r){
+                    if(!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                })
+                .then(runModule)
+                .catch(function(e){
+                    if(retry > 0) { setTimeout(function(){ loadFortune(retry - 1); }, 800); return; }
+                    console.warn('fortune.html 로드 실패:', e);
+                    showStaticGuide();
+                });
+        }
+        loadFortune(1);
+    })();
+    </script>
+    <script>
+    // ── 보안: 게임 캔버스 영역에서만 우클릭/개발자도구 차단 ──
+    // (전체 페이지 차단은 AdSense 정책 위반 소지 + UX 저하)
+
+    // 게임 페이지(game1.html, game2.html)는 별도 파일이므로 여기선 처리 불필요.
+    // index.html SPA 내에서는 게임이 iframe/별도 창으로 열리므로
+    // 아래 코드는 현재 아무 영향도 주지 않도록 제거합니다.
+
+    // ── 대신: 게임 iframe 내 캔버스에서만 우클릭 차단이 필요하다면
+    //    game1.html / game2.html 내부의 <canvas> 요소에 직접 아래를 추가하세요:
+    //    canvas.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
