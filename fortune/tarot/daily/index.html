@@ -207,7 +207,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-<script>window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","tarot-daily":"/fortune/tarot/daily/","tarot-choice":"/fortune/tarot/choice/","tarot-birth":"/fortune/tarot/birth-card/","tarot-relationship":"/fortune/tarot/relationship/","tarot-combination":"/fortune/tarot/combination/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab="tarot-daily";window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
+<script>(function(){var h=location.hash,u='';if(/^#(ref-tarot-cards|tcm-[0-9]+|tmn-[0-9]+)/.test(h))u='/fortune/tarot-cards/';else if(/^#ref-basics/.test(h))u='/fortune/basics/';else if(/^#ref-dream-dict/.test(h))u='/fortune/dream-keywords/';if(u){location.replace(u+(/^#ref-/.test(h)?'':h));}})();window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","tarot-daily":"/fortune/tarot/daily/","tarot-choice":"/fortune/tarot/choice/","tarot-birth":"/fortune/tarot/birth-card/","tarot-relationship":"/fortune/tarot/relationship/","tarot-combination":"/fortune/tarot/combination/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab="tarot-daily";window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
 <!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
 <style id="no-drag-style">
 html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1705,8 +1705,8 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   var links=(typeof window.fortuneRefLink==='function')
    ?window.fortuneRefLink('/fortune/','🌟','오늘의 운세','하루의 흐름 전체는')
     +window.fortuneRefLink('/fortune/tarot/','🔮','타로 3장 뽑기','고민을 깊게 보고 싶다면')
-    +window.fortuneRefLink('/fortune/tarot/#ref-tarot-cards','🎴','타로 카드 78장 해설','카드 의미가 더 궁금하다면')
-   :'<ul><li><a href="/fortune/">오늘의 운세</a></li><li><a href="/fortune/tarot/">타로 3장 뽑기</a></li><li><a href="/fortune/tarot/#ref-tarot-cards">타로 카드 78장 해설</a></li></ul>';
+    +window.fortuneRefLink('/fortune/tarot-cards/','🎴','타로 카드 78장 해설','카드 의미가 더 궁금하다면')
+   :'<ul><li><a href="/fortune/">오늘의 운세</a></li><li><a href="/fortune/tarot/">타로 3장 뽑기</a></li><li><a href="/fortune/tarot-cards/">타로 카드 78장 해설</a></li></ul>';
   c.innerHTML=
    '<div class="tarot-wrap" id="td-wrap"><div id="td-capture">'
    +'<div class="tarot-title">'
@@ -1736,7 +1736,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
         // [FIX-6] 2026-11-20: 예전에는 fetch('/fortune.html?'+Date.now(), {cache:'no-store'}) 라서 방문할 때마다
         // 약 600KB를 캐시 없이 새로 받았다. 이제 버전 값(FORTUNE_V)이 같으면 브라우저 캐시를 쓰고,
         // fortune.html 을 고쳤을 때는 이 값만 올리면 모두 새 파일을 받는다. 실패하면 한 번 더 시도한다.
-        var FORTUNE_V='20261220e';
+        var FORTUNE_V='20261220f';
         function runModule(html){
             var tmp = document.createElement('div');
             tmp.innerHTML = html;
