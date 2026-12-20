@@ -207,7 +207,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-<script>window.__fortuneQueryTab=(function(){try{return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();</script>
+<script>window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab=null;window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
 <!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
 <style id="no-drag-style">
 html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -365,9 +365,9 @@ img,a{-webkit-user-drag:none;user-drag:none}
             <h2>제공 중인 운세 콘텐츠</h2>
             <ul>
                 <li><strong>오늘의 운세</strong> — 생년월일로 보는 오늘 하루의 종합 운세</li>
-                <li><strong>타로</strong> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
-                <li><strong>MBTI+타로</strong> — MBTI 성격 유형을 반영한 타로 리딩</li>
-                <li><strong>MBTI+꿈해몽</strong> — MBTI 성격 유형을 반영한 꿈 해몽</li>
+                <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
+                <li><a href="/fortune/mbti-tarot/"><strong>MBTI+타로</strong></a> — MBTI 성격 유형을 반영한 타로 리딩</li>
+                <li><a href="/fortune/mbti-dream/"><strong>MBTI+꿈해몽</strong></a> — MBTI 성격 유형을 반영한 꿈 해몽</li>
                 <li><a href="/fortune/tarot-cards/"><strong>타로 78장</strong></a> — 메이저 22장·마이너 56장 타로 카드별 의미 해설</li>
                 <li><a href="/fortune/dream-keywords/"><strong>꿈 키워드 사전</strong></a> — 자주 꾸는 꿈 56가지의 상징과 해석</li>
                 <li><a href="/fortune/basics/"><strong>운세 기초</strong></a> — 사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설</li>
@@ -403,14 +403,14 @@ img,a{-webkit-user-drag:none;user-drag:none}
                 꿈은 그 강점이 지금 막혀있던 가능성을 실제로 열어젖힐 때가 됐다고 말하는 거예요. 오늘, 가장 굵은 목표 하나의 다음
                 단계를 딱 하나만 실행해보세요."
             </p>
-            <p>하늘 외에도 물·불·뱀·돈·죽음 등 15가지 꿈 키워드별 의미가 궁금하다면 <a href="/fortune/?tab=mbti-dream">꿈해몽 사전</a>에서 바로 찾아보세요.</p>
+            <p>하늘 외에도 물·불·뱀·돈·죽음 등 15가지 꿈 키워드별 의미가 궁금하다면 <a href="/fortune/mbti-dream/">꿈해몽 사전</a>에서 바로 찾아보세요.</p>
             <h2>다른 코너도 둘러보세요</h2>
             <ul>
                 <li><a href="/game/">전체게임</a> — 타이핑·퍼즐·러닝·레이싱 게임 10종</li>
                 <li><a href="/vote/">익명투표</a> — 로그인 없이 바로 참여하는 매주 새 주제 투표</li>
                 <li><a href="/quiz/">상식테스트</a> — 주제를 골라 푸는 10문제 상식 퀴즈</li>
                 <li><a href="/festival/">축제 지도</a> — 전국 축제를 지도에서 바로 찾아보는 전국 축제 지도</li>
-                <li><a href="/fortune/?tab=mbti-dream">꿈해몽 사전</a> — 키워드로 찾아보는 꿈해몽, 15가지 꿈 키워드별 의미</li>
+                <li><a href="/fortune/mbti-dream/">꿈해몽 사전</a> — 키워드로 찾아보는 꿈해몽, 15가지 꿈 키워드별 의미</li>
                 <li><a href="/game1.html">호호타자RPG</a> 외 게임 9종</li>
                 <li><a href="/mgame1.html">사다리게임</a> 외 초간단 미니게임 9종</li>
             </ul>
@@ -706,7 +706,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                     <!-- 운세 모험 배너 (/game/ 에서 이동) -->
                     <section style="margin-bottom:24px;"><a href="/fortune-adventure.html" id="banner-link" style="display:block;width:100%;border-radius:20px;overflow:hidden;border:none;text-decoration:none;box-shadow:0 8px 40px rgba(99,102,241,.18);transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='scale(1.01)';this.style.boxShadow='0 12px 48px rgba(99,102,241,.28)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 8px 40px rgba(99,102,241,.18)'"><img src="/data/banner.png" alt="오늘의 운세 모험 시작하기" style="width:100%;height:auto;display:block;"></a></section>
                     <div class="mb-8" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px">
-                        <button onclick="showFortune('today')"       id="tab-today"       class="ftab active-ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">오늘운세</button>
+                        <a href="/fortune/" id="tab-today" class="ftab active-ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none" aria-current="page" onclick="event.preventDefault();if(window.showFortune)showFortune('today');return false;">오늘운세</a>
                         <!-- 2026-09-16: 사주 탭 숨김 — 애드센스 Low Value/Replicated Content 재대응. 복원 시 아래 주석만 해제
                         <button onclick="showFortune('saju')"        id="tab-saju"        class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">사주</button>
                         -->
@@ -718,9 +718,9 @@ img,a{-webkit-user-drag:none;user-drag:none}
                         <button onclick="showFortune('weekly')"      id="tab-weekly"      class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">별자리월간</button>
                         <button onclick="showFortune('monthly')"     id="tab-monthly"     class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">띠별주간</button>
                         -->
-                        <button onclick="showFortune('tarot')"       id="tab-tarot"       class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">타로</button>
-                        <button onclick="showFortune('mbti-tarot')"  id="tab-mbti-tarot"  class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">MBTI+타로</button>
-                        <button onclick="showFortune('mbti-dream')"  id="tab-mbti-dream"  class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">MBTI+꿈해몽</button>
+                        <a href="/fortune/tarot/" id="tab-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">타로</a>
+                        <a href="/fortune/mbti-tarot/" id="tab-mbti-tarot" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+타로</a>
+                        <a href="/fortune/mbti-dream/" id="tab-mbti-dream" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap" style="text-decoration:none">MBTI+꿈해몽</a>
                         <!-- [ADD] 2026-12-14: 오늘의 기운 맞춤 나들이(/festival/today-outing.html) — 운세 결과를 나들이 장소로 이어 주는 도구 -->
                         <a href="/festival/today-outing.html" id="tab-outing" class="ftab px-4 py-2 rounded-2xl font-bold transition text-sm whitespace-nowrap">🧭 오늘의 기운 나들이</a>
                         <!-- [ADD] 2026-12-14: 오늘의 기운 맞춤 게임(/festival/today-game.html) — 부족한 기운에 맞는 호호플레이 게임 추천 -->
@@ -750,9 +750,9 @@ img,a{-webkit-user-drag:none;user-drag:none}
                         <h2>제공 중인 운세 콘텐츠</h2>
                         <ul>
                             <li><strong>오늘의 운세</strong> — 생년월일로 보는 오늘 하루의 종합 운세</li>
-                            <li><strong>타로</strong> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
-                            <li><strong>MBTI+타로</strong> — MBTI 성격 유형을 반영한 타로 리딩</li>
-                            <li><strong>MBTI+꿈해몽</strong> — MBTI 성격 유형을 반영한 꿈 해몽</li>
+                            <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
+                            <li><a href="/fortune/mbti-tarot/"><strong>MBTI+타로</strong></a> — MBTI 성격 유형을 반영한 타로 리딩</li>
+                            <li><a href="/fortune/mbti-dream/"><strong>MBTI+꿈해몽</strong></a> — MBTI 성격 유형을 반영한 꿈 해몽</li>
                             <li><a href="/fortune/tarot-cards/"><strong>타로 78장</strong></a> — 메이저 22장·마이너 56장 타로 카드별 의미 해설</li>
                             <li><a href="/fortune/dream-keywords/"><strong>꿈 키워드 사전</strong></a> — 자주 꾸는 꿈 56가지의 상징과 해석</li>
                             <li><a href="/fortune/basics/"><strong>운세 기초</strong></a> — 사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설</li>
@@ -787,7 +787,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                     꿈은 그 강점이 지금 막혀있던 가능성을 실제로 열어젖힐 때가 됐다고 말하는 거예요. 오늘, 가장 굵은 목표 하나의 다음
                     단계를 딱 하나만 실행해보세요."
                 </p>
-                <p>하늘 외에도 물·불·뱀·돈·죽음 등 15가지 꿈 키워드별 의미가 궁금하다면 <a href="/fortune/?tab=mbti-dream">꿈해몽 사전</a>에서 바로 찾아보세요.</p>
+                <p>하늘 외에도 물·불·뱀·돈·죽음 등 15가지 꿈 키워드별 의미가 궁금하다면 <a href="/fortune/mbti-dream/">꿈해몽 사전</a>에서 바로 찾아보세요.</p>
                         <p>잠시 후 실제 계산 로직으로 만든 오늘의 운세 결과가 이 자리에 자동으로 나타납니다.</p>
                     </div>
                     </div>
@@ -1330,7 +1330,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
             const REAL_URL_PAGES = ['index', 'about', 'fortune', 'guide', 'blog', 'terms', 'privacy', 'copyright', 'partner'];
             if (REAL_URL_PAGES.includes(page)) {
                 const targetPath = (page === 'index') ? '/' : ('/' + page + '/');
-                if (location.pathname !== targetPath) {
+                if (location.pathname !== targetPath && !(page === 'fortune' && window.__fortunePageTab && location.pathname === window.__fortuneTabUrl[window.__fortunePageTab])) {
                     location.href = targetPath;
                     return;
                 }
@@ -1535,7 +1535,10 @@ img,a{-webkit-user-drag:none;user-drag:none}
                 else { ns.textContent = s.textContent; }
                 document.body.appendChild(ns);
             });
-            window.fortuneReady = true;
+            // [TAB-URL] 2026-12-20: 오늘운세·타로·MBTI+타로·MBTI+꿈해몽은 각자 주소(/fortune/…)를 가진다.
+ // 엔진 안의 링크가 showFortune('tarot') 처럼 탭을 바꾸면 그 탭의 주소로 이동하고, 이미 그 주소에 있으면 그대로 그린다.
+ try{var _fo=window.showFortune;if(typeof _fo==='function'&&!_fo.__tabNav){var _fw=function(t){var m=window.__fortuneTabUrl||{};if(Object.prototype.hasOwnProperty.call(m,t)){var cur=location.pathname.replace(/index\.html$/,'');if(!/\/$/.test(cur))cur+='/';if(cur!==m[t]){location.href=m[t];return;}}return _fo.apply(this,arguments);};_fw.__tabNav=true;window.showFortune=_fw;}}catch(_e){}
+ window.fortuneReady = true;
             // 대기 중인 운세 페이지 요청 처리
             if(window._pendingFortune) {
                 window._pendingFortune();
