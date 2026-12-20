@@ -7067,9 +7067,11 @@ ${info.usage}`;
 
             // ── 과거→현재, 현재→미래 연결 ──
             var bridge1 = getBridge(pC.nameKo, cC.nameKo, '과거→현재', pC.isRev, cC.isRev)
+                || getSuitBridge(suits3m[0], suits3m[1], '과거→현재', pC.isRev, cC.isRev)
                 || SUIT_TRANSITION[suits3m[0]+'>'+suits3m[1]]
                 || '이 흐름이 지금으로 이어지고 있어요';
             var bridge2 = getBridge(cC.nameKo, fC.nameKo, '현재→미래', cC.isRev, fC.isRev)
+                || getSuitBridge(suits3m[1], suits3m[2], '현재→미래', cC.isRev, fC.isRev)
                 || SUIT_TRANSITION[suits3m[1]+'>'+suits3m[2]]
                 || '이 흐름이 앞으로 계속될 거예요';
 
@@ -7904,7 +7906,36 @@ ${info.usage}`;
     let tReadingsLoaded = false;
     let TAROT_BRIDGE_MAP = {};
     let tBridgeLoaded = false;
+    // [ADD] 2026-12-20: 마이너 카드가 낀 조합용 슈트 단위 연결 문장(data/tarot_suit_bridge.csv) — 카드 단위 문장(tarot_bridge.csv)이 없을 때만 쓰고, 이 파일을 못 읽으면 예전 SUIT_TRANSITION 문장으로 돌아간다
+    let TAROT_SUIT_BRIDGE_MAP = {};
+    let tSuitBridgeLoaded = false;
+    async function loadTarotSuitBridge() {
+      if(tSuitBridgeLoaded) return;
+      try {
+        const res = await fetch('/data/tarot_suit_bridge.csv');
+        if(!res.ok) throw new Error('suit bridge CSV 없음');
+        const rawText = await res.text();
+        const lines = rawText.replace(/^\uFEFF/, '').trim().split('\n');
+        lines.slice(1).forEach(line => {
+          const cols = []; let cur='', inQ=false;
+          for(let i=0;i<line.length;i++){
+            if(line[i]==='"'){inQ=!inQ;}
+            else if(line[i]===',' && !inQ){cols.push(cur);cur='';}
+            else{cur+=line[i];}
+          }
+          cols.push(cur);
+          const [sA, sB, pos, dirA, dirB, text] = cols.map(c=>c.trim());
+          if(sA&&sB&&pos&&dirA&&dirB&&text)
+            TAROT_SUIT_BRIDGE_MAP[`${sA}>${sB}|${pos}|${dirA}|${dirB}`] = text;
+        });
+        tSuitBridgeLoaded = true;
+      } catch(e){ console.warn('tarot_suit_bridge.csv 로드 실패:', e); }
+    }
+    function getSuitBridge(suitA, suitB, pos, isRevA, isRevB) {
+      return TAROT_SUIT_BRIDGE_MAP[`${suitA}>${suitB}|${pos}|${isRevA?'역':'정'}|${isRevB?'역':'정'}`] || '';
+    }
     async function loadTarotBridge() {
+      await loadTarotSuitBridge();
       if(tBridgeLoaded) return;
       try {
         const res = await fetch('/data/tarot_bridge.csv');
@@ -8661,11 +8692,13 @@ ${info.usage}`;
 
       // ── 과거→현재 연결 (getBridge CSV 우선, 없으면 SUIT_TRANSITION) ──
       const bridge1 = getBridge(past.card_name_ko, present.card_name_ko, '과거→현재', past.isReversed, present.isReversed)
+        || getSuitBridge(suits3[0], suits3[1], '과거→현재', past.isReversed, present.isReversed)
         || SUIT_TRANSITION[`${suits3[0]}>${suits3[1]}`]
         || '이 흐름이 지금으로 이어지고 있어요';
 
       // ── 현재→미래 연결 ──
       const bridge2 = getBridge(present.card_name_ko, future.card_name_ko, '현재→미래', present.isReversed, future.isReversed)
+        || getSuitBridge(suits3[1], suits3[2], '현재→미래', present.isReversed, future.isReversed)
         || SUIT_TRANSITION[`${suits3[1]}>${suits3[2]}`]
         || '이 흐름이 앞으로 계속될 거예요';
 
