@@ -5,7 +5,10 @@
  *  - 카드는 브라우저에서 섞은 덱 기준으로 정해지고 서버·외부 AI로 보내지 않음. 이 파일은 "어느 카드를 골랐는지"만 돌려주고, 결과 계산은 각 페이지의 기존 코드가 그대로 함
  *  - 이 파일을 불러오지 못해도 각 페이지는 예전처럼 자동 뽑기로 동작함(지워도 사이트는 정상)
  *
- *  사용: window.HoHoPicker.pick({mount, count, labels, deckLen, title, sub, backText}) → Promise
+ *  사용: window.HoHoPicker.pick({mount, count, labels, deckLen, title, sub, backText, scroll, gate}) → Promise
+ *        · scroll:false → 화면에 처음부터 바로 띄울 때(페이지를 그쪽으로 스크롤하지 않음)
+ *        · gate:function → 빈 문자열이면 확정 가능, 문자열을 돌려주면 그 안내를 보여 주고 "이 카드로 볼게요"만 잠금(카드 고르기는 계속 가능). 조건이 바뀌면 HoHoPicker.refresh() 를 부름
+ *        · 고른 카드는 부채 아래 "작은 칩"(과거·현재·미래 이름표)에 담기고, 칩의 ✕를 누르면 취소
  *        확정 → {indices:[덱 번호…], auto:true/false}   뒤로가기 버튼을 누르면 → null
  *
  *  ★ 나중에 타로 카드 이미지로 바꿀 때: 아래 BACK_IMG 한 줄만 고치면 됨 (예: '/img/tarot/back.webp'). 빈 문자열이면 기본 보라색 무늬 */
@@ -38,14 +41,17 @@
   +'.hpk-navrow{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-top:.5rem}'
   +'.hpk-nv{width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,168,76,.35);background:rgba(201,168,76,.1);color:#e8c96a;font-size:1.15rem;line-height:1;cursor:pointer;padding:0;font-family:inherit;touch-action:manipulation}'
   +'.hpk-hint{font-size:.74rem;color:#9b8fb0}'
-  +'.hpk-slots{display:flex;justify-content:center;gap:.9rem;margin-top:1rem}'
-  +'.hpk-slot{flex:1 1 0;max-width:96px;min-width:0}'
-  +'.hpk-slot-card{display:block;position:relative;width:100%;padding:0;margin:0;font:inherit;box-sizing:border-box;border-radius:9px;border:1.5px dashed rgba(167,139,250,.35);background:rgba(255,255,255,.02);cursor:default;transition:border-color .2s,box-shadow .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
-  +'.hpk-slot-card::before{content:"";display:block;padding-top:'+(RATIO*100)+'%}'
-  +'.hpk-slot.next .hpk-slot-card{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.16)}'
-  +'.hpk-slot.on .hpk-slot-card{border:1px solid rgba(201,168,76,.55);background:none;cursor:pointer}'
-  +'.hpk-slot-back{position:absolute;inset:0;border-radius:8px;background-color:#2c1857;background-image:var(--hpk-back,linear-gradient(160deg,#4d2f98,#2a1552));background-size:cover;background-position:center;animation:hpkpop .3s cubic-bezier(.2,.9,.3,1.2) both}'
-  +'.hpk:not(.hpk-img) .hpk-slot-back::after{content:"\\2726";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:1.1rem;line-height:1;color:rgba(232,201,106,.85)}'
+  +'.hpk-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-top:.7rem}'
+  +'.hpk-chip{position:relative;display:inline-flex;align-items:center;gap:.4rem;max-width:100%;padding:.32rem .7rem .32rem .35rem;border-radius:999px;border:1.5px dashed rgba(167,139,250,.4);background:rgba(255,255,255,.03);color:#9b8fb0;font:inherit;font-size:.76rem;font-weight:700;line-height:1.3;cursor:default;box-sizing:border-box;-webkit-tap-highlight-color:transparent}'
+  +'.hpk-chip .hpk-no{position:static;flex:0 0 auto;width:18px;height:18px;line-height:18px;font-size:.66rem}'
+  +'.hpk-chip .hpk-lab{display:inline;margin:0;font-size:.76rem;color:inherit;-webkit-line-clamp:unset;overflow:visible}'
+  +'.hpk-chip .hpk-mini{display:none;flex:0 0 auto;width:12px;height:19px;border-radius:3px;border:1px solid rgba(201,168,76,.65);background-color:#2c1857;background-image:var(--hpk-back,linear-gradient(160deg,#4d2f98,#2a1552));background-size:cover;background-position:center}'
+  +'.hpk-chip .hpk-x{position:static;flex:0 0 auto;width:16px;height:16px;line-height:16px;font-size:.6rem}'
+  +'.hpk-chip.next{border-color:#a78bfa;color:#e9e1f5;box-shadow:0 0 0 3px rgba(167,139,250,.16)}'
+  +'.hpk-chip.on{border:1px solid rgba(201,168,76,.6);background:rgba(201,168,76,.12);color:#e8c96a;cursor:pointer}'
+  +'.hpk-chip.on .hpk-mini{display:inline-block}'
+  +'.hpk-chip:disabled{opacity:1}'
+  +'.hpk-gate{margin-top:.7rem;padding:.5rem .8rem;border-radius:10px;background:rgba(232,201,106,.1);border:1px solid rgba(232,201,106,.35);color:#e8c96a;font-size:.78rem;font-weight:700;line-height:1.5;word-break:keep-all}'
   +'@keyframes hpkpop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}'
   +'.hpk-no{position:absolute;top:-7px;left:-7px;z-index:2;width:20px;height:20px;border-radius:50%;background:#4b2a9c;color:#e9e1f5;font-size:.68rem;font-weight:800;line-height:20px;text-align:center}'
   +'.hpk-slot.next .hpk-no,.hpk-slot.on .hpk-no{background:#7c3aed;color:#fff}'
@@ -82,7 +88,7 @@
    root.setAttribute('role','group');root.setAttribute('aria-label','카드 고르기');
    if(BACK_IMG) root.style.setProperty('--hpk-back','url("'+BACK_IMG.replace(/"/g,'%22')+'")');
    root.appendChild(el('div','hpk-title',o.title||'마음속으로 질문을 떠올리며, 끌리는 카드를 골라 보세요'));
-   root.appendChild(el('div','hpk-sub',o.sub||'카드를 좌우로 밀어 넘기며, 끌리는 카드를 한 장씩 눌러 아래 칸에 담아 주세요. 고르기 어려우면 ‘알아서 뽑기’를 눌러도 돼요.'));
+   root.appendChild(el('div','hpk-sub',o.sub||'카드를 좌우로 밀어 넘기며, 끌리는 카드를 한 장씩 눌러 아래 이름표에 담아 주세요. 고르기 어려우면 ‘알아서 뽑기’를 눌러도 돼요.'));
    var left=el('div','hpk-left');root.appendChild(left);
    var sr=el('div','hpk-sr');sr.setAttribute('aria-live','polite');root.appendChild(sr);
    var fan=el('div','hpk-fan');fan.setAttribute('role','group');fan.setAttribute('aria-label','뒷면 카드 '+deckLen+'장. 좌우 방향키로 넘길 수 있어요');root.appendChild(fan);
@@ -90,7 +96,8 @@
    var navL=el('button','hpk-nv','‹');navL.type='button';navL.setAttribute('aria-label','카드를 왼쪽으로 넘기기');navrow.appendChild(navL);
    var hint=el('span','hpk-hint','카드를 좌우로 밀어 넘겨 보세요');navrow.appendChild(hint);
    var navR=el('button','hpk-nv','›');navR.type='button';navR.setAttribute('aria-label','카드를 오른쪽으로 넘기기');navrow.appendChild(navR);
-   var slotsEl=el('div','hpk-slots');root.appendChild(slotsEl);
+   var slotsEl=el('div','hpk-chips');root.appendChild(slotsEl);
+   var gateEl=el('div','hpk-gate');gateEl.style.display='none';gateEl.setAttribute('role','status');root.appendChild(gateEl);
    var note=el('div','hpk-note');root.appendChild(note);
    var act=el('div','hpk-act');root.appendChild(act);
    var confirmBtn=el('button','hpk-btn hpk-main','✦ 이 카드로 볼게요 ✦');confirmBtn.type='button';confirmBtn.style.display='none';act.appendChild(confirmBtn);
@@ -114,15 +121,18 @@
     else{left.appendChild(el('span',null,'카드를 모두 골랐어요'));sr.textContent='카드를 모두 골랐어요';}
     var slots=slotsEl.children,ne=firstEmpty();
     for(var i=0;i<slots.length;i++){
-     var on=!!slotsData[i];
-     slots[i].classList.toggle('on',on);
-     slots[i].classList.toggle('next',i===ne);
-     var b=slots[i].querySelector('.hpk-slot-card');
-     if(b){b.setAttribute('aria-label',on?((i+1)+'번 카드 취소하기'):((i+1)+'번 칸, 비어 있음'));b.disabled=!on||locked||autoRun;}
+     var on=!!slotsData[i],b=slots[i],nm=(labels[i]||((i+1)+'번째 카드'));
+     b.classList.toggle('on',on);
+     b.classList.toggle('next',i===ne);
+     b.setAttribute('aria-label',on?(nm+' 카드 취소하기'):(nm+' 자리, 아직 안 골랐어요'));
+     b.disabled=!on||locked||autoRun;
     }
+    var gmsg='';
+    if(typeof o.gate==='function'){try{gmsg=o.gate()||'';}catch(e){gmsg='';}}
+    gateEl.textContent=gmsg;gateEl.style.display=(gmsg&&!locked)?'':'none';
     confirmBtn.style.display=rem===0?'':'none';
     autoBtn.style.display=rem===0?'none':'';
-    autoBtn.disabled=locked||autoRun;resetBtn.disabled=locked||autoRun;if(backBtn)backBtn.disabled=locked||autoRun;confirmBtn.disabled=locked||autoRun;
+    autoBtn.disabled=locked||autoRun;resetBtn.disabled=locked||autoRun;if(backBtn)backBtn.disabled=locked||autoRun;confirmBtn.disabled=locked||autoRun||!!gmsg;
     note.textContent=locked?'':(rem===0?'바꾸고 싶은 카드는 눌러서 취소할 수 있어요. 마음에 들면 아래 버튼을 눌러 주세요.':(filled()>0?'고른 카드를 누르면 취소하고 다시 고를 수 있어요.':''));
    }
 
@@ -241,13 +251,13 @@
     slotsEl.textContent='';
     for(var s=0;s<count;s++){
      (function(s){
-      var sl=el('div','hpk-slot'),sc=el('button','hpk-slot-card');sc.type='button';
-      sc.appendChild(el('span','hpk-no',String(s+1)));
-      sc.appendChild(el('span','hpk-x','✕'));
-      sc.addEventListener('click',function(){cancelSlot(s);});
-      sl.appendChild(sc);
-      sl.appendChild(el('div','hpk-lab',labels[s]||(String(s+1)+'번째 카드')));
-      slotsEl.appendChild(sl);
+      var ch=el('button','hpk-slot hpk-chip');ch.type='button';
+      ch.appendChild(el('span','hpk-no',String(s+1)));
+      ch.appendChild(el('span','hpk-mini'));
+      ch.appendChild(el('span','hpk-lab',labels[s]||(String(s+1)+'번째 카드')));
+      ch.appendChild(el('span','hpk-x','✕'));
+      ch.addEventListener('click',function(){cancelSlot(s);});
+      slotsEl.appendChild(ch);
      })(s);
     }
     refreshAlive();geom();offset=(alive.length-1)/2;render();updateUI();
@@ -259,8 +269,6 @@
     var i=firstEmpty();if(i<0) return;
     c.picked=true;c.slot=i;slotsData[i]=c;
     c.btn.classList.add('hpk-out');c.btn.tabIndex=-1;
-    var sc=slotsEl.children[i].querySelector('.hpk-slot-card');
-    if(sc&&!sc.querySelector('.hpk-slot-back')) sc.appendChild(el('span','hpk-slot-back'));
     refreshAlive();offset=clamp(offset,0,Math.max(0,alive.length-1));render();updateUI();
     later(function(){if(c.picked) c.btn.classList.add('hpk-hide');},340);
    }
@@ -268,8 +276,6 @@
     if(finished||locked||autoRun) return;
     var c=slotsData[i];if(!c) return;
     slotsData[i]=null;c.picked=false;
-    var sc=slotsEl.children[i].querySelector('.hpk-slot-card'),bk=sc&&sc.querySelector('.hpk-slot-back');
-    if(bk) bk.remove();
     c.btn.classList.remove('hpk-out');c.btn.classList.remove('hpk-hide');c.hid=false;c.btn.tabIndex=0;
     refreshAlive();updateUI();
     var pos=alive.indexOf(c);
@@ -289,12 +295,14 @@
     stopMotion();
     if(ro){try{ro.disconnect();}catch(e){}ro=null;}
     window.removeEventListener('resize',onResize);
+    document.removeEventListener('hopicker:refresh',updateUI);
     if(root.parentNode) root.parentNode.removeChild(root);
    }
 
    var rz=null;
    function onResize(){clearTimeout(rz);rz=setTimeout(function(){geom();render();},80);}
    window.addEventListener('resize',onResize);
+   document.addEventListener('hopicker:refresh',updateUI);
    if(typeof ResizeObserver==='function'){try{ro=new ResizeObserver(function(){onResize();});ro.observe(fan);}catch(e){ro=null;}}
 
    confirmBtn.addEventListener('click',finish);
@@ -314,9 +322,9 @@
    if(backBtn) backBtn.addEventListener('click',function(){if(finished||locked||autoRun) return;finished=true;cleanup();resolve(null);});
 
    buildFan();
-   try{root.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+   if(o.scroll!==false){try{root.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
   });
  }
 
- window.HoHoPicker={pick:pick,version:'20261220b'};
+ window.HoHoPicker={pick:pick,refresh:function(){try{document.dispatchEvent(new Event('hopicker:refresh'));}catch(e){}},version:'20261220d'};
 })();
