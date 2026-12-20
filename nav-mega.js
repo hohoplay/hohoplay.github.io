@@ -6,6 +6,7 @@
  *    이 파일은 그 <a> 링크들을 읽어서 모양만 바꾼다. 그래서 메뉴를 추가·삭제·이름변경해도 이 파일은 안 고쳐도 되고,
  *    CATS 에 없는 새 항목은 "전체 게임" 맨 뒤에 자동으로 나온다. (이 파일이 안 불러와져도 예전 목록 메뉴가 그대로 동작)
  *  ● 불러오는 곳: footer.html (모든 페이지가 쓰는 하단 영역)의 숨은 이미지 onload.
+ *  ● [ADD] 2026-12-20 메인 index.html 은 큰 메뉴를 페이지 안(HM_MEGA 블록)에 직접 갖고 있어서(내 컴퓨터에 받아 열어도 보임), 그 페이지에서는 PC 큰 메뉴를 만들지 않는다(html.hm-on). 모바일 햄버거는 그대로 이 파일이 맡는다.
  *  ● 모바일(햄버거 메뉴) 모양은 그대로 두고, [ADD] 2026-12-14 아래 두 가지만 더한다.
  *      ① 햄버거 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤(마우스 휠·터치)이 안 되고, X(닫기)를 눌러야 다시 움직인다.
  *      ② 메뉴 안쪽·페이지의 스크롤바는 보이지 않게 한다(메뉴 안 목록 스크롤은 휠·터치로 그대로 가능).
@@ -367,6 +368,8 @@
       return /플레이하기/.test(b.textContent || '') && b.nextElementSibling && b.nextElementSibling.querySelector('a[href]');
     });
     btns.forEach(function (b) {
+      /* [ADD] 2026-12-20 index.html 은 큰 메뉴를 페이지 안에 직접 갖고 있다(html.hm-on). 그때는 이쪽에서 또 만들지 않는다 */
+      if (document.documentElement.classList.contains('hm-on')) return;
       var wrapper = b.parentElement, panel = b.nextElementSibling;
       if (!wrapper || !panel) return;
       var ready = false;
