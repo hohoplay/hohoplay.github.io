@@ -207,7 +207,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-<script>window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","tarot-daily":"/fortune/tarot/daily/","tarot-choice":"/fortune/tarot/choice/","tarot-birth":"/fortune/tarot/birth-card/","tarot-relationship":"/fortune/tarot/relationship/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab="mbti-tarot";window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
+<script>window.__fortuneTabUrl={"today":"/fortune/","tarot":"/fortune/tarot/","tarot-daily":"/fortune/tarot/daily/","tarot-choice":"/fortune/tarot/choice/","tarot-birth":"/fortune/tarot/birth-card/","tarot-relationship":"/fortune/tarot/relationship/","tarot-combination":"/fortune/tarot/combination/","mbti-tarot":"/fortune/mbti-tarot/","mbti-dream":"/fortune/mbti-dream/"};window.__fortunePageTab="mbti-tarot";window.__fortuneQueryTab=(function(){try{if(window.__fortunePageTab)return window.__fortunePageTab;return new URLSearchParams(location.search).get("tab")}catch(e){return null}})();window.__fortuneQueryStr=(function(){try{return location.search}catch(e){return ""}})();(function(){try{if(window.__fortunePageTab)return;var t=new URLSearchParams(location.search).get("tab");if(t&&t!=="today"&&Object.prototype.hasOwnProperty.call(window.__fortuneTabUrl,t)){location.replace(window.__fortuneTabUrl[t]+location.search+location.hash);}}catch(e){}})();</script>
 <!-- [NO-DRAG] 마우스 왼쪽 클릭 드래그(글자 선택·이미지/링크 끌기) 방지. 입력칸(input·textarea·select)은 제외 -->
 <style id="no-drag-style">
 html,body{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -365,6 +365,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                 <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
                 <li><a href="/fortune/tarot/daily/"><strong>오늘의 타로 한 장</strong></a> — 날짜로 정해지는 오늘의 카드 한 장과 해볼 행동 하나</li>
                 <li><a href="/fortune/tarot/relationship/"><strong>관계 타로 스프레드</strong></a> — 나의 마음·상대의 마음·관계의 흐름을 카드 3장으로 펼쳐 보는 관계 타로</li>
+                <li><a href="/fortune/tarot/combination/"><strong>타로 카드 조합 해설</strong></a> — 카드 두 장을 직접 골라 원소 궁합과 숫자 흐름으로 함께 읽는 공부용 도구</li>
                 <li><a href="/fortune/tarot/choice/"><strong>A/B 양자택일 타로</strong></a> — 두 선택지를 카드 4장으로 비교해 보는 양자택일 타로 리딩</li>
                 <li><a href="/fortune/tarot/birth-card/"><strong>타로 탄생 카드 계산기</strong></a> — 생년월일로 성격 카드와 영혼 카드를 찾는 메이저 아르카나 계산기</li>
                 <li><strong>MBTI+타로</strong> — MBTI 성격 유형을 반영한 타로 리딩</li>
@@ -726,6 +727,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                             <li><a href="/fortune/tarot/"><strong>타로</strong></a> — 궁금한 주제를 고르고 카드 세 장을 뽑아 과거·현재·미래를 살펴보는 타로 리딩</li>
                             <li><a href="/fortune/tarot/daily/"><strong>오늘의 타로 한 장</strong></a> — 날짜로 정해지는 오늘의 카드 한 장과 해볼 행동 하나</li>
                             <li><a href="/fortune/tarot/relationship/"><strong>관계 타로 스프레드</strong></a> — 나의 마음·상대의 마음·관계의 흐름을 카드 3장으로 펼쳐 보는 관계 타로</li>
+                            <li><a href="/fortune/tarot/combination/"><strong>타로 카드 조합 해설</strong></a> — 카드 두 장을 직접 골라 원소 궁합과 숫자 흐름으로 함께 읽는 공부용 도구</li>
                             <li><a href="/fortune/tarot/choice/"><strong>A/B 양자택일 타로</strong></a> — 두 선택지를 카드 4장으로 비교해 보는 양자택일 타로 리딩</li>
                             <li><a href="/fortune/tarot/birth-card/"><strong>타로 탄생 카드 계산기</strong></a> — 생년월일로 성격 카드와 영혼 카드를 찾는 메이저 아르카나 계산기</li>
                             <li><strong>MBTI+타로</strong> — MBTI 성격 유형을 반영한 타로 리딩</li>
@@ -1350,7 +1352,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                 var _jumpTab = sessionStorage.getItem('fortuneJumpTab');
                 var _jumpSign = sessionStorage.getItem('fortuneJumpSign');
                 // /fortune/tarot-cards/ 등 독립 페이지의 탭 줄에서 /fortune/?tab=tarot 로 들어온 경우
-                if (!_jumpTab && window.__fortuneQueryTab && ['today','tarot','tarot-daily','tarot-choice','tarot-birth','tarot-relationship','mbti-tarot','mbti-dream'].indexOf(window.__fortuneQueryTab) >= 0) {
+                if (!_jumpTab && window.__fortuneQueryTab && ['today','tarot','tarot-daily','tarot-choice','tarot-birth','tarot-relationship','tarot-combination','mbti-tarot','mbti-dream'].indexOf(window.__fortuneQueryTab) >= 0) {
                     _jumpTab = window.__fortuneQueryTab;
                 }
                 window.__fortuneQueryTab = null;
