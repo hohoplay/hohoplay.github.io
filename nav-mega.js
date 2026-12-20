@@ -146,7 +146,9 @@
   /* 페이지마다 들어 있는 기존 모바일 메뉴 CSS(#mobile-menu > div {display:grid!important …})가 ID 선택자라, 이쪽도 ID + !important 로 써야 이긴다 */
   var MIDS = ['mobile-menu', 'game-mobile-menu', 'fa-mobile-menu'];
   var MRULES = [
-    ['', 'display:block;box-sizing:border-box;max-height:calc(100vh - 90px);overflow-y:auto;background:#fff;text-align:left;font-family:inherit;padding:2px 0 12px;gap:0'],
+    /* [FIX] 2026-12-20 아이폰: 100vh 는 주소창·하단 툴바까지 포함한 '가장 큰 화면' 높이라 메뉴 아랫부분(전체 게임 맨 끝 상식테스트 등)이 가려져 끝까지 스크롤이 안 됨.
+     → 보이는 화면 기준 dvh 로 바꾸고, JS 가 잰 실제 남는 높이(--nm-avail)가 있으면 그것을 우선. 아래 여백도 홈 인디케이터만큼 더 줌. 앞의 줄은 옛 브라우저용 대체값. */
+    ['', 'display:block;box-sizing:border-box;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);max-height:var(--nm-avail,calc(100vh - 90px));overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;text-align:left;font-family:inherit;padding:2px 0 24px;padding:2px 0 calc(24px + env(safe-area-inset-bottom,0px));gap:0'],
     ['.nmm-row', 'display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:14px 20px;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;color:#1e293b;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box;text-decoration:none'],
     ['.nmm-row.sub', 'color:#64748b'],
     ['.nmm-row:active,.nmm .nmm-li:active', 'background:#f1f5f9'],
@@ -286,6 +288,15 @@
         return cs.display !== 'none' && cs.visibility !== 'hidden' && m.offsetHeight > 0;
       });
     }
+    /* [FIX] 2026-12-20 열린 메뉴가 쓸 수 있는 높이 = 보이는 화면 높이(window.innerHeight, 아이폰은 툴바 제외) − 메뉴가 시작되는 위치 − 여백 */
+    function setAvail() {
+      menus.forEach(function (m) {
+        if (!m.offsetHeight) return;
+        var top = Math.max(0, m.getBoundingClientRect().top);
+        var h = Math.max(240, Math.floor(window.innerHeight - top - 8));
+        if (m.style.getPropertyValue('--nm-avail') !== h + 'px') m.style.setProperty('--nm-avail', h + 'px');   // 같은 값이면 건드리지 않음(style 변경 감시가 다시 돌지 않게)
+      });
+    }
     function update() {
       var open = isOpen();
       if (open) {
@@ -293,6 +304,7 @@
       } else {
         menus.forEach(function (m) { if (m.__nmmReset) m.__nmmReset(); });
       }
+      if (open) setAvail();
       if (open === locked) return;
       locked = open;
       if (open) {
@@ -307,6 +319,8 @@
     }
     menus.forEach(function (m) { new MutationObserver(update).observe(m, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); });
     window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', function () { setTimeout(update, 200); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (locked) setAvail(); });   // 아이폰 주소창·툴바가 나타나고 사라질 때
     window.addEventListener('pageshow', update);
     /* 메뉴 밖에서의 휠·터치 이동은 막는다(iOS 등 overflow:hidden 을 무시하는 브라우저 대비). 메뉴 안은 그대로 스크롤된다. */
     function guard(e) {
