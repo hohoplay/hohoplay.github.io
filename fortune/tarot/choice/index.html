@@ -1528,16 +1528,52 @@ img,a{-webkit-user-drag:none;user-drag:none}
  function dirTxt(c){return c.isReversed?'역방향':'정방향';}
  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 
+ /* [CARD-LINES] 2026-12-20: 카드 78장 × 정·역방향 문장(/data/tarot_tool_lines.csv)을 읽어 쓴다. 없거나 못 읽으면 아래 슈트별 기본 문장으로 돌아간다. */
+ var LINES=null;
+ function parseCsv(txt){
+  var rows=[],row=[],cur='',q=false,i,ch;
+  txt=String(txt).replace(/^\uFEFF/,'');
+  for(i=0;i<txt.length;i++){
+   ch=txt[i];
+   if(q){if(ch==='"'){if(txt[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+   else if(ch==='"') q=true;
+   else if(ch===','){row.push(cur);cur='';}
+   else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n') i++;row.push(cur);cur='';if(row.length>1||row[0]!=='') rows.push(row);row=[];}
+   else cur+=ch;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows;
+ }
+ async function loadLines(){
+  if(LINES) return LINES;
+  LINES={};
+  try{
+   var r=await fetch('/data/tarot_tool_lines.csv');
+   if(!r.ok) throw new Error('lines csv');
+   var rows=parseCsv(await r.text()),h=rows[0]||[],ix={},k;
+   h.forEach(function(n,j){ix[String(n).trim()]=j;});
+   for(k=1;k<rows.length;k++){
+    var x=rows[k],nm=(x[ix.card_name_ko]||'').trim(),dr=(x[ix.direction]||'').trim();
+    if(!nm||!dr) continue;
+    LINES[nm+'|'+dr]={cf:(x[ix.choice_flow]||'').trim(),cc:(x[ix.choice_caution]||'').trim(),rm:(x[ix.relation_me]||'').trim(),ro:(x[ix.relation_other]||'').trim(),rf:(x[ix.relation_flow]||'').trim()};
+   }
+  }catch(e){}
+  return LINES;
+ }
+ function lineOf(c,key){
+  var o=LINES&&LINES[String(c.card_name_ko)+'|'+(c.isReversed?'역방향':'정방향')];
+  return (o&&o[key])?esc(o[key]):'';
+ }
  function flowText(c,topic){
   var su=suitOf(c);
   var t='「'+esc(c.card_name_ko)+'」 '+dirTxt(c)+' — '+esc(kw(c))+(c.isReversed?'의 기운이 안으로 향해 있어요. ':'의 기운이 이 길에 흐르고 있어요. ');
-  t+=c.isReversed?FLOW_REV[su]:FLOW[su];
+  t+=lineOf(c,'cf')||(c.isReversed?FLOW_REV[su]:FLOW[su]);
   if(topic&&LENS[topic]) t+=' '+LENS[topic];
   return t;
  }
  function cautionText(c){
   var su=suitOf(c);
-  return '「'+esc(c.card_name_ko)+'」 '+dirTxt(c)+' — 챙겨 둘 키워드: '+esc(kw(c))+(c.isReversed?' (막히기 쉬운 부분)':'')+'. '+(c.isReversed?CAUT_REV[su]:CAUT[su]);
+  return '「'+esc(c.card_name_ko)+'」 '+dirTxt(c)+' — 챙겨 둘 키워드: '+esc(kw(c))+(c.isReversed?' (막히기 쉬운 부분)':'')+'. '+(lineOf(c,'cc')||(c.isReversed?CAUT_REV[su]:CAUT[su]));
  }
  function weight(c){return (suitOf(c)==='major'?2:0)+(c.isReversed?0:1);}
 
@@ -1614,6 +1650,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
   var btn=document.getElementById('tc-draw');btn.disabled=true;btn.textContent='카드를 섞는 중...';
   var deck;
   try{deck=await loadTarotDeck();}catch(e){deck=null;}
+  try{await loadLines();}catch(e){}
   if(!deck||deck.length<4){S.busy=false;btn.disabled=false;btn.textContent='✦ 카드 4장 뽑기 ✦';showErr('카드 덱을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');return;}
   await new Promise(function(r){setTimeout(r,900);});
   var pool=shuffle(deck).slice(0,4);
