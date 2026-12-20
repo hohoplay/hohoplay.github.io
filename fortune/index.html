@@ -709,7 +709,7 @@ img,a{-webkit-user-drag:none;user-drag:none}
                 <div class="page-transition">
                     <div id="hero-spotlight" style="opacity:1"></div>
                     <!-- 운세 모험 배너 (/game/ 에서 이동) -->
-                    <section class="fh" id="fh" data-cur="fortune" aria-label="운세·타로 메뉴"><style>
+                    <section class="fh noprint" id="fh-hub" data-cur="fortune" aria-label="운세·타로 메뉴"><style>
 .fh{margin:0 0 22px}
 .fh-head{text-align:center;margin:2px 0 14px}
 .fh-title{margin:0;font-size:22px;font-weight:900;color:#1e1b4b;letter-spacing:-.01em}
@@ -1590,7 +1590,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
  try{var _fo=window.showFortune;if(typeof _fo==='function'&&!_fo.__tabNav){var _fw=function(t){var m=window.__fortuneTabUrl||{};if(Object.prototype.hasOwnProperty.call(m,t)){var cur=location.pathname.replace(/index\.html$/,'');if(!/\/$/.test(cur))cur+='/';if(cur!==m[t]){location.href=m[t];return;}var cf=window.__fortuneCustomTabs&&window.__fortuneCustomTabs[t];if(typeof cf==='function'){return cf();}}return _fo.apply(this,arguments);};_fw.__tabNav=true;window.showFortune=_fw;}}catch(_e){}
 
  // [ADD] 2026-12-20 운세 허브 분류 탭(운세·꿈/타로/오늘의 기운/해석) — 다른 분류 탭을 누르면 그 분류의 첫 메뉴 페이지로 이동, 지금 보는 분류 탭은 카드 목록만 보여 준다
- window.fhSel=function(g){try{var R=document.getElementById('fh');if(!R)return;var B=R.querySelector('.fh-tab[data-g="'+g+'"]');if(B&&g!==R.getAttribute('data-cur')){var u=B.getAttribute('data-href');if(u){location.href=u;return;}}[].forEach.call(R.querySelectorAll('.fh-tab'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===g?'true':'false');});[].forEach.call(R.querySelectorAll('.fh-panel'),function(p){p.hidden=p.getAttribute('data-g')!==g;});}catch(e){}};
+ window.fhSel=function(g){try{var R=document.getElementById('fh-hub');if(!R)return;var B=R.querySelector('.fh-tab[data-g="'+g+'"]');if(B&&g!==R.getAttribute('data-cur')){var u=B.getAttribute('data-href');if(u){location.href=u;return;}}[].forEach.call(R.querySelectorAll('.fh-tab'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===g?'true':'false');});[].forEach.call(R.querySelectorAll('.fh-panel'),function(p){p.hidden=p.getAttribute('data-g')!==g;});}catch(e){}};
  window.fortuneReady = true;
             // 대기 중인 운세 페이지 요청 처리
             if(window._pendingFortune) {
