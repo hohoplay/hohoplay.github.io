@@ -7,7 +7,7 @@
  *
  * [ADD] 2026-11-19
  *  - 우승 캠핑장 + 근처 아이랑 장소 2곳(나들이픽 5곳 중 가까운 곳, 실내·실외가 섞이게)을 미리 담은 1박 2일 틀을 만들고,
- *    사용자가 시간·일정·메모를 고치고, 순서를 바꾸고, 하루를 더 넣거나 뺄 수 있다.
+ *    사용자가 시간·메모를 고치고, 순서를 바꾸고, 하루를 더 넣거나 뺄 수 있다.
  *  - 이 서비스에 없는 정보(요금·예약·운영 기간·반려동물)는 "출발 전 확인표"로 바꿔 체크하게 한다. 준비물 체크도 함께.
  *  - 인쇄·PDF 저장은 일정표만 A4로 나오게 한다(pick.html 의 인쇄 방식과 같음: 화면의 나머지는 인쇄 때만 숨김).
  *  - 편집 내용은 이 기기 브라우저(localStorage)에만 저장한다. 서버로 보내지 않는다. 다른 캠핑장이 우승하면 새로 시작한다.
@@ -33,7 +33,7 @@
         camp: {
             kind: 'camp', key: 'hp_campplan_v1', days: 2, anchorKind: 'in', nearTime: '12:00', hasFest: false,
             title: '🗓️ 내 캠핑 일정표', paperTitle: '⛺ 나의 캠핑 일정표', placeLabel: '캠핑장', icon: '⛺', fromLabel: '캠핑장에서',
-            sub: '캠핑장과 근처 아이랑 장소를 미리 담아 두었어요. 시간·일정·메모를 마음대로 고치고, 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+            sub: '캠핑장과 근처 아이랑 장소를 미리 담아 두었어요. 시간·메모를 마음대로 고치고, 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
             dateLabel: '출발일', telNote: ' · 요금·예약은 전화로 확인하세요',
             noNear: '근처 아이랑 장소를 찾지 못해서 캠핑장 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
             checkNote: '요금·예약 가능 여부·운영 기간·반려동물 동반은 이 서비스에 없는 정보예요. 캠핑장 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -61,7 +61,7 @@
         day: {
             kind: 'day', key: 'hp_dayplan_v1', days: 1, anchorKind: 'out', nearTime: '14:00', hasFest: true,
             title: '🗓️ 내 하루 나들이 일정표', paperTitle: '🧸 나의 하루 나들이 일정표', placeLabel: '우승 장소', icon: '🏆', fromLabel: '우승 장소에서',
-            sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 시간·일정·메모를 마음대로 고치고, 원하면 <b>그날 열리는 축제</b>도 넣어 보세요. 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+            sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 시간·메모를 마음대로 고치고, 원하면 <b>그날 열리는 축제</b>도 넣어 보세요. 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
             dateLabel: '나들이 날짜', telNote: ' · 운영시간·요금은 전화로 확인하세요',
             noNear: '근처 아이랑 장소를 찾지 못해서 {P} 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
             checkNote: '운영시간·휴관일·요금은 사람이 적어 둔 안내라 바뀔 수 있어요. 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -89,7 +89,7 @@
     MODES.forest = {
         kind: 'forest', key: 'hp_forestplan_v1', days: 1, anchorKind: 'out', nearTime: '14:00', hasFest: true,
         title: '🗓️ 내 숲 나들이 일정표', paperTitle: '🌲 나의 숲 나들이 일정표', placeLabel: '오늘의 장소', icon: '🎯', fromLabel: '이곳에서',
-        sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 숲은 걷는 시간이 길어서 점심 뒤에 가까운 곳 한두 곳만 담았어요. 시간·일정·메모를 고치고, <b>예약·복장·벌레 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+        sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 숲은 걷는 시간이 길어서 점심 뒤에 가까운 곳 한두 곳만 담았어요. 시간·메모를 고치고, <b>예약·복장·벌레 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
         dateLabel: '나들이 날짜', telNote: ' · 운영·예약은 전화로 확인하세요',
         noNear: '근처 아이랑 장소를 찾지 못해서 {P} 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
         checkNote: '숲·수목원·휴양림은 운영 시간, 입장료, 예약 여부가 이 서비스에 없어요. 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -307,6 +307,7 @@
             '#campPlan .cp-col textarea{width:100%}' +
             '#campPlan .cp-add textarea{flex:1 1 auto;width:auto;min-width:0}' +
             '#campPlan .cp-title{font-weight:800}' +
+            '#campPlan .cp-title.cp-lock{background:#f8fafc;border-color:#e2e8f0;color:#1e293b;cursor:default;caret-color:transparent}' +
             '#campPlan .cp-memo{font-size:13px!important;color:#475569}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}' +
             '#campPlan .cp-bd{display:inline-block;font-size:11.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}' +
@@ -434,8 +435,17 @@
         if (h > 23 || m > 59) return '';
         return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2);
     }
+    // [CHG] 2026-12-23: 장소 줄(기준 장소 c · 근처 추천 n · 행사 f · 식당·숙박·주차 m, 그리고 장소 상세 연결(pid)·위치가 있는 줄)은 장소 이름 칸을 고칠 수 없다.
+    //   시간·메모·순서·삭제는 그대로 된다. 이름을 바꿔 쓰면 상세보기 링크·배지·위치가 다른 장소와 어긋나기 때문이다. 직접 추가한 일정 줄(k:'x', 위치·상세 연결 없음)은 이름도 고칠 수 있다.
+    //   공유 링크는 기준 장소(c)를 x 로 담지만 pid·위치가 같이 가므로 받은 사람 화면에서도 잠긴다.
+    function nameLocked(r) {
+        if (!r) return false;
+        if (r.k === 'c' || r.k === 'n' || r.k === 'f' || r.k === 'm') return true;
+        return r.k === 'x' && !!(r.pid || r.info || (r.lat != null && r.lat !== '' && r.lng != null && r.lng !== ''));
+    }
     function rowHtml(r) {
         var pid = rowPid(r);
+        var lock = nameLocked(r);
         return '<div class="cp-row" data-id="' + r.id + '">' +
             '<div class="cp-tcol">' +
             '<input class="cp-time" type="time" step="300" value="' + esc(timeVal(r.time)) + '" data-f="time" aria-label="시간 (직접 입력하거나 선택, 예 13:30)">' +
@@ -443,7 +453,8 @@
             (r.info ? '<button type="button" class="cp-detail cp-rinfo" data-act="rowinfo" aria-label="장소 정보 (팝업)">정보보기</button>' : '') +
             '</div>' +
             '<div class="cp-col">' +
-            '<textarea class="cp-title" rows="1" maxlength="60" data-f="title" placeholder="일정" aria-label="일정">' + esc(r.title) + '</textarea>' +
+            (lock ? '<textarea class="cp-title cp-lock" rows="1" maxlength="60" data-f="title" readonly tabindex="-1" aria-readonly="true" title="장소 이름은 바꿀 수 없어요" aria-label="장소 이름 (바꿀 수 없어요)">' + esc(r.title) + '</textarea>'
+                : '<textarea class="cp-title" rows="1" maxlength="60" data-f="title" placeholder="일정" aria-label="일정">' + esc(r.title) + '</textarea>') +
             '<textarea class="cp-memo" rows="1" maxlength="100" data-f="memo" placeholder="메모 (예: 예약번호, 준비할 것)" aria-label="메모">' + esc(r.memo) + '</textarea>' +
             chipsHtml(rowTags(r)) +
             '</div>' +
@@ -498,6 +509,7 @@
         }
 
         // 일정
+        if (P.rows.some(nameLocked)) h += '<div class="cp-sub" style="margin:10px 0 0">장소 이름은 바꿀 수 없어요. 시간·메모는 눌러서 고칠 수 있고, 다른 곳으로 바꾸려면 ✕로 지운 뒤 아래 버튼으로 다시 넣어 주세요.</div>';
         for (var d = 1; d <= P.days; d++) {
             h += '<div class="cp-dayhd"><span>' + esc(dayLabel(d)) + '</span></div>';
             P.rows.forEach(function (r) { if (r.day === d) h += rowHtml(r); });
@@ -1507,6 +1519,7 @@
             var i = rowEl ? rowIndex(rowEl.getAttribute('data-id')) : -1;
             if (i >= 0) {
                 var rr0 = P.rows[i];
+                if (f === 'title' && nameLocked(rr0)) { t.value = rr0.title; fit(t); return; }   // 잠긴 장소 이름은 어떤 경로로도 바뀌지 않게 한다
                 if (f === 'title' && rr0.lat != null) {   // 다른 장소 이름으로 바꾸면 옛 위치가 남지 않게 지운다(거리는 비워 두고 틀린 값은 보여 주지 않음)
                     var oldNm = plainTitle(rr0.title).slice(0, 3);
                     if (!oldNm || plainTitle(t.value).indexOf(oldNm) < 0) { delete rr0.lat; delete rr0.lng; }
