@@ -1728,16 +1728,16 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   return '<div class="tc-slot"><div class="tarot-pos-label">'+label+'</div>'
   +'<div class="tarot-card'+(c.isReversed?' t-reversed':'')+'" id="tcc-'+i+'" data-i="'+i+'" role="button" tabindex="0" aria-label="카드 열기">'
   +'<div class="tarot-back-sym">✦</div><div class="tarot-hint" style="font-size:.65rem;color:var(--tp-dim2,#6b5f7a);margin-top:.4rem">터치하여 공개</div>'
-  +'<div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
+  +'<div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap">'+(window.HoHoTarotImg?HoHoTarotImg.faceHtml(c,c.isReversed):'<div class="tarot-emoji">'+(c.emoji||'🃏')+'</div>')+'</div></div>'
   +'<div class="tarot-text-wrap"><div class="tarot-name">'+esc(c.card_name||'')+'</div><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
-  +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span></div></div></div></div>';
+  +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span>'+(window.HoHoTarotImg?HoHoTarotImg.hintHtml():'')+'</div></div></div></div>';
  }
 
  function renderBoard(){
   var A=esc(short(S.a,14)),B=esc(short(S.b,14));
   var bd=document.getElementById('tc-board');
   bd.style.display='block';
-  bd.innerHTML='<div class="tc-cols">'
+  bd.innerHTML='<div class="tc-cols" data-tz-group="choice">'
    +'<div><div class="tc-col-h">「'+A+'」</div>'+slotHtml(0,A+'의 흐름')+slotHtml(1,A+'의 주의점')+'</div>'
    +'<div><div class="tc-col-h">「'+B+'」</div>'+slotHtml(2,B+'의 흐름')+slotHtml(3,B+'의 주의점')+'</div></div>'
    +'<button type="button" class="tarot-reveal-all-btn" id="tc-all">카드 모두 열기</button>';

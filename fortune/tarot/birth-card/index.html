@@ -1692,9 +1692,9 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 
  function cardHtml(label,c,num){
   return '<div class="tb-cardbox"><div class="tarot-pos-label">'+label+'</div>'
-   +'<div class="tarot-card t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
+   +'<div class="tarot-card t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap">'+(window.HoHoTarotImg?HoHoTarotImg.faceHtml(c,c.isReversed):'<div class="tarot-emoji">'+(c.emoji||'🃏')+'</div>')+'</div></div>'
    +'<div class="tarot-text-wrap"><div class="tarot-name">'+esc(c.card_name||'')+'</div><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
-   +'<div class="tb-num">'+num+'번</div><div class="tarot-keywords">'+esc(kw(c))+'</div></div></div></div></div>';
+   +'<div class="tb-num">'+num+'번</div><div class="tarot-keywords">'+esc(kw(c))+'</div>'+(window.HoHoTarotImg?HoHoTarotImg.hintHtml():'')+'</div></div></div></div>';
  }
  function boxHtml(label,c,num,text){
   return '<div class="tarot-interp-box"><div class="tcib-pos-row"><span class="tcib-pos-label">'+label+'</span></div>'

@@ -72,6 +72,7 @@
   st.textContent=[
    '.tz-img{cursor:zoom-in;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}',
    '.tz-face{display:block;width:100%;max-width:150px;height:auto;margin:0 auto .35rem;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}',
+   '.tarot-card:not(.t-revealed) .tarot-back-sym{font-size:0;line-height:0;width:84px;height:134px;border-radius:6%/3.8%;background:url('+back('s')+') center/100% 100% no-repeat;box-shadow:0 0 0 1px rgba(120,70,120,.4),0 4px 12px rgba(0,0,0,.3)}',
    '.tz-hint{font-size:.62rem;color:var(--tp-dim2,#8a7f9a);text-align:center;margin:0 0 .35rem;letter-spacing:.02em}',
    '.tz-thumb{flex:0 0 auto;border-radius:3px}',
    '.tz-img:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}',
