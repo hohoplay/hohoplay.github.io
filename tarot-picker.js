@@ -11,14 +11,16 @@
  *        · 고른 카드는 부채 아래 "작은 칩"(과거·현재·미래 이름표)에 담기고, 칩의 ✕를 누르면 취소
  *        확정 → {indices:[덱 번호…], auto:true/false}   뒤로가기 버튼을 누르면 → null
  *
- *  ★ 나중에 타로 카드 이미지로 바꿀 때: 아래 BACK_IMG 한 줄만 고치면 됨 (예: '/img/tarot/back.webp'). 빈 문자열이면 기본 보라색 무늬 */
+ *  ★ 뒷면 그림: 아래 BACK_IMG 한 줄로 바꿈 (지금은 /img/tarot/s/back.webp). 이 그림 파일이 없으면 카드가 빈 배경으로 보이니, 그림을 지울 땐 BACK_IMG를 ''로 비우면 기본 보라색 무늬로 돌아감 */
 (function(){
  'use strict';
  if(window.HoHoPicker) return;
 
- var BACK_IMG = window.HOHO_TAROT_BACK_IMG || '';   // ← 카드 뒷면 이미지 주소 (비우면 기본 무늬)
- var RATIO = 1.7;                                    // 카드 세로/가로 비율 (실제 타로 카드와 비슷)
+ var BACK_IMG = window.HOHO_TAROT_BACK_IMG || '/img/tarot/s/back.webp?v=20261223a';   // ← 카드 뒷면 이미지 주소 (비우면 기본 무늬). 2026-12-23: 호호플레이 타로 뒷면 그림 적용
+ var RATIO = BACK_IMG ? 1.6 : 1.7;                   // 카드 세로/가로 비율 (뒷면 그림은 1047÷655≈1.6, 기본 무늬는 1.7)
  var STEP_DEG = 5.2;                                 // 이웃한 카드 사이 각도 (클수록 카드가 덜 겹침)
+ /* 뒷면 그림 파일을 못 불러오면(없거나 네트워크 오류) 기본 보라색 무늬로 되돌림 */
+ if(BACK_IMG){ try{ var _bt=new Image(); _bt.onerror=function(){ BACK_IMG=''; var rs=document.querySelectorAll('.hpk'); for(var q=0;q<rs.length;q++){ rs[q].classList.remove('hpk-img'); rs[q].style.removeProperty('--hpk-back'); } }; _bt.src=BACK_IMG; }catch(e){} }
 
  function css(){
   if(document.getElementById('hpk-style')) return;
@@ -34,6 +36,7 @@
   +'.hpk-c{position:absolute;padding:0;margin:0;border:0;background:none;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .28s}'
   +'.hpk-c.hpk-hide{visibility:hidden;pointer-events:none}'
   +'.hpk-c-in{display:block;position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:9px;border:1px solid rgba(var(--tp-goldrgb,201,168,76),.55);box-shadow:0 2px 8px var(--tp-shadow,rgba(0,0,0,.5));background-color:#2c1857;background-image:var(--hpk-back,linear-gradient(160deg,#4d2f98,#2a1552));background-size:cover;background-position:center;transition:transform .18s}'
+  +'.hpk-img .hpk-c-in{border:0;border-radius:6%/3.8%;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;box-shadow:0 0 0 1px rgba(120,70,120,.4),0 2px 8px var(--tp-shadow,rgba(0,0,0,.5))}'
   +'.hpk:not(.hpk-img) .hpk-c-in::before{content:"";position:absolute;inset:5px;border:1px solid rgba(var(--tp-goldrgb,201,168,76),.28);border-radius:6px}'
   +'.hpk:not(.hpk-img) .hpk-c-in::after{content:"\\2726";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:1.25rem;line-height:1;color:rgba(var(--tp-gold2rgb,232,201,106),.85)}'
   +'@media(hover:hover){.hpk-c:hover .hpk-c-in{transform:translateY(-10px)}}'

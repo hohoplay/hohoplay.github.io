@@ -6979,7 +6979,7 @@ ${info.usage}`;
 
         var cardReadings = [];
         var _wtCardsM = [];
-        var cardsHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">';
+        var cardsHtml = '<div data-tz-group="mbti" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">';
         cards.forEach(function(item, i) {
             var c = item.card;
             var nameKo = c.card_name_ko || c.name_ko || c.card_name || '카드';
@@ -7007,12 +7007,13 @@ ${info.usage}`;
                 + '<div class="tarot-back-sym">✦</div>'
                 + '<div class="tarot-hint">터치하여 공개</div>'
                 + '<div class="tarot-card-face">'
-                + '<div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">' + emoji + '</div></div></div>'
+                + '<div class="tarot-img-wrap"><div class="tarot-emoji-wrap">' + (window.HoHoTarotImg ? HoHoTarotImg.faceHtml(c, isRev) : '<div class="tarot-emoji">' + emoji + '</div>') + '</div></div>'
                 + '<div class="tarot-text-wrap">'
                 + '<div class="tarot-name">' + nameEn + '</div>'
                 + '<div class="tarot-name-ko">' + nameKo + '</div>'
                 + '<span class="tarot-dir ' + (isRev ? 't-rev' : 't-up') + '">' + (isRev ? '🔄 역방향' : '✨ 정방향') + '</span>'
                 + '<div class="tarot-keywords">' + getCardKeyword(c, isRev) + '</div>'
+                + (window.HoHoTarotImg ? HoHoTarotImg.hintHtml() : '')
                 + '</div>'
                 + '</div>'
                 + '</div>'
@@ -7250,7 +7251,7 @@ ${info.usage}`;
                 return '<div style="padding:1rem 0;border-bottom:1px solid rgba(var(--tp-wrgb,255,255,255),.06)">'
                     + '<div style="font-size:.75rem;color:var(--tp-gold,#c9a84c);font-weight:700;margin-bottom:.3rem">' + ph.label + '</div>'
                     + '<div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">'
-                    + '<span style="font-size:1.2rem">' + (cards[i].card.emoji||'🃏') + '</span>'
+                    + (window.HoHoTarotImg ? HoHoTarotImg.thumbHtml(cards[i].card, cr.isRev, 30) : '<span style="font-size:1.2rem">' + (cards[i].card.emoji||'🃏') + '</span>')
                     + '<span style="font-size:.92rem;color:var(--tp-gold2,#e8c96a);font-weight:700">' + cr.nameKo + '</span>'
                     + '<em style="font-size:.72rem;color:var(--tp-dim,#9b8fb0)">' + cr.card_name + '</em>'
                     + '<span class="tarot-dir ' + (cr.isRev ? 't-rev' : 't-up') + '" style="font-size:.7rem">' + (cr.isRev ? '🔄 역방향' : '✨ 정방향') + '</span>'
@@ -7372,7 +7373,7 @@ ${info.usage}`;
                 + '<span style="font-size:11px;color:var(--tp-dim,#9b8fb0);letter-spacing:.1em">' + posIcons[i] + ' ' + positions[i].toUpperCase() + ' 자리</span>'
                 + '</div>'
                 + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
-                + '<span style="font-size:1.5rem">' + emoji + '</span>'
+                + (window.HoHoTarotImg ? HoHoTarotImg.thumbHtml(c, item.reversed, 36) : '<span style="font-size:1.5rem">' + emoji + '</span>')
                 + '<div><div style="font-size:14px;color:var(--tp-gold2,#e8c96a);font-weight:700">' + nameKo + ' <em style="font-size:11px;color:var(--tp-dim,#9b8fb0);font-style:normal">' + nameEn + '</em></div>'
                 + dirBadge + '</div></div>'
                 + readingBlock
@@ -8174,7 +8175,20 @@ ${info.usage}`;
     }
 
     // CSV 로드 (data 폴더)
+    // [TAROT-IMG] 2026-12-23: 카드 그림·확대 창 부품(/tarot-img.js)을 불러옴. 못 불러오면 예전처럼 이모지 카드로 보임
+    function hpLoadTarotImg(){
+      return new Promise(function(res){
+        if(window.HoHoTarotImg) return res(true);
+        if(window.__tzDead) return res(false);
+        var done=false,fin=function(v){ if(!done){ done=true; if(!v) window.__tzDead=true; res(v); } };
+        var s=document.createElement('script'); s.src='/tarot-img.js?v=20261223a';
+        s.onload=function(){ fin(!!window.HoHoTarotImg); }; s.onerror=function(){ fin(false); };
+        document.head.appendChild(s);
+        setTimeout(function(){ fin(!!window.HoHoTarotImg); },4000);
+      });
+    }
     async function loadTarotDeck() {
+      await hpLoadTarotImg();
       if(tDeckLoaded) return tDeck;
       try {
         const res = await fetch('/data/tarot_cards_78.csv');
@@ -8241,7 +8255,7 @@ ${info.usage}`;
         <div id="tarot-picker-area"></div>
         <button class="tarot-draw-btn" id="tarot-draw-btn" onclick="tDrawCards()" disabled style="display:none">✦ 카드 고르기 ✦</button>
         <div id="tarot-cards-area" style="display:none">
-          <div class="tarot-cards-row" id="tarot-cards-row">
+          <div class="tarot-cards-row" id="tarot-cards-row" data-tz-group="three">
             ${T_POS.map(pos=>`
               <div>
                 <div class="tarot-pos-label">${pos.labelKo} · ${pos.label}</div>
@@ -8370,12 +8384,13 @@ ${info.usage}`;
               <div class="tarot-hint" style="font-size:.65rem;color:var(--tp-dim2,#6b5f7a);margin-top:.4rem">터치하여 공개</div>
               <div class="tarot-card-face">
                 <div class="tarot-img-wrap">
-                  <div class="tarot-emoji-wrap"><div class="tarot-emoji">${card.emoji||'🃏'}</div></div>
+                  <div class="tarot-emoji-wrap">${window.HoHoTarotImg ? HoHoTarotImg.faceHtml(card, card.isReversed) : `<div class="tarot-emoji">${card.emoji||'🃏'}</div>`}</div>
                 </div>
                 <div class="tarot-text-wrap">
                   <div class="tarot-name">${card.card_name||''}</div>
                   <div class="tarot-name-ko">${card.card_name_ko||''}</div>
                   <span class="tarot-dir ${card.isReversed?'t-rev':'t-up'}">${card.isReversed?'🔄 역방향':'✨ 정방향'}</span>
+                  ${window.HoHoTarotImg ? HoHoTarotImg.hintHtml() : ''}
                 </div>
               </div>
             </div>
@@ -8582,7 +8597,7 @@ ${info.usage}`;
           <div style="padding:1rem 0;border-bottom:1px solid rgba(var(--tp-wrgb,255,255,255),.06)">
             <div style="font-size:.75rem;color:var(--tp-gold,#c9a84c);font-weight:700;margin-bottom:.3rem">${ph.label}</div>
             <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
-              <span style="font-size:1.3rem">${card.emoji||'🃏'}</span>
+              ${window.HoHoTarotImg ? HoHoTarotImg.thumbHtml(card, card.isReversed, 32) : `<span style="font-size:1.3rem">${card.emoji||'🃏'}</span>`}
               <span style="font-size:.95rem;color:var(--tp-gold2,#e8c96a);font-weight:700">${card.card_name_ko}</span>
               <em style="font-size:.75rem;color:var(--tp-dim,#9b8fb0)">${card.card_name}</em>
               <span class="tarot-dir ${card.isReversed?'t-rev':'t-up'}" style="font-size:.7rem">${card.isReversed?'🔄 역방향':'✨ 정방향'}</span>
