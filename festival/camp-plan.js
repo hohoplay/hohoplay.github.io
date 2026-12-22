@@ -308,6 +308,14 @@
             '#campPlan .cp-add textarea{flex:1 1 auto;width:auto;min-width:0}' +
             '#campPlan .cp-title{font-weight:800}' +
             '#campPlan .cp-title.cp-lock{background:#f8fafc;border-color:#e2e8f0;color:#1e293b;cursor:default;caret-color:transparent}' +
+            '#campPlan .cp-pv:empty{display:none}' +
+            '#campPlan .cp-pv{margin:6px 0 0;font-size:12px;line-height:1.5;color:#475569}' +
+            '#campPlan .cp-pv .cp-vote{display:flex;flex-wrap:wrap;align-items:center;gap:5px}' +
+            '#campPlan .cp-pv .cp-vk{font-weight:800;color:#334155}' +
+            '#campPlan .cp-pv .cp-vc{background:#ecfdf5;color:#047857;border-radius:999px;padding:2px 8px;font-weight:700}' +
+            '#campPlan .cp-pv .cp-vc.warn{background:#fef3c7;color:#b45309}' +
+            '#campPlan .cp-pv .cp-cm{margin-top:4px;color:#64748b;word-break:keep-all;overflow-wrap:anywhere}' +
+            '#campPlan .cp-pv .cp-cm span{color:#94a3b8}' +
             '#campPlan .cp-memo{font-size:13px!important;color:#475569}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}' +
             '#campPlan .cp-bd{display:inline-block;font-size:11.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}' +
@@ -418,6 +426,63 @@
         }
         return [];
     }
+    // [ADD] 2026-12-23: 방문자 체크(키워드 투표)와 최근 한 줄 후기를 장소 줄 아래에 보여 준다.
+    //   새로 받는 게 아니라 장소 상세페이지가 쓰는 같은 서버값을 읽기만 한다:
+    //   /public/place-votes?min=3 (투표자 3명 이상인 장소만) · /comments?game_id=kids-번호 (그 장소 댓글).
+    //   투표자가 3명 미만이거나 서버가 안 열리면 아무것도 안 보인다. 화면에만 보이고 메모·공유 링크·인쇄에는 들어가지 않는다.
+    var PV_API = 'https://old-rain-16f7.lyh0929mm.workers.dev';
+    var PV_ID = /^kids-\d{4}$/;
+    var PV_KEYS = {   // place-vote.js 의 KEYS 와 같은 이름 [아이콘, 글자, 주의 표시]
+        play: ['👶', '아이랑 놀기 좋아요'], wide: ['📐', '넓어서 좋아요'], parking: ['🅿️', '주차가 편해요'], stroller: ['🚼', '유모차 가기 편해요'],
+        rainy: ['☔', '비 오는 날 좋아요'], clean: ['✨', '깨끗해요'], photo: ['📸', '사진 찍기 좋아요'], crowded: ['👥', '사람이 많아요', true]
+    };
+    var pvData = null, pvAt = 0, pvBusy = false, pvCm = {};
+    function pvInner(pid) {
+        var h = '', p = pvData && pvData[pid];
+        if (p && p.voters >= 3) {
+            var tops = [];
+            (p.top || []).forEach(function (t) { if (t && t[1] >= 2 && PV_KEYS[t[0]] && tops.length < 2) tops.push(t); });
+            if (tops.length) {
+                h += '<div class="cp-vote"><span class="cp-vk">방문자 체크 ' + p.voters + '명</span>';
+                tops.forEach(function (t) { var d = PV_KEYS[t[0]]; h += '<span class="cp-vc' + (d[2] ? ' warn' : '') + '">' + d[0] + ' ' + esc(d[1]) + ' ' + t[1] + '명</span>'; });
+                h += '</div>';
+            }
+        }
+        var c = pvCm[pid];
+        if (c && c.c && c.c.content) h += '<div class="cp-cm">💬 ' + esc(clip(c.c.content, 60)) + ' <span>· ' + esc(clip(c.c.nickname, 12)) + '</span></div>';
+        return h;
+    }
+    function pvBox(r) {
+        var pid = rowPid(r);
+        return PV_ID.test(pid) ? '<div class="cp-pv" data-pid="' + esc(pid) + '">' + pvInner(pid) + '</div>' : '';
+    }
+    function pvPaint() {
+        if (!root) return;
+        var a = root.querySelectorAll('.cp-pv');
+        for (var i = 0; i < a.length; i++) a[i].innerHTML = pvInner(a[i].getAttribute('data-pid'));
+    }
+    function pvKick() {
+        if (!P || pvBusy) return;
+        var ids = [];
+        P.rows.forEach(function (r) { var id = rowPid(r); if (PV_ID.test(id) && ids.indexOf(id) < 0) ids.push(id); });
+        if (!ids.length) return;
+        var now = Date.now(), jobs = [];
+        var needV = !pvData || now - pvAt > 300000;
+        var needC = ids.filter(function (id) { return !pvCm[id] || now - pvCm[id].at > 300000; }).slice(0, 8);
+        if (!needV && !needC.length) return;
+        pvBusy = true;
+        if (needV) {
+            jobs.push(fetch(PV_API + '/public/place-votes?min=3').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                if (j && j.places) { pvData = j.places; pvAt = Date.now(); } else { pvData = pvData || {}; pvAt = Date.now() - 240000; }
+            }).catch(function () { pvData = pvData || {}; pvAt = Date.now() - 240000; }));
+        }
+        needC.forEach(function (id) {
+            jobs.push(fetch(PV_API + '/comments?game_id=' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                pvCm[id] = { at: Date.now(), c: (j && j.comments && j.comments[0]) || null };
+            }).catch(function () { pvCm[id] = { at: Date.now() - 240000, c: null }; }));
+        });
+        Promise.all(jobs).then(function () { pvBusy = false; pvPaint(); pvKick(); }, function () { pvBusy = false; });
+    }
     function chipsHtml(tags) {
         if (!tags || !tags.length) return '';
         var h = '<div class="cp-chips" aria-label="장소 정보">';
@@ -457,6 +522,7 @@
                 : '<textarea class="cp-title" rows="1" maxlength="60" data-f="title" placeholder="일정" aria-label="일정">' + esc(r.title) + '</textarea>') +
             '<textarea class="cp-memo" rows="1" maxlength="100" data-f="memo" placeholder="메모 (예: 예약번호, 준비할 것)" aria-label="메모">' + esc(r.memo) + '</textarea>' +
             chipsHtml(rowTags(r)) +
+            pvBox(r) +
             '</div>' +
             '<div class="cp-btns">' +
             '<button type="button" class="cp-ib" data-act="up" aria-label="위로">↑</button>' +
@@ -576,6 +642,7 @@
         root.innerHTML = h;
         mmAttach();
         fitAll();
+        pvKick();
         updateDateNote();
         if (cfg.hasFest && P.fest) updateFest();
     }
