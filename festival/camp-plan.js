@@ -14,6 +14,10 @@
  *  - 입구: window.HohoCampPlan.open(champ, { mode: 'camp' | 'day' })  (mode 생략 = 'camp') — champ = { contentid, title, addr, lat?, lng?, tel?/_tel?, fee?, hours?, placeType?, costTag?, _near? }
  *          champ._near 는 nearby-pick.js 의 onPicks 콜백이 채운다([{ title, km, placeType, contentid }]).
  *
+ * [ADD] 2026-12-23 대중교통 길찾기 버튼: 각 날짜의 "🚗 카카오맵 길찾기" 옆 "🚌 대중교통 길찾기" — 그날 위치가 있는 장소를 순서대로 구간(A→B, B→C…)으로 나눠 구간마다 카카오맵 대중교통 길찾기 링크를 보여 준다.
+ *    (카카오맵 대중교통은 경유지를 못 넣어서 구간별로 따로 연다. 저장하는 데이터 없음 = 노선이 바뀌어도 틀릴 일이 없다.)
+ *    PC: https://map.kakao.com/link/by/traffic/이름,위도,경도/이름,위도,경도 (공식 길찾기 URL)
+ *    폰: https://m.map.kakao.com/scheme/route?sp=&ep=&by=publictransit (카카오 공식 URL 스킴; 카카오맵 앱이 없으면 웹이 열리는데 그땐 이동수단을 대중교통으로 바꿔야 할 수 있음)
  * [ADD] 2026-11-30 "🚑 갑자기 아플 때" 칸: 메모 위에 카카오맵 검색 링크 — 근처 응급실(일정 주소에서 시/구를 뽑아 "서울 노원구 응급실"로 검색), 폰에서만 "🎟️ 카카오맵 혜택"(앱, "혜택 모아보기 노원구"처럼 동네를 붙여 검색). 달빛어린이병원 버튼은 뺐다(2026-11-30). 링크만 건다(병원 데이터는 저장하지 않음).
  * [ADD] 2026-11-30 길찾기 버튼: 각 날짜의 "🏨 숙박 넣기" 옆 "🚗 카카오맵 길찾기" — 그날 일정 중 위치가 있는 장소를 순서대로 출발·경유지·도착으로 묶어 카카오맵 길찾기를 연다.
  *    폰: https://m.map.kakao.com/scheme/route?sp=&vp=&vp2=…&ep=&by=car (카카오 공식 URL 스킴, 경유지 최대 5곳 = 장소 최대 7곳). PC 웹 카카오맵은 링크로 경유지를 못 넣어서 출발→도착만 열고 경유지 이름을 안내한다.
@@ -684,6 +688,7 @@
                 ' <button type="button" class="cp-btn small" data-act="parkopen" data-day="' + d + '">🅿️ 주차장 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="stayopen" data-day="' + d + '">🏨 숙박 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="route" data-day="' + d + '">🚗 카카오맵 길찾기</button>' +
+                ' <button type="button" class="cp-btn small" data-act="transit" data-day="' + d + '">🚌 대중교통 길찾기</button>' +
                 '<div id="cpRouteNote' + d + '" class="cp-sub" style="display:none;margin:8px 0 0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px" role="status"></div>';
             if (mealUI && mealUI.day === d) h += '<div id="cpMeal" class="cp-meal">' + mealInner() + '</div>';
         }
@@ -1518,6 +1523,29 @@
         }
         routeNote(d, h);
     }
+    // [ADD] 2026-12-23 대중교통: 구간(앞 장소 → 다음 장소)마다 카카오맵 대중교통 길찾기 링크
+    function transitLegUrl(a, b, phone) {
+        if (phone) return 'https://m.map.kakao.com/scheme/route?sp=' + ll(a) + '&ep=' + ll(b) + '&by=publictransit';
+        return 'https://map.kakao.com/link/by/traffic/' + encodeURIComponent(a.name.replace(/[,\/]/g, ' ')) + ',' + ll(a) + '/' + encodeURIComponent(b.name.replace(/[,\/]/g, ' ')) + ',' + ll(b);
+    }
+    function transitOpen(d) {
+        var pts = routePts(d);
+        if (pts.length < 2) {
+            routeNote(d, '위치가 있는 장소가 2곳 이상 있어야 대중교통 길찾기를 열 수 있어요. 장소를 직접 써서 넣은 줄은 위치 정보가 없어요. "일정 추가"나 "식당·카페 넣기"에서 검색해 넣으면 위치가 같이 들어가요.');
+            return;
+        }
+        var phone = isPhone(), st = 'display:block;text-decoration:none;color:#334155;margin:6px 0 0;text-align:left';
+        var h = '<b style="color:#334155">🚌 대중교통 길찾기 · 구간별</b><br>카카오맵 대중교통은 경유지를 넣을 수 없어서 구간마다 따로 열어요. 누르면 카카오맵이 새로 열려요.';
+        for (var i = 0; i < pts.length - 1; i++) {
+            h += '<a class="cp-btn small" style="' + st + '" href="' + esc(transitLegUrl(pts[i], pts[i + 1], phone)) + '" target="_blank" rel="noopener">' +
+                (i + 1) + '구간 · ' + esc(pts[i].name) + ' → ' + esc(pts[i + 1].name) + '</a>';
+        }
+        h += '<div style="margin-top:6px">' + (phone
+            ? '카카오맵 앱이 열려요. 앱이 없어서 웹이 열리면 이동수단을 "대중교통"으로 바꿔 주세요.'
+            : '출발·도착 장소가 채워진 카카오맵이 열려요. 출발 시각은 카카오맵에서 바꿀 수 있어요.') +
+            ' 실제 노선·막차·환승은 카카오맵이 보여 주는 기준이에요.</div>';
+        routeNote(d, h);
+    }
     function routeCopy(d) {
         var u = routeLast[d];
         if (!u) return;
@@ -1668,6 +1696,9 @@
             return;
         } else if (act === 'route') {
             routeOpen(+t.getAttribute('data-day'));
+            return;
+        } else if (act === 'transit') {
+            transitOpen(+t.getAttribute('data-day'));
             return;
         } else if (act === 'routecopy') {
             routeCopy(+t.getAttribute('data-day'));

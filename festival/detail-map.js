@@ -8,6 +8,13 @@
  *    지도를 누르면 카카오맵(길찾기 가능)이 새 창으로 열린다(아래 "지도에서 보기" 버튼과 같은 주소).
  *  - SDK 를 못 불러오거나 7초 안에 안 그려지면 지도 칸만 숨긴다(버튼은 그대로 남는다).
  *  - 카카오 JS 키는 festival/explore-map.js 와 같은 것(등록된 도메인에서만 동작).
+ *
+ * [ADD] 2026-12-23 "🚌 대중교통으로 가기" 버튼 — 상세페이지(654곳)를 다시 만들지 않으려고 이 공용 파일이 버튼을 직접 끼워 넣는다.
+ *  - 위쪽 빠른 버튼 줄(.pq-btns)과 "위치" 칸의 "지도에서 보기 →" 옆에 넣는다(이미 있으면 다시 넣지 않는다).
+ *  - 데이터를 저장하지 않는다 = 노선·시간표가 바뀌어도 틀릴 일이 없다. 카카오맵이 실시간으로 계산해 보여 준다.
+ *  - PC: https://map.kakao.com/link/to/이름,위도,경도  (공식 길찾기 URL — 도착지만 채워 열림, 출발지는 카카오맵에서 입력)
+ *  - 폰: https://m.map.kakao.com/scheme/route?ep=위도,경도&by=publictransit  (카카오 공식 URL 스킴, 출발지 생략 = 내 위치.
+ *        카카오맵 앱이 없어서 웹이 열리면 이동수단을 "대중교통"으로 바꿔야 할 수 있다)
  */
 (function () {
     'use strict';
@@ -23,6 +30,35 @@
     if (!isFinite(lat) || !isFinite(lng)) { box.style.display = 'none'; return; }
 
     function fail() { box.style.display = 'none'; }
+
+    // ── [ADD] 2026-12-23 대중교통 버튼 ──
+    function isPhone() { var u = navigator.userAgent || ''; return /Android|iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
+    function transitUrl() {
+        if (isPhone()) return 'https://m.map.kakao.com/scheme/route?ep=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '&by=publictransit';
+        return 'https://map.kakao.com/link/to/' + encodeURIComponent(String(title || '장소').replace(/[,\/]/g, ' ')) + ',' + lat + ',' + lng;
+    }
+    function addTransitButtons() {
+        try {
+            var url = transitUrl();
+            var q = document.querySelector('.pq-btns');
+            if (q && !q.querySelector('[data-transit]')) {
+                var a = document.createElement('a');
+                a.className = 'pq-btn'; a.setAttribute('data-transit', '1');
+                a.href = url; a.target = '_blank'; a.rel = 'noopener';
+                a.textContent = '🚌 대중교통으로 가기';
+                q.appendChild(a);
+            }
+            var link = box.parentNode && box.parentNode.querySelector('a.detail-link');
+            if (link && link.parentNode && !box.parentNode.querySelector('[data-transit-link]')) {
+                var d = document.createElement('div');
+                d.style.marginTop = '8px';
+                d.innerHTML = '<a class="detail-link" data-transit-link="1" target="_blank" rel="noopener">🚌 대중교통으로 가기 →</a>' +
+                    '<div style="font-size:12px;color:#64748b;margin-top:4px;line-height:1.5">카카오맵이 열려요. 노선·시간은 카카오맵 기준이에요.</div>';
+                d.firstChild.href = url;
+                link.parentNode.parentNode.insertBefore(d, link.parentNode.nextSibling);
+            }
+        } catch (e) { /* 버튼만 못 넣고 넘어간다 */ }
+    }
 
     function draw() {
         try {
@@ -54,6 +90,8 @@
         var timer = setTimeout(function () { if (!box.getAttribute('data-ok')) fail(); }, 7000);
         withKakao(function () { clearTimeout(timer); draw(); });
     }
+
+    addTransitButtons();
 
     // 모양: 높이를 미리 잡아 두어(레이아웃이 밀리지 않게) 지도가 그려지면 그 자리에 들어간다.
     var wrapStart = href ? '<a class="pm-a" href="' + href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" aria-label="' + title.replace(/"/g, '&quot;') + ' 카카오맵에서 크게 보기">' : '<div class="pm-a">';
