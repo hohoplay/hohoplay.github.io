@@ -24,6 +24,7 @@
 실행: python scripts/fetch_bus_stops.py
 """
 import datetime
+import http.client
 import json
 import math
 import os
@@ -42,7 +43,7 @@ DAILY_BUDGET = int(os.environ.get('BUS_DAILY_BUDGET', '850'))
 MAX_DIST_M = float(os.environ.get('BUS_MAX_DIST_M', '700'))
 MAX_STOPS = int(os.environ.get('BUS_MAX_STOPS', '3'))
 REFRESH_DAYS = int(os.environ.get('BUS_REFRESH_DAYS', '90'))
-GAP_SEC = 0.15
+GAP_SEC = 0.3        # 호출 사이 간격(너무 빠르면 서버가 연결을 끊는 경우가 있어 여유를 둔다)
 MAX_ROUTES_PER_STOP = 8
 SRC = '국토교통부 국가대중교통정보센터(TAGO)'
 
@@ -85,12 +86,23 @@ class Api:
                 return self.parse(text)
             except Stop:
                 raise
-            except (urllib.error.URLError, TimeoutError, ValueError) as e:
-                last = e
-                time.sleep(1.5 * (attempt + 1))
-                if self.calls >= DAILY_BUDGET:
-                    break
-        raise ValueError('호출 실패: %s' % last)
+            except urllib.error.HTTPError as e:     # 4xx·5xx 응답: 내용 앞부분을 로그에 남긴다
+                body = ''
+                try:
+                    body = e.read().decode('utf-8', 'replace')[:200]
+                except Exception:
+                    pass
+                if e.code in (401, 403):
+                    raise Stop('접근이 거부됐어요(HTTP %s) — 인증키·활용신청 승인 여부를 확인하세요. %s' % (e.code, body))
+                last = 'HTTP %s %s' % (e.code, body)
+                time.sleep(3.0 * (attempt + 1))
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                # 연결이 중간에 끊기는 경우(RemoteDisconnected 등)와 시간 초과, 이상한 응답을 모두 여기서 다시 시도한다
+                last = '%s: %s' % (type(e).__name__, e)
+                time.sleep(3.0 * (attempt + 1))
+            if self.calls >= DAILY_BUDGET:
+                break
+        raise ValueError('호출 실패(%s) %s' % (op, last))
 
     @staticmethod
     def parse(text):
@@ -246,6 +258,7 @@ def main():
     api = Api(key)
     done = changed = empty = 0
     notice = ''
+    fail_streak = 0
     for _, _, cid, p in todo:
         try:
             stops = process_place(api, cache, p)
@@ -254,7 +267,12 @@ def main():
             break
         except ValueError as e:
             print('건너뜀 %s: %s' % (cid, e))
+            fail_streak += 1
+            if fail_streak >= 5:        # 계속 실패하면 호출만 낭비하므로 멈추고 이유를 남긴다
+                notice = '연속 %d번 실패해서 멈춰요. 마지막 오류: %s' % (fail_streak, e)
+                break
             continue
+        fail_streak = 0
         out = {'id': cid, 'checked': now.isoformat(), 'src': SRC, 'stops': stops}
         if write_if_changed(os.path.join(OUT_DIR, cid + '.json'), out):
             changed += 1
@@ -266,8 +284,8 @@ def main():
     print('완료 %d곳(정류장 없음 %d곳), 파일 변경 %d개, API 호출 %d회' % (done, empty, changed, api.calls))
     if notice:
         print('멈춤: ' + notice)
-        if '인증키' in notice or '접근 거부' in notice:
-            return 2 if done == 0 else 0
+        if done == 0 and ('인증키' in notice or '접근' in notice or '연속' in notice):
+            return 2      # 한 곳도 못 했으면 워크플로를 빨갛게 만들어 눈에 띄게 한다
     return 0
 
 
