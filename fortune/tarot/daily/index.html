@@ -1666,9 +1666,9 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
  function show(quiet){
   var c=S.card,su=suitOf(c);
   var holder=document.getElementById('td-one-host');
-  holder.innerHTML='<div class="td-one"><div class="tarot-card'+(c.isReversed?' t-reversed':'')+' t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
+  holder.innerHTML='<div class="td-one"><div class="tarot-card'+(c.isReversed?' t-reversed':'')+' t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap">'+(window.HoHoTarotImg?HoHoTarotImg.faceHtml(c,c.isReversed):'<div class="tarot-emoji">'+(c.emoji||'🃏')+'</div>')+'</div></div>'
    +'<div class="tarot-text-wrap"><div class="tarot-name">'+esc(c.card_name||'')+'</div><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
-   +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span></div></div></div></div>';
+   +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span>'+(window.HoHoTarotImg?HoHoTarotImg.hintHtml():'')+'</div></div></div></div>';
   var ctrl=document.getElementById('td-ctrl');if(ctrl) ctrl.style.display='none';
   var chips=kw(c).slice(0,3).map(function(k){return '<span class="td-chip">'+esc(k)+'</span>';}).join('');
   var host=document.getElementById('td-result');

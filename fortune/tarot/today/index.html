@@ -1574,7 +1574,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 
  /* 카드 한 장의 앞면. 나중에 카드 이미지를 넣을 때는 이 함수만 바꾸면 된다. */
  function cardFace(c){
-  return '<div class="tarot-card'+(c.isReversed?' t-reversed':'')+' t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap"><div class="tarot-emoji">'+(c.emoji||'🃏')+'</div></div></div>'
+  return '<div class="tarot-card'+(c.isReversed?' t-reversed':'')+' t-revealed"><div class="tarot-card-face"><div class="tarot-img-wrap"><div class="tarot-emoji-wrap">'+(window.HoHoTarotImg?HoHoTarotImg.faceHtml(c,c.isReversed):'<div class="tarot-emoji">'+(c.emoji||'🃏')+'</div>')+'</div></div>'
    +'<div class="tarot-text-wrap"><div class="tarot-name-ko">'+esc(c.card_name_ko||'')+'</div>'
    +'<span class="tarot-dir '+(c.isReversed?'t-rev':'t-up')+'">'+(c.isReversed?'🔄 역방향':'✨ 정방향')+'</span></div></div></div>';
  }
@@ -1583,8 +1583,8 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   var ps=explain(cards,n).map(function(t){return '<p>'+esc(t)+'</p>';}).join('');
   return '<section class="tt-pile'+(mine?' tt-mine':'')+'" id="tt-pile-'+n+'" aria-label="'+n+'번 풀이">'
    +'<div class="tt-ph"><span class="tt-ph-n">'+n+'</span><span class="tt-ph-t">'+(mine?'내가 고른 '+n+'번':n+'번')+'</span></div>'
-   +'<div class="tt-cards">'+cards.map(cardFace).join('')+'</div>'
-   +'<div class="tt-cap">'+cap+'</div>'
+   +'<div class="tt-cards" data-tz-group="'+n+'">'+cards.map(cardFace).join('')+'</div>'
+   +(mine&&window.HoHoTarotImg?HoHoTarotImg.hintHtml():'')+'<div class="tt-cap">'+cap+'</div>'
    +'<div class="tt-box">'+ps+'</div></section>';
  }
 
@@ -1597,7 +1597,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
   +'.tt-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:.45rem;margin:0 0 1rem}'
   +'.tt-slot{display:flex;flex-direction:column;align-items:center;gap:.45rem;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}'
   +'.tt-sn{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;background:rgba(var(--tp-goldrgb,201,168,76),.15);border:1px solid rgba(var(--tp-goldrgb,201,168,76),.45);color:var(--tp-gold2,#e8c96a)}'
-  +'.tt-sc{width:100%;aspect-ratio:2/3.1;border-radius:10px;border:1px solid rgba(var(--tp-goldrgb,201,168,76),.35);background:linear-gradient(160deg,#4d2f98,#2a1552);display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#e8c96a;transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:0 2px 8px var(--tp-shadow,rgba(0,0,0,.5))}'
+  +'.tt-sc{width:100%;aspect-ratio:1/1.6;border-radius:6%/3.8%;border:0;background:url(/img/tarot/s/back.webp?v=20261223a) center/100% 100% no-repeat,linear-gradient(160deg,#4d2f98,#2a1552);display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:transparent;transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:0 2px 8px var(--tp-shadow,rgba(0,0,0,.5))}'
   +'.tt-slot:hover .tt-sc{transform:translateY(-3px)}'
   +'.tt-slot.on .tt-sc{border-color:var(--tp-gold2,#e8c96a);box-shadow:0 0 0 2px rgba(var(--tp-gold2rgb,232,201,106),.5),0 6px 16px rgba(120,60,200,.35);transform:translateY(-5px)}'
   +'.tt-slot.on .tt-sn{background:var(--tp-gold,#c9a84c);color:#fff;border-color:var(--tp-gold,#c9a84c)}'
