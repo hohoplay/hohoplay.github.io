@@ -15,6 +15,11 @@
  *  - PC: https://map.kakao.com/link/to/이름,위도,경도  (공식 길찾기 URL — 도착지만 채워 열림, 출발지는 카카오맵에서 입력)
  *  - 폰: https://m.map.kakao.com/scheme/route?ep=위도,경도&by=publictransit  (카카오 공식 URL 스킴, 출발지 생략 = 내 위치.
  *        카카오맵 앱이 없어서 웹이 열리면 이동수단을 "대중교통"으로 바꿔야 할 수 있다)
+ *
+ * [ADD] 2026-12-23 "🚏 가까운 버스 정류장" 칸 — data/bus/<contentid>.json (scripts/fetch_bus_stops.py 가 국토교통부 TAGO 정보로 만든다)을 읽어
+ *    "위치" 칸의 대중교통 링크 아래에 정류장 이름·직선거리·걸어서 시간·경유 버스 번호를 보여 준다.
+ *  - 파일이 없거나(아직 수집 전) 정류장이 없으면 아무것도 보여 주지 않는다(없는 정보를 지어내지 않는다).
+ *  - 직선거리 기준이라는 것, 출처(TAGO)·확인일, "운행 여부·시간은 카카오맵에서 확인"을 칸 안에 같이 적는다.
  */
 (function () {
     'use strict';
@@ -36,6 +41,44 @@
     function transitUrl() {
         if (isPhone()) return 'https://m.map.kakao.com/scheme/route?ep=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '&by=publictransit';
         return 'https://map.kakao.com/link/to/' + encodeURIComponent(String(title || '장소').replace(/[,\/]/g, ' ')) + ',' + lat + ',' + lng;
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function placeId() {
+        var n = document.getElementById('nearby-pick');
+        var id = n && n.getAttribute('data-id');
+        if (id && /^kids-\d+$/.test(id)) return id;
+        var m = /kids-\d+/.exec(location.pathname || '');
+        return m ? m[0] : '';
+    }
+    function showBus() {
+        try {
+            var id = placeId();
+            if (!id || !window.fetch) return;
+            fetch('/data/bus/' + id + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+                if (!d || !d.stops || !d.stops.length || document.getElementById('pt-bus')) return;
+                var h = '<div style="font-weight:800;font-size:14px;color:#111;margin-bottom:4px">🚏 가까운 버스 정류장</div>';
+                d.stops.forEach(function (s, i) {
+                    var min = Math.max(1, Math.round((+s.m || 0) / 65));
+                    h += '<div style="padding:8px 0;' + (i ? 'border-top:1px solid #e2e8f0;' : '') + 'font-size:14px;line-height:1.55;color:#334155">' +
+                        '<b style="color:#111">' + esc(s.nm) + '</b>' + (s.no ? ' <span style="color:#94a3b8">(' + esc(s.no) + ')</span>' : '') +
+                        '<div style="font-size:13px;color:#64748b">직선 약 ' + esc(s.m) + 'm · 걸어서 약 ' + min + '분</div>';
+                    if (s.routes && s.routes.length) {
+                        h += '<div style="margin-top:2px">🚌 ' + s.routes.map(function (r) { return '<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:999px;background:#eef2ff;color:#1a56c4;font-weight:700;font-size:13px">' + esc(r.no) + '</span>'; }).join('') +
+                            (s.more ? '<span style="font-size:12px;color:#94a3b8">외 ' + esc(s.more) + '개</span>' : '') + '</div>';
+                    }
+                    h += '</div>';
+                });
+                h += '<div style="font-size:12px;color:#64748b;line-height:1.6;margin-top:6px">직선거리 기준이라 실제로 걷는 거리는 더 길 수 있어요. 운행 여부·시간표·막차는 카카오맵에서 확인하세요.<br>' +
+                    '정류장·노선 정보: ' + esc(d.src || '국토교통부 국가대중교통정보센터(TAGO)') + (d.checked ? ' · 확인 ' + esc(d.checked) : '') + '</div>';
+                var wrap = document.createElement('div');
+                wrap.id = 'pt-bus';
+                wrap.style.cssText = 'margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px';
+                wrap.innerHTML = h;
+                var tb = box.parentNode.querySelector('[data-transit-link]');
+                var anchor = tb && tb.parentNode ? tb.parentNode : box;
+                anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+            }).catch(function () { /* 없으면 조용히 넘어간다 */ });
+        } catch (e) { /* 무시 */ }
     }
     function addTransitButtons() {
         try {
@@ -92,6 +135,7 @@
     }
 
     addTransitButtons();
+    showBus();
 
     // 모양: 높이를 미리 잡아 두어(레이아웃이 밀리지 않게) 지도가 그려지면 그 자리에 들어간다.
     var wrapStart = href ? '<a class="pm-a" href="' + href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" aria-label="' + title.replace(/"/g, '&quot;') + ' 카카오맵에서 크게 보기">' : '<div class="pm-a">';
