@@ -110,6 +110,10 @@ def build(shell, slug, region, plist, date):
                r'(<meta name="twitter:description" content=")[^"]*(">)'):
         s = re.sub(rx, lambda m: m.group(1) + desc + m.group(2), s, count=1)
     s = rte.apply_robots(s, slug)   # 2026-11-26: 얇은 글만 noindex, 나머지는 검색 허용(예전 2026-11-10 전체 noindex 번복)
+    # 2026-12-23: 위 og:description 치환은 틀에 og 태그가 없으면 조용히 건너뛴다 → 공유 미리보기 메타(og·twitter)를 이 글 값으로 새로 써 넣는다.
+    s, _og_msg = kct.ensure_share_meta(s)
+    if _og_msg != 'ok' and not _og_msg.startswith('skip:'):
+        print('  [경고] %s 공유 미리보기 메타를 넣지 못함: %s' % (slug, _og_msg))
     s = re.sub(r'(HOHO PLAY · )\d{4}\.\d{2}\.\d{2}', lambda m: m.group(1) + date, s, count=1)
     return s
 
