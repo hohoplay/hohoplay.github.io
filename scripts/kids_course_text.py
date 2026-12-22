@@ -111,6 +111,42 @@ def window(p):
     return o, cl
 
 
+_KO_TIME = re.compile(r'\d\s*시')
+_SEASONAL = re.compile(r'하절기|동절기|시즌|성수기|비수기|공연|계절')
+
+
+def close_time(p):
+    """운영시간 문구의 모든 'HH:MM~HH:MM' 이 같은 시각에 끝나고 계절·'N시' 표기가 없을 때만 닫는 분을 돌려준다.
+    (요일마다 여는 시각만 다른 곳, 예: '월~금 12:00~21:00, 토~일 11:00~21:00' → 21:00)  애매하면 None."""
+    h = (p.get('hours') or '')
+    if not h or '확인 필요' in h or '확인되지' in h or _SEASONAL.search(h) or _KO_TIME.search(h):
+        return None
+    r = _RANGE.findall(h)
+    if not r:
+        return None
+    closes = set()
+    for a, b, c, d in r:
+        o, cl = int(a) * 60 + int(b), int(c) * 60 + int(d)
+        if cl <= o:
+            return None
+        closes.add(cl)
+    return closes.pop() if len(closes) == 1 else None
+
+
+def closing(p):
+    """문 닫는 분: 시간대가 하나로 읽히면 그 값, 아니면 close_time(), 둘 다 안 되면 None."""
+    w = window(p)
+    return w[1] if w else close_time(p)
+
+
+def short_hours(p, closed):
+    """한 줄로 짧은 운영시간 문구(휴관 문구·'확인' 문구가 없는 것)만 그대로 보여 준다. 표에 '방문 전 확인'만 뜨는 걸 줄이려는 용도."""
+    h = (p.get('hours') or '').strip()
+    if closed or not h or len(h) > 40 or '확인' in h or '휴' in h or not re.search(r'\d{1,2}:\d{2}', h):
+        return ''
+    return h
+
+
 def hm(mins):
     return '%02d:%02d' % (mins // 60, mins % 60)
 
@@ -390,6 +426,10 @@ def _time_cell(p):
     bits = []
     if w:
         bits.append('%s~%s' % (hm(w[0]), hm(w[1])))
+    else:
+        sh = short_hours(p, days)
+        if sh:
+            bits.append(sh)
     if days:
         bits.append(' · '.join('%s요일 휴관' % x for x in rte.DAYS if x in days))
     return esc(' · '.join(bits)) if bits else '방문 전 확인'
@@ -442,22 +482,34 @@ def build_kg(region, entries, ym):
     o.append('<h2 style="%s">%s 코스는 어떤 순서로 다니면 되나요?</h2>' % (H2_OUT, R))
     drows = []
     mx = 0.0
-    for i in range(n):
-        if i == 0:
+    # [2026-12-23] 장소가 PATH_MAX_N 곳 이하이면 위 "추천 동선"과 같은 순서(가장 짧게 잇는 순서)로 적는다.
+    # 예전에는 글에 실린 장소 순서(데이터 순서)로 적어서, 동선 구간의 ①②③…과 표 3의 순서가 서로 달랐다.
+    routed = 2 <= n <= rte.PATH_MAX_N
+    if routed:
+        dm = [[rte.hav(pl[i], pl[j]) for j in range(n)] for i in range(n)]
+        order, _tot = rte.best_order(list(range(n)), dm)
+    else:
+        order = list(range(n))
+    circ = '①②③④⑤⑥⑦⑧'
+    for k, i in enumerate(order):
+        if k == 0:
             dist = '출발'
         else:
-            km = rte.hav(pl[i - 1], pl[i])
+            km = rte.hav(pl[order[k - 1]], pl[i])
             mx = max(mx, km)
             dist = esc('이전 장소에서 ' + dist_phrase(km))
-        w = window(pl[i])
-        drows.append([str(i + 1), esc(names[i]), dist, ('%s에 닫음' % hm(w[1])) if w else '시간 확인 필요'])
-    first = '아래 표는 이 글의 장소 순서를 기준으로 이전 장소와의 거리와 문 닫는 시간을 정리한 것입니다.'
+        cl = closing(pl[i])
+        drows.append([circ[k] if routed else str(k + 1), esc(names[i]), dist, ('%s에 닫음' % hm(cl)) if cl else '시간 확인 필요'])
+    if routed:
+        first = '아래 표는 앞의 "추천 동선"과 같은 순서(가장 짧게 잇는 순서)로 이전 장소와의 거리와 문 닫는 시간을 정리한 것입니다.'
+    else:
+        first = '아래 표는 이 글의 장소 순서를 기준으로 이전 장소와의 거리와 문 닫는 시간을 정리한 것입니다.'
     o.append('<p>%s</p>' % first)
-    o.append(_table('표 3. 방문 순서별 이동 거리와 문 닫는 시간', ['순서', '장소', '이동', '문 닫는 시간'], drows))
+    o.append(_table('표 3. %s이동 거리와 문 닫는 시간' % ('추천 동선 순서별 ' if routed else '방문 순서별 '), ['순서', '장소', '이동', '문 닫는 시간'], drows))
     # FAQ
     faq = []
     faq.append(('%s 코스는 하루에 다 돌 수 있나요?' % region,
-                '%s 코스는 모두 %d곳이고, 이 글의 순서대로 이동할 때 가장 긴 구간은 %s예요. 한 번에 다 도는 것보다 실내 1곳과 야외 1곳처럼 2~3곳을 고르는 편이 아이와 다니기에 무리가 적어요.' % (R, n, esc(dist_phrase(mx)))) if n >= 2 else None)
+                '%s 코스는 모두 %d곳이고, %s대로 이동할 때 가장 긴 구간은 %s예요. 한 번에 다 도는 것보다 실내 1곳과 야외 1곳처럼 2~3곳을 고르는 편이 아이와 다니기에 무리가 적어요.' % (R, n, '추천 동선 순서' if routed else '이 글의 순서', esc(dist_phrase(mx)))) if n >= 2 else None)
     by_day = {}
     for i, (c, ok) in enumerate(d['closed']):
         for day in c:
@@ -515,3 +567,53 @@ def ensure_noindex(page):
     if 'name="robots"' in page:
         return page
     return _CANON_RE.sub(lambda m: m.group(1) + '\n' + m.group(2) + ROBOTS_NOINDEX, page, count=1)
+
+
+# ── 5) 공유 미리보기(og·twitter) 메타 ([2026-12-23] 추가) ─────────────────────────────────────────
+# 코스 글 틀에 og:*·twitter:* 메타가 아예 없어서 카카오톡·SNS에 링크를 공유하면 사진·제목이 뜨지 않았다.
+# (build_kids_course_pages.py 의 og:description 치환도 틀에 태그가 없어 조용히 건너뛰고 있었다.)
+# 제목·설명·주소는 그 글의 <h1>·<meta name="description">·canonical 에서 읽고, 이미지는 사이트 대표 이미지를 쓴다
+# (상세 페이지 festival/detail/*.html 과 같은 이미지. 장소 사진은 외부 서버 주소라 공유 미리보기에 쓰지 않는다).
+OG_START = '<!--og:v1-->'
+OG_END = '<!--/og:v1-->'
+OG_IMAGE = 'https://hohoplaylab.com/data/og-home.png'
+_OG_BLOCK_RE = re.compile(r'[ \t]*' + re.escape(OG_START) + r'.*?' + re.escape(OG_END) + r'\n?', re.S)
+_H1_RE = re.compile(r'<h1[^>]*>(.*?)</h1>', re.S)
+_DESC_RE = re.compile(r'<meta name="description" content="([^"]*)">')
+
+
+def ensure_share_meta(page):
+    """canonical 링크 바로 아래에 공유 미리보기 메타 구간(<!--og:v1-->…<!--/og:v1-->)을 넣거나 새 값으로 다시 쓴다.
+    (page, 메시지) 를 돌려준다. 메시지가 'ok' 이면 정상, 'skip:' 로 시작하면 이미 직접 넣은 메타가 있어 그대로 둔 것,
+    그 밖에는 메타를 못 만든 것(page 는 그대로). 멱등."""
+    cm = re.search(r'([ \t]*)<link rel="canonical" href="([^"]+)">', page)
+    hm_ = _H1_RE.search(page)
+    dm = _DESC_RE.search(page)
+    if not (cm and hm_ and dm):
+        return page, 'canonical·h1·description 중 없는 것이 있음'
+    base = _OG_BLOCK_RE.sub('', page)
+    if re.search(r'<meta (?:property|name)="(?:og|twitter):', base):
+        return page, 'skip: 구간 밖에 이미 og/twitter 메타가 있어 그대로 둠(중복 방지)'
+    title = html_lib.unescape(re.sub(r'<[^>]+>', '', hm_.group(1))).strip()
+    ind = cm.group(1)
+    url = cm.group(2)
+    desc = dm.group(1)                       # 이미 HTML 이스케이프된 값 그대로 쓴다
+    q = lambda s: html_lib.escape(s, quote=True)
+    lines = [OG_START,
+             '<meta property="og:type" content="article">',
+             '<meta property="og:site_name" content="HOHO PLAY">',
+             '<meta property="og:title" content="%s">' % q(title),
+             '<meta property="og:description" content="%s">' % desc,
+             '<meta property="og:url" content="%s">' % q(url),
+             '<meta property="og:image" content="%s">' % OG_IMAGE,
+             '<meta property="og:image:width" content="1200">',
+             '<meta property="og:image:height" content="630">',
+             '<meta name="twitter:card" content="summary_large_image">',
+             '<meta name="twitter:title" content="%s">' % q(title),
+             '<meta name="twitter:description" content="%s">' % desc,
+             '<meta name="twitter:image" content="%s">' % OG_IMAGE,
+             OG_END]
+    block = '\n'.join(ind + ln for ln in lines)
+    cm2 = re.search(r'([ \t]*)<link rel="canonical" href="[^"]+">', base)
+    out = base[:cm2.end()] + '\n' + block + base[cm2.end():]
+    return out, 'ok'
