@@ -1,0 +1,50 @@
+# 아이랑 나들이 장소별 "가까운 버스 정류장·경유 노선" 수집 (국토교통부 TAGO 버스정류소정보)
+#  - 매일 한 번(새벽) 돌면서 하루 호출 예산 안에서 아직 안 한 장소부터 이어서 채운다. 다 채워지면 호출이 거의 없다.
+#  - 결과: data/bus/<contentid>.json (장소별), data/bus_routes_cache.json (정류소 경유노선 캐시)
+#  - 필요한 Secret: TAGO_API_KEY (공공데이터포털 "국토교통부_(TAGO)_버스정류소정보" 활용신청 후 받은 일반 인증키(Decoding)).
+#    없으면 TOUR_API_KEY 를 대신 쓴다(같은 포털 계정이면 같은 키가 통하지만, 이 서비스를 따로 활용신청해야 한다).
+#  - 다른 워크플로와 같은 시각에 push 가 겹쳐 실패하지 않도록 push 전에 pull --rebase 를 하고, 실패하면 한 번 더 시도한다.
+name: Fetch Bus Stops
+
+on:
+  schedule:
+    - cron: '23 18 * * *'   # 매일 03:23 (한국시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-bus-stops
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 정류장 수집
+        env:
+          TAGO_API_KEY: ${{ secrets.TAGO_API_KEY }}
+          TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
+        run: python3 scripts/fetch_bus_stops.py
+
+      - name: 변경사항 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -d data/bus ] && git add data/bus
+          [ -f data/bus_routes_cache.json ] && git add data/bus_routes_cache.json
+          if git diff --cached --quiet; then
+            echo "바뀐 파일 없음"
+            exit 0
+          fi
+          git commit -m "Update bus stops data"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep 5
+          done
+          echo "push 실패"
+          exit 1
