@@ -308,6 +308,10 @@
             '#campPlan .cp-add textarea{flex:1 1 auto;width:auto;min-width:0}' +
             '#campPlan .cp-title{font-weight:800}' +
             '#campPlan .cp-title.cp-lock{background:#f8fafc;border-color:#e2e8f0;color:#1e293b;cursor:default;caret-color:transparent}' +
+            '#campPlan .cp-why{margin:12px 0;padding:12px 14px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:14px;font-size:13px;line-height:1.65;color:#1e293b;word-break:keep-all;overflow-wrap:anywhere}' +
+            '#campPlan .cp-why b.t{display:block;font-size:14px;margin-bottom:4px;color:#3730a3}' +
+            '#campPlan .cp-why p{margin:0 0 4px}' +
+            '#campPlan .cp-why p.f{margin:6px 0 0;font-size:11.5px;color:#64748b}' +
             '#campPlan .cp-pv:empty{display:none}' +
             '#campPlan .cp-pv{margin:6px 0 0;font-size:12px;line-height:1.5;color:#475569}' +
             '#campPlan .cp-pv .cp-vote{display:flex;flex-wrap:wrap;align-items:center;gap:5px}' +
@@ -483,6 +487,101 @@
         });
         Promise.all(jobs).then(function () { pvBusy = false; pvPaint(); pvKick(); }, function () { pvBusy = false; });
     }
+    // [ADD] 2026-12-23: 코스 일정표 맨 위 "이 코스는 이렇게 짰어요" — 글을 따로 쓰지 않고, 지금 일정 순서와 장소 자료(/data/kids_places.json)에서
+    //   계산되는 사실만 보여 준다: 이동 거리(직선) · 문 닫는 시간 순서 · 실내/실외 · 요금. 자료가 없거나 알 수 없는 항목은 그 줄을 통째로 뺀다(추측해 쓰지 않음).
+    //   운영시간이 장소마다 한 가지 끝나는 시각으로 읽힐 때만 쓴다(계절·요일마다 달라 보이면 뺀다). 순서를 바꾸면 같이 바뀐다.
+    var kpMap = null, kpBusy = false;
+    function kpKick() {
+        if (kpMap || kpBusy) return;
+        kpBusy = true;
+        fetch('/data/kids_places.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (a) {
+            var m = {};
+            (Array.isArray(a) ? a : []).forEach(function (x) { if (x && x.contentid) m[x.contentid] = { pt: x.placeType || '', ct: x.costTag || '', hr: x.hours || '' }; });
+            kpMap = m; kpBusy = false; whyPaint();
+        }).catch(function () { kpMap = {}; kpBusy = false; });
+    }
+    function closeMin(hr) {
+        var re = /(\d{1,2}):(\d{2})\s*[~∼\-]\s*(\d{1,2}):(\d{2})/g, m, ends = [];
+        while ((m = re.exec(String(hr || '')))) { var e = +m[3] * 60 + +m[4]; if (+m[3] <= 24 && +m[4] < 60 && ends.indexOf(e) < 0) ends.push(e); }
+        return ends.length === 1 ? ends[0] : null;
+    }
+    function hm(t) { return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2); }
+    var CIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+    function whyInner() {
+        var st = [];
+        P.rows.forEach(function (r) {
+            var id = rowPid(r);
+            if (!PV_ID.test(id) || r.k === 'in' || r.k === 'out') return;
+            var la = +r.lat, ln = +r.lng, ok = r.lat != null && r.lat !== '' && r.lng != null && r.lng !== '' && isFinite(la) && isFinite(ln) && la && ln;
+            st.push({ id: id, day: r.day, name: String(r.title || '').replace(/^\S+\s/, '').trim(), la: ok ? la : null, ln: ok ? ln : null, k: kpMap && kpMap[id] || null });
+        });
+        if (st.length < 2) return '';
+        var n = Math.min(st.length, CIRC.length), L = [], i;
+        st = st.slice(0, n);
+        var nm = function (i) { return CIRC[i] + ' ' + st[i].name; };
+        // 이동 거리(직선): 같은 날 이웃한 장소 사이
+        var hops = [], tot = 0;
+        for (i = 1; i < n; i++) {
+            if (st[i].day === st[i - 1].day && st[i].la != null && st[i - 1].la != null) {
+                var d = kmBetween(st[i - 1].la, st[i - 1].ln, st[i].la, st[i].ln); hops.push({ i: i, d: d }); tot += d;
+            }
+        }
+        if (hops.length === n - 1) {
+            var mx = hops[0]; hops.forEach(function (h) { if (h.d > mx.d) mx = h; });
+            var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '') + 'km'; };
+            if (mx.d <= 1.5) L.push('🚗 모든 구간이 직선거리 1.5km 안쪽이라 이동이 짧아요. 장소를 다 거쳐도 합계 약 ' + f1(tot) + '예요.');
+            else L.push('🚗 직선거리로 합계 약 ' + f1(tot) + '예요. 가장 먼 구간은 ' + CIRC[mx.i - 1] + '→' + CIRC[mx.i] + ' 약 ' + f1(mx.d) + '이고, 나머지는 ' + hops.filter(function (h) { return h !== mx; }).map(function (h) { return f1(h.d); }).join('·') + '예요.');
+        }
+        if (kpMap) {
+            // 문 닫는 시간
+            var cl = st.map(function (x) { return x.k ? closeMin(x.k.hr) : null; });
+            var have = cl.filter(function (v) { return v != null; }).length;
+            if (have >= 2 && have === n) {
+                var asc = true, inv = -1;
+                for (i = 1; i < n; i++) { if (cl[i] < cl[i - 1]) { asc = false; if (inv < 0) inv = i; } }
+                var line = cl.map(function (v, j) { return CIRC[j] + ' ' + hm(v); }).join(' → ');
+                if (asc) L.push('⏰ 문 닫는 시간이 이른 곳부터 순서대로 가요: ' + line + ' (안내 기준)');
+                else L.push('⏰ 문 닫는 시간(안내 기준): ' + line + '. 앞 장소보다 먼저 닫는 곳이 있어요(' + nm(inv) + '). 시간을 맞춰 주세요.');
+            }
+            // 실내·실외
+            var kn = st.filter(function (x) { return x.k && x.k.pt; });
+            if (kn.length === n) {
+                var out = [], j;
+                for (j = 0; j < n; j++) if (st[j].k.pt !== '실내') out.push(CIRC[j] + ' ' + st[j].name);
+                if (!out.length) L.push('☔ ' + n + '곳 모두 실내라 비 오는 날·미세먼지 날에도 그대로 갈 수 있어요.');
+                else L.push('☔ 실외·실내외인 곳은 ' + out.join(', ') + '이에요. 날씨를 확인하고, 나머지는 실내예요.');
+            }
+            // 요금
+            var cn = st.filter(function (x) { return x.k && x.k.ct; });
+            if (cn.length === n) {
+                var free = 0, paid = [], unk = [];
+                st.forEach(function (x, j) {
+                    if (x.k.ct === '완전무료') free++;
+                    else if (/^유료/.test(x.k.ct)) paid.push(CIRC[j] + ' ' + x.name);
+                    else unk.push(CIRC[j] + ' ' + x.name);
+                });
+                var t = '💳 무료 ' + free + '곳';
+                if (paid.length) t += ', 유료(또는 조건부 무료) ' + paid.length + '곳(' + paid.join(', ') + ')';
+                if (unk.length) t += ', 요금 확인 필요 ' + unk.length + '곳(' + unk.join(', ') + ')';
+                L.push(t + '이에요.');
+            }
+        }
+        if (!L.length) return '';
+        return '<b class="t">🧭 이 코스는 이렇게 짰어요</b>' + L.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') +
+            '<p class="f">지금 일정 순서 기준이에요(순서를 바꾸면 같이 바뀌어요). 거리는 직선거리, 운영시간·요금은 바뀔 수 있으니 가기 전에 확인하세요.</p>';
+    }
+    function whyOn() { return /^hp_(course|shared)plan_v1$/.test(String(cfg && cfg.key || '')); }
+    function whyBox() {
+        if (!whyOn() || !P) return '';
+        var h = whyInner();
+        return h ? '<div class="cp-why" id="cpWhy">' + h + '</div>' : '';
+    }
+    function whyPaint() {
+        var el = root && $('cpWhy');
+        if (!el) { if (root && P && whyOn() && whyInner() && $('cpMMslot')) { var d = document.createElement('div'); d.className = 'cp-why'; d.id = 'cpWhy'; d.innerHTML = whyInner(); $('cpMMslot').parentNode.insertBefore(d, $('cpMMslot').nextSibling); } return; }
+        var h = whyInner();
+        if (h) el.innerHTML = h; else el.parentNode.removeChild(el);
+    }
     function chipsHtml(tags) {
         if (!tags || !tags.length) return '';
         var h = '<div class="cp-chips" aria-label="장소 정보">';
@@ -562,6 +661,7 @@
         h += '<p class="cp-sub">' + fill(cfg.sub) + '</p>';
 
         h += '<div id="cpMMslot" style="display:none"></div>';   // 코스 미니맵(번호 핀 + 점선)
+        h += whyBox();
 
         // 캠핑장 정보
         h += '<div class="cp-box"><div class="cp-cname">' + cfg.icon + ' ' + esc(cur.title) + '</div>';
@@ -642,6 +742,7 @@
         root.innerHTML = h;
         mmAttach();
         fitAll();
+        if (whyOn()) kpKick();
         pvKick();
         updateDateNote();
         if (cfg.hasFest && P.fest) updateFest();
