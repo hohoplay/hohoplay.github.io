@@ -53,9 +53,23 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if [ -f data/dolbom_knowledge_state.json ]; then
             git add data/dolbom_knowledge_state.json
-            git diff --staged --quiet || git commit -m "🌿 돌봄상식 발행 기록 업데이트 $(date +'%Y-%m-%d')"
-            git pull --rebase
-            git push
+            if git diff --staged --quiet; then
+              echo "ℹ️ 발행 기록에 변경이 없어 커밋을 생략합니다."
+              exit 0
+            fi
+            git commit -m "🌿 돌봄상식 발행 기록 업데이트 $(date +'%Y-%m-%d')"
+            # 다른 워크플로우와 동시에 푸시하면 한 번 거절될 수 있어 최대 5번까지 다시 시도합니다.
+            for i in 1 2 3 4 5; do
+              if git pull --rebase --autostash && git push; then
+                echo "✅ 발행 기록 푸시 완료 (시도 $i회)"
+                exit 0
+              fi
+              echo "⚠️ 푸시 실패 ($i/5) — 잠시 후 다시 시도합니다."
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 10))
+            done
+            echo "❌ 발행 기록 푸시에 5번 모두 실패했습니다. 글은 이미 발행되었으니 data/dolbom_knowledge_state.json 을 수동으로 확인해 주세요."
+            exit 1
           else
             echo "ℹ️ dolbom_knowledge_state.json 없음 — 이번 실행에서 발행 성공이 없었던 것으로 보입니다. 커밋 생략."
           fi
