@@ -324,6 +324,11 @@
             '#campPlan .cp-pv .cp-vc.warn{background:#fef3c7;color:#b45309}' +
             '#campPlan .cp-pv .cp-cm{margin-top:4px;color:#64748b;word-break:keep-all;overflow-wrap:anywhere}' +
             '#campPlan .cp-pv .cp-cm span{color:#94a3b8}' +
+            '#campPlan .cp-bus:empty{display:none}' +
+            '#campPlan .cp-bus{margin:6px 0 0;font-size:12px;line-height:1.55;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px}' +
+            '#campPlan .cp-bus b{color:#334155}' +
+            '#campPlan .cp-bus .cp-bn{display:inline-block;margin:2px 3px 0 0;padding:0 7px;border-radius:999px;background:#eef2ff;color:#1a56c4;font-weight:700}' +
+            '#campPlan .cp-bus .cp-bs{color:#94a3b8}' +
             '#campPlan .cp-memo{font-size:13px!important;color:#475569}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}' +
             '#campPlan .cp-bd{display:inline-block;font-size:11.5px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}' +
@@ -468,6 +473,41 @@
         if (!root) return;
         var a = root.querySelectorAll('.cp-pv');
         for (var i = 0; i < a.length; i++) a[i].innerHTML = pvInner(a[i].getAttribute('data-pid'));
+    }
+    // [ADD] 2026-12-23: 장소 줄 아래에 "가까운 버스 정류장 · 버스 번호"를 보여 준다(아이랑 나들이 장소 kids-번호만).
+    //   상세페이지와 같은 파일(/data/bus/kids-번호.json)을 읽기만 한다. 파일이 없거나 정류장이 없으면 아무것도 안 보인다.
+    //   화면에만 보이고 메모·공유 링크·인쇄에는 들어가지 않는다. 직선거리 기준이고 노선·시간은 카카오맵에서 확인하도록 안내한다.
+    var busData = {}, busBusy = false;
+    function busInner(pid) {
+        var d = busData[pid];
+        if (!d || !d.stops) return '';
+        var s = null;
+        for (var i = 0; i < d.stops.length; i++) { if (d.stops[i] && d.stops[i].routes && d.stops[i].routes.length) { s = d.stops[i]; break; } }
+        if (!s) return '';
+        var rs = s.routes.slice(0, 5), more = s.routes.length - rs.length + (+s.more || 0);
+        var min = Math.max(1, Math.round((+s.m || 0) / 65));
+        return '🚏 <b>' + esc(s.nm) + '</b> <span class="cp-bs">· 직선 약 ' + esc(s.m) + 'm · 걸어서 약 ' + min + '분</span><br>🚌 ' +
+            rs.map(function (r) { return '<span class="cp-bn">' + esc(r.no) + '</span>'; }).join('') + (more > 0 ? '<span class="cp-bs">외 ' + more + '개</span>' : '') +
+            '<br><span class="cp-bs">시간표·막차는 카카오맵에서 확인</span>';
+    }
+    function busBox(r) {
+        var pid = rowPid(r);
+        return PV_ID.test(pid) ? '<div class="cp-bus" data-pid="' + esc(pid) + '">' + busInner(pid) + '</div>' : '';
+    }
+    function busPaint() {
+        if (!root) return;
+        var a = root.querySelectorAll('.cp-bus');
+        for (var i = 0; i < a.length; i++) a[i].innerHTML = busInner(a[i].getAttribute('data-pid'));
+    }
+    function busKick() {
+        if (!P || busBusy || !window.fetch) return;
+        var ids = [];
+        P.rows.forEach(function (r) { var id = rowPid(r); if (PV_ID.test(id) && busData[id] === undefined && ids.indexOf(id) < 0) ids.push(id); });
+        if (!ids.length) return;
+        busBusy = true;
+        Promise.all(ids.slice(0, 12).map(function (id) {
+            return fetch('/data/bus/' + id + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { busData[id] = j || false; }).catch(function () { busData[id] = false; });
+        })).then(function () { busBusy = false; busPaint(); busKick(); }, function () { busBusy = false; });
     }
     function pvKick() {
         if (!P || pvBusy) return;
@@ -626,6 +666,7 @@
             '<textarea class="cp-memo" rows="1" maxlength="100" data-f="memo" placeholder="메모 (예: 예약번호, 준비할 것)" aria-label="메모">' + esc(r.memo) + '</textarea>' +
             chipsHtml(rowTags(r)) +
             pvBox(r) +
+            busBox(r) +
             '</div>' +
             '<div class="cp-btns">' +
             '<button type="button" class="cp-ib" data-act="up" aria-label="위로">↑</button>' +
@@ -749,6 +790,7 @@
         fitAll();
         if (whyOn()) kpKick();
         pvKick();
+        busKick();
         updateDateNote();
         if (cfg.hasFest && P.fest) updateFest();
     }
