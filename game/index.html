@@ -829,6 +829,49 @@
                 + '</section>';
         }
 
+        // ═══ 2026-12-24: 게임 업데이트 5개 + 게임 매거진 5개 (정적) ═══
+        // 갱신할 때는 아래 두 배열만 고치면 돼요. 업데이트는 각 게임 페이지 하단 "업데이트 내용", 매거진은 /blog/magazine/game/ 기준.
+        var HOME_UPDATES = [
+            { name: '호호사천성', href: '/hoho-tile-match.html', ver: 'v2.0.10', date: '2026-12-23', lines: [
+                '스테이지를 클리어하고 ‘나가기’로 돌아와도 다음 스테이지가 잠겨 있던 문제를 고쳤어요.',
+                '열린 스테이지가 이 기기에 저장돼서, 나갔다가 다시 들어와도 이어서 할 수 있어요.'] },
+            { name: '호호타자RPG', href: '/hoya-typing-rpg.html', ver: 'v2.0.8', date: '2026-12-23', lines: [
+                '게임 제목이 소문자로 보이던 것을 ‘호호타자RPG’로 바로잡았어요.',
+                '게임 방법 안내에서 범위 공격은 300코인, 스킬은 오른쪽 아래 버튼으로 쓴다고 바로잡았어요.'] },
+            { name: '호호사천성', href: '/hoho-tile-match.html', ver: 'v2.0.9', date: '2026-12-19', lines: [
+                '어느 쪽이 내 판인지 알 수 있게 ‘▲ AI 판’, ‘▼ 내 판’ 표시를 넣었어요.',
+                '플레이 화면 스크린샷을 새 화면으로 바꿨어요.'] },
+            { name: 'JELLY POP 7', href: '/jelly-pop-7.html', ver: 'v2.0.6', date: '2026-12-18', lines: [
+                '시작 화면에서 5분판·7분판·10분판을 고를 수 있어요. 기본은 10분판이에요.',
+                '최고 점수는 난이도와 시간판마다 따로 저장돼요.',
+                '다시 시작했을 때 판이 안 그려지던 문제를 고쳤어요.'] },
+            { name: '전체 게임 10종', href: '', ver: '', date: '2026-12-18', lines: [
+                '게임 제목 줄의 조회수 표시를 숨기고, 소개 박스 배경을 흰색으로 단순하게 했어요. 게임 규칙은 그대로예요.'] }
+        ];
+        var HOME_MAGAZINE = [
+            { id: 70, title: '도로가 바뀌는 레이싱 게임의 설계: 차선 수와 점수 구간으로 읽기', date: '2026.11.26', sum: '1986년 아웃런부터 1997년 그란 투리스모까지, 레이싱 게임은 ‘속도감’과 ‘판단 시간’의 균형으로 발전했어요.' },
+            { id: 69, title: '파밍·루팅·그라인딩 차이와 보상 구조: 코인 숫자로 계산해 보는 게임 성장', date: '2026.11.26', sum: '재미와 지루함의 차이는 보상이 얼마나 자주, 예측 불가능하게 나오느냐에서 갈려요.' },
+            { id: 38, title: '점심시간 10분에 할 미니게임 고르는 기준 4가지: 한 판 길이·중단 가능 여부·입력 장치·기록 저장', date: '2026.10.21', sum: '점심시간 10분에는 끝나는 시점이 정해진 게임부터 고르는 편이 맞아요.' },
+            { id: 35, title: '설치 없이 10분 안에 끝나는 웹게임, 기기와 시간에 따라 고르는 법', date: '2026.10.15', sum: '키보드 유무, 남은 시간, 기록을 남길지 순서로 고르면 중간에 끊기는 일을 줄일 수 있어요.' },
+            { id: 24, title: '몬스터를 잡고 보스를 쓰러뜨리는 구조: 레트로 액션에서 웹 RPG 타자 게임까지', date: '2026.10.10', sum: '1980~90년대 액션 게임의 목숨·보스·아이템 구조가 지금 웹 게임의 체력·보스·성장 카드로 이어져요.' }
+        ];
+        function buildHomeNews() {
+            var ups = HOME_UPDATES.map(function (u) {
+                var nm = u.href ? '<a href="' + u.href + '">' + u.name + '</a>' : '<span>' + u.name + '</span>';
+                return '<li class="hn-item"><div class="hn-top">' + nm + (u.ver ? '<span class="hn-ver">' + u.ver + '</span>' : '') + '<time class="hn-date">' + u.date + '</time></div>'
+                    + '<ul class="hn-lines">' + u.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></li>';
+            }).join('');
+            var mags = HOME_MAGAZINE.map(function (m) {
+                return '<li class="hn-item"><a class="hn-mt" href="/blog/magazine/' + m.id + '.html">' + m.title + '</a>'
+                    + '<p class="hn-ms">' + m.sum + '</p><time class="hn-date">' + m.date + '</time></li>';
+            }).join('');
+            return '<section class="hn-wrap" aria-label="게임 소식">'
+                + '<div class="hn-box"><h2 class="hn-h">🛠️ 게임 업데이트</h2><ul class="hn-list">' + ups + '</ul></div>'
+                + '<div class="hn-box"><h2 class="hn-h">📰 게임 매거진</h2><ul class="hn-list">' + mags + '</ul>'
+                + '<a class="hn-more" href="/blog/magazine/game/">게임 매거진 더보기 →</a></div>'
+                + '</section>';
+        }
+
         // 게임 목록 페이지 HTML 생성
         function buildIndexPage() {
             return '<div class="page-transition">'
@@ -889,6 +932,24 @@
                 +   '.bn-mini .bn-title{font-size:1.6rem;}'
                 +   '.bn-mini .bn-deco{font-size:130px;right:40px;bottom:-22px;}'
                 + '}'
+                + '.hn-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:14px;}'
+                + '.hn-box{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 18px 14px;}'
+                + '.hn-h{font-size:16px;font-weight:900;color:#1e293b;margin:0 0 6px;}'
+                + '.hn-list{list-style:none;margin:0;padding:0;}'
+                + '.hn-item{padding:11px 0;border-bottom:1px solid #f1f5f9;}'
+                + '.hn-item:last-child{border-bottom:none;}'
+                + '.hn-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;}'
+                + '.hn-top a,.hn-top>span:first-child{font-size:14px;font-weight:800;color:#1e293b;text-decoration:none;}'
+                + '.hn-top a:hover{color:#4f46e5;text-decoration:underline;}'
+                + '.hn-ver{font-size:11px;font-weight:800;color:#4f46e5;background:#eef2ff;border-radius:999px;padding:2px 8px;}'
+                + '.hn-date{font-size:11px;color:#94a3b8;font-style:normal;}'
+                + '.hn-lines{list-style:disc;margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:#475569;word-break:keep-all;}'
+                + '.hn-lines li{margin:0 0 2px;}'
+                + '.hn-mt{display:block;font-size:14px;font-weight:800;color:#1e293b;text-decoration:none;line-height:1.45;word-break:keep-all;margin-bottom:3px;}'
+                + '.hn-mt:hover{color:#4f46e5;text-decoration:underline;}'
+                + '.hn-ms{font-size:13px;line-height:1.6;color:#64748b;margin:0 0 3px;word-break:keep-all;}'
+                + '.hn-more{display:flex;align-items:center;justify-content:center;margin-top:10px;padding:12px;border-radius:12px;background:#4f46e5;color:#fff;font-size:14px;font-weight:800;text-decoration:none;}'
+                + '.hn-more:hover{background:#4338ca;}'
                 + '.gb-browser{margin-bottom:36px;}'
                 + '.gb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}'
                 + '.gb-h{font-size:1.5rem;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.02em;}'
@@ -965,10 +1026,8 @@
                 + '</style>'
                 + buildTopBanners()
                 + '<script>initGameBanners();<\/script>'
-                + '<div class="text-center mb-6">'
-                + '<h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">\uD50C\uB808\uC774\uD558\uACE0 \uC2F6\uC740 \uAC8C\uC784\uC744 \uC120\uD0DD\uD558\uC138\uC694</h1>'
-                + '<p class="text-slate-500 text-sm md:text-base">\uD0C0\uC774\uD551\uBD80\uD130 \uD37C\uC990, \uB7EC\uB2DD, \uB808\uC774\uC2F1\uAE4C\uC9C0 \u2014 \uC9C1\uC811 \uB9CC\uB4E0 \uCE90\uC8FC\uC5BC \uC6F9\uAC8C\uC784\uACFC \uBBF8\uB2C8\uAC8C\uC784\uC744 \uD55C\uACF3\uC5D0 \uBAA8\uC558\uC2B5\uB2C8\uB2E4. \uC124\uCE58 \uC5C6\uC774 \uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uBC14\uB85C, \uBAA8\uBC14\uC77C\uACFC PC \uC5B4\uB514\uC11C\uB4E0 \uC989\uC2DC \uC990\uAE38 \uC218 \uC788\uC5B4\uC694.</p>'
-                + '</div>'
+                + '<h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">\uC804\uCCB4 \uAC8C\uC784</h1>'
+                + buildHomeNews()
                 + buildGameBrowser()
                 + buildMoreServices()                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
                 + '<script>initGameBrowser();<\/script>'
