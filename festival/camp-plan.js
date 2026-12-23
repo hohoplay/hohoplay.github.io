@@ -344,6 +344,10 @@
             '#campPlan .cp-btn.pri{background:#047857;border-color:#047857;color:#fff}' +
             '#campPlan .cp-btn.pri:hover{background:#065f46}' +
             '#campPlan .cp-btn.small{padding:5px 10px;font-size:12px}' +
+            '#campPlan .cp-addwide{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:14px 12px;font-size:16px;font-weight:900;text-align:center;color:#047857;background:#ecfdf5;border:2px dashed #34d399;border-radius:12px}' +
+            '#campPlan .cp-addwide:hover{background:#d1fae5}' +
+            '#campPlan .cp-addwide small{display:block;margin-top:3px;font-size:12px;font-weight:700;color:#475569}' +
+            '#campPlan .cp-tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}' +
             '#campPlan .cp-course{margin:0 0 12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px}' +
             '#campPlan .cp-course .cp-btn{width:100%;text-align:center}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:6px}' +
@@ -742,12 +746,12 @@
         for (var d = 1; d <= P.days; d++) {
             h += '<div class="cp-dayhd"><span>' + esc(dayLabel(d)) + '</span></div>';
             P.rows.forEach(function (r) { if (r.day === d) h += rowHtml(r); });
-            h += '<button type="button" class="cp-btn small" data-act="addrow" data-day="' + d + '">＋ 일정 추가</button> ' +
-                '<button type="button" class="cp-btn small" data-act="mealopen" data-day="' + d + '">🍴 식당·카페 넣기</button>' +
+            h += '<button type="button" class="cp-btn cp-addwide" data-act="addrow" data-day="' + d + '">＋ 일정 한 줄 추가하기<small>시간과 장소 이름을 직접 써서 넣어요</small></button>' +
+                '<div class="cp-tools"><button type="button" class="cp-btn small" data-act="mealopen" data-day="' + d + '">🍴 식당·카페 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="parkopen" data-day="' + d + '">🅿️ 주차장 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="stayopen" data-day="' + d + '">🏨 숙박 넣기</button>' +
                 ' <button type="button" class="cp-btn small" data-act="route" data-day="' + d + '">🚗 카카오맵 길찾기</button>' +
-                ' <button type="button" class="cp-btn small" data-act="transit" data-day="' + d + '">🚌 대중교통 길찾기</button>' +
+                ' <button type="button" class="cp-btn small" data-act="transit" data-day="' + d + '">🚌 대중교통 길찾기</button></div>' +
                 '<div id="cpRouteNote' + d + '" class="cp-sub" style="display:none;margin:8px 0 0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px" role="status"></div>';
             if (mealUI && mealUI.day === d) h += '<div id="cpMeal" class="cp-meal">' + mealInner() + '</div>';
         }
