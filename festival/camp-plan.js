@@ -1499,8 +1499,8 @@
     }
     function isPhone() { var u = navigator.userAgent || ''; return /Android|iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
     function routeNote(d, html) { var e = $('cpRouteNote' + d); if (!e) return; e.innerHTML = html; e.style.display = html ? '' : 'none'; }
-    function routeOpen(d) {
-        var all = routePts(d);
+    function routeOpenCore(d, res) {
+        var all = res.pts;
         if (all.length < 2) {
             routeNote(d, '위치가 있는 장소가 2곳 이상 있어야 길찾기를 열 수 있어요. 장소를 직접 써서 넣은 줄은 위치 정보가 없어요. "일정 추가"나 "식당·카페 넣기"에서 검색해 넣으면 위치가 같이 들어가요.');
             return;
@@ -1510,8 +1510,11 @@
         routeLast[d] = murl;
         var url = phone ? murl : routeWebUrl(pts);
         var w = null;
-        try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; }
-        if (!w) { try { location.href = url; } catch (e2) { /* 무시 */ } }
+        // [ADD] 2026-12-23 이름으로 위치를 찾느라 시간이 걸린 경우(res.late)는 브라우저가 팝업을 막을 수 있어서 자동으로 열지 않고 버튼으로 연다.
+        if (!res.late) {
+            try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; }
+            if (!w) { try { location.href = url; } catch (e2) { /* 무시 */ } }
+        }
         var h = '<b style="color:#334155">🚗 카카오맵 길찾기 · ' + pts.length + '곳</b><br>';
         h += pts.map(function (q, i) { return (i === 0 ? '출발 ' : i === pts.length - 1 ? '도착 ' : '경유 ' + i + ' ') + esc(q.name); }).join(' → ');
         if (all.length > pts.length) h += '<br>카카오맵은 경유지를 5곳까지만 넣을 수 있어서 ' + all.length + '곳 중 ' + pts.length + '곳만 담았어요.';
@@ -1521,6 +1524,8 @@
         } else {
             h += '<br>카카오맵 앱이 열려요. 경유지 이름은 앱에서 비어 보일 수 있어요(위 순서로 지나가요).';
         }
+        if (res.late) h += '<br><a class="cp-btn small" style="display:inline-block;text-decoration:none;margin-top:6px" href="' + esc(url) + '" target="_blank" rel="noopener">🚗 카카오맵에서 열기</a>';
+        h += resolveNote(res);
         routeNote(d, h);
     }
     // [ADD] 2026-12-23 대중교통: 구간(앞 장소 → 다음 장소)마다 카카오맵 대중교통 길찾기 링크
@@ -1528,20 +1533,17 @@
         if (phone) return 'https://m.map.kakao.com/scheme/route?sp=' + ll(a) + '&ep=' + ll(b) + '&by=publictransit';
         return 'https://map.kakao.com/link/by/traffic/' + encodeURIComponent(a.name.replace(/[,\/]/g, ' ')) + ',' + ll(a) + '/' + encodeURIComponent(b.name.replace(/[,\/]/g, ' ')) + ',' + ll(b);
     }
-    function transitOpen(d) {
-        var pts = routePts(d);
+    function transitOpenCore(d, res) {
+        var pts = res.pts;
         var phone = isPhone(), st = 'display:block;text-decoration:none;color:#334155;margin:6px 0 0;text-align:left';
         // [ADD] 2026-12-23 위치 정보가 없는 줄(식당·카페를 이름으로 직접 쓴 곳, 직접 추가한 줄)은 구간을 만들 수 없어서,
         //   카카오맵에서 이름으로 찾아 볼 수 있는 링크를 따로 준다(일반 줄 — 집 출발·귀가·점심 등 — 은 넣지 않는다).
-        var noGeo = P.rows.filter(function (r) {
-            var t = plainTitle(r.title);
-            return r.day === d && !geoOk(r) && t && t.length >= 2 && (r.k === 'm' || !r.k);
-        });
+        //   [수정 2026-12-23] 이름만 있는 줄은 먼저 카카오 장소검색으로 위치를 찾아 구간에 넣는다(resolvePts). 끝내 못 찾은 곳만 이름 검색 링크로 남긴다.
         function noGeoHtml() {
-            if (!noGeo.length) return '';
-            var s = '<div style="margin-top:10px"><b style="color:#334155">📍 위치가 없는 장소</b><br>직접 쓴 이름은 구간을 만들 수 없어서, 카카오맵에서 이름으로 찾아 도착지로 쓰세요.';
-            noGeo.forEach(function (r) {
-                var t = plainTitle(r.title);
+            var s = resolveNote(res);
+            if (!res.missed.length) return s;
+            s += '<div style="margin-top:10px"><b style="color:#334155">📍 위치를 못 찾은 장소</b><br>구간을 만들 수 없어서, 카카오맵에서 이름으로 찾아 도착지로 쓰세요.';
+            res.missed.forEach(function (t) {
                 s += '<a class="cp-btn small" style="' + st + '" href="https://map.kakao.com/link/search/' + encodeURIComponent(t) + '" target="_blank" rel="noopener">🔎 ' + esc(t) + ' 찾기</a>';
             });
             return s + '</div>';
@@ -1561,6 +1563,64 @@
             ' 실제 노선·막차·환승은 카카오맵이 보여 주는 기준이에요.</div>' + noGeoHtml();
         routeNote(d, h);
     }
+    // [ADD] 2026-12-23 위치 정보가 없는 줄(식당·카페를 이름으로 직접 쓴 곳 등)도 길찾기에 넣는다.
+    //   - 카카오 장소검색으로 이름을 찾아 1순위 결과의 위치를 쓴다(앞뒤 장소 가까운 쪽 우선). 일정에는 저장하지 않고 길찾기에만 쓴다.
+    //   - 집 출발·귀가·점심 같은 일반 줄은 대상이 아니다(식사 줄 'm' 또는 종류 없는 줄만).
+    //   - 못 찾은 곳은 길찾기에서 빠지고, 이름 검색 링크로 따로 안내한다.
+    var nameGeo = {};
+    function nameRow(r) { var t = plainTitle(r.title); return !geoOk(r) && t && t.length >= 2 && (r.k === 'm' || !r.k) ? t : ''; }
+    function routePtsResolved(d, cb) {
+        var items = [], lastGeo = null, firstGeo = null, need = [];
+        P.rows.forEach(function (r) {
+            if (r.day !== d) return;
+            if (geoOk(r)) { lastGeo = { lat: +r.lat, lng: +r.lng }; if (!firstGeo) firstGeo = lastGeo; items.push({ r: r }); return; }
+            var t = nameRow(r);
+            if (t) { var it = { name: t, bias: lastGeo }; items.push(it); }
+        });
+        items.forEach(function (it) { if (it.name && !it.bias) it.bias = firstGeo; });
+        items.forEach(function (it) { if (it.name && nameGeo[it.name] === undefined && need.indexOf(it) < 0 && !need.some(function (n) { return n.name === it.name; })) need.push(it); });
+        function build(late) {
+            var pts = [], guessed = [], missed = [];
+            items.forEach(function (it) {
+                var q;
+                if (it.r) q = { la: +it.r.lat, lo: +it.r.lng, name: plainTitle(it.r.title) || '장소' };
+                else {
+                    var g = nameGeo[it.name];
+                    if (!g) { if (missed.indexOf(it.name) < 0) missed.push(it.name); return; }
+                    q = { la: g.la, lo: g.lo, name: it.name };
+                    if (!guessed.some(function (x) { return x.name === it.name; })) guessed.push({ name: it.name, place: g.place, addr: g.addr });
+                }
+                var lp = pts[pts.length - 1];
+                if (lp && kmBetween(lp.la, lp.lo, q.la, q.lo) < 0.05) return;
+                pts.push(q);
+            });
+            return { pts: pts, guessed: guessed, missed: missed, late: !!late };
+        }
+        if (!need.length) { cb(build(false)); return; }
+        withKakao(function () {
+            var S = kakao.maps.services, ps = new S.Places(), left = need.length;
+            need.forEach(function (it) {
+                var o = { size: 1 };
+                if (it.bias) { o.location = new kakao.maps.LatLng(it.bias.lat, it.bias.lng); o.radius = 20000; o.sort = S.SortBy.DISTANCE; }
+                ps.keywordSearch(it.name, function (data, st) {
+                    if (st === S.Status.OK && data && data[0] && isFinite(+data[0].y) && isFinite(+data[0].x)) nameGeo[it.name] = { la: +data[0].y, lo: +data[0].x, place: data[0].place_name || it.name, addr: data[0].road_address_name || data[0].address_name || '' };
+                    else if (st === S.Status.ZERO_RESULT) nameGeo[it.name] = false;
+                    if (--left === 0) { need.forEach(function (n) { if (nameGeo[n.name] === undefined) nameGeo[n.name] = false; }); cb(build(true)); }
+                }, o);
+            });
+        }, function () { need.forEach(function (n) { nameGeo[n.name] = false; }); cb(build(true)); });
+    }
+    function resolveNote(res) {
+        var s = '';
+        if (res.guessed && res.guessed.length) {
+            s += '<div style="margin-top:8px;font-size:12px;color:#64748b;line-height:1.5">📍 이름으로 위치를 찾아 넣었어요(카카오 검색 1순위): ' +
+                res.guessed.map(function (g) { return esc(g.name) + (g.place && g.place !== g.name ? ' → ' + esc(g.place) : '') + (g.addr ? ' (' + esc(g.addr) + ')' : ''); }).join(' / ') +
+                '. 다른 곳이면 "식당·카페 넣기"에서 골라 넣어 주세요.</div>';
+        }
+        return s;
+    }
+    function routeOpen(d) { routePtsResolved(d, function (res) { routeOpenCore(d, res); }); }
+    function transitOpen(d) { routePtsResolved(d, function (res) { transitOpenCore(d, res); }); }
     function routeCopy(d) {
         var u = routeLast[d];
         if (!u) return;
