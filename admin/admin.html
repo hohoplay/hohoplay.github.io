@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
-<title>관리자 — 댓글 관리 · 사이트 지도</title>
+<title>관리자 — 댓글 관리 · 사이트 지도 · 운세 글 · 사주 글</title>
 <style>
   body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; background: #f8fafc; }
   h1 { font-size: 18px; }
@@ -747,6 +747,8 @@ function setSmView(v) {
 // ── 그림(대진표) 보기 ─────────────────────────────────────────────
 // 뼈대는 data/site_notes.json 의 "tree", 숫자·상태(사이트맵/검색 제외/링크 수)는 data/site_map.json 에서 자동으로 채운다.
 let smTreeNodes = [];
+// [ADD] 2026-12-23: 페이지가 많은 묶음(나들이 도구 등)은 지도에 표본 몇 개만 들어 있어서, 그림에 넣은 주소가 표본에 없으면 실제로 열리는지 따로 확인한다.
+let smExist = {}, smPending = [];
 
 function smIndex() {
   const byUrl = {}, byGroup = {};
@@ -773,7 +775,12 @@ function treeNodeHtml(node, ix, used) {
   } else if (node.url) {
     const f = ix.byUrl[node.url];
     used.urls[node.url] = 1;
-    if (!f) { cls += ' miss'; sub = '⚠ 파일을 찾을 수 없음'; }
+    if (!f) {
+      const ex = smExist[node.url];
+      if (ex === true) sub = '열림 확인 · 지도 표본 밖';
+      else if (ex === false) { cls += ' miss'; sub = '⚠ 파일을 찾을 수 없음'; }
+      else { sub = '확인 중…'; if (smPending.indexOf(node.url) < 0) smPending.push(node.url); }
+    }
     else {
       if (f.p.noindex) { cls += ' noidx'; sub = '검색 제외'; }
       else sub = f.p.sm ? '사이트맵 ✓' : '사이트맵 ✗';
@@ -818,6 +825,10 @@ function treeDetailHtml(node, ix) {
         + (f.p.noindex ? '<span class="sm-badge sm-no">검색 제외</span>' : '')
         + '<span class="sm-badge sm-gray">들어오는 링크 ' + f.p.in + '</span>수정 ' + escapeHtml(smFmtDate(f.p.mod)) + ' · ' + Math.round(f.p.size / 1024) + 'KB · ' + escapeHtml(f.p.path) + '</div>'
         + repLine(f.p);
+    } else if (smExist[node.url] === true) {
+      h += '<div class="sm-meta">주소가 정상으로 열립니다. 페이지가 많은 묶음이라 제목·링크 수는 지도 표본에 없어 표시하지 않습니다.</div>';
+    } else if (smExist[node.url] === undefined) {
+      h += '<div class="sm-meta">주소가 열리는지 확인하는 중입니다.</div>';
     } else {
       h += '<div class="sm-note">이 주소의 파일이 저장소에 없습니다. 지웠거나 주소가 바뀌었다면 site_notes.json 의 tree 를 고쳐 주세요.</div>';
     }
@@ -844,6 +855,7 @@ function renderTree() {
   const d = smData;
   d._rootNode = t;
   smTreeNodes = [];
+  smPending = [];
   const used = { urls: {}, groups: {} };
   const ix = smIndex();
   let h = '<div class="tr-legend"><span>▢ 페이지</span><span style="color:#4338ca">▢ 페이지 묶음</span><span>┄ 화면 안에서 바뀌는 탭</span><span style="color:#991b1b">┄ 파일 없음</span><span style="color:#64748b">■ 검색 제외</span><span>· 박스를 누르면 설명이 나옵니다</span></div>';
@@ -865,6 +877,12 @@ function renderTree() {
     h += '<p class="sm-meta" style="margin-top:10px">✔ 모든 페이지가 그림 안에 들어 있습니다.</p>';
   }
   body.innerHTML = h;
+  if (smPending.length) {
+    const todo = smPending.slice();
+    Promise.all(todo.map(function (u) {
+      return fetch(u, { method: 'HEAD', cache: 'no-store' }).then(function (r) { smExist[u] = !!r.ok; }).catch(function () { smExist[u] = false; });
+    })).then(function () { if (smView === 'tree' && smData === d) renderTree(); });
+  }
 }
 
 function renderSiteMap() {
