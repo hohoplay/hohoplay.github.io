@@ -677,8 +677,6 @@
     (doc.hasScore && doc.saju !== 'by' ? doc.items : doc.items).forEach(function (it) { L.push(itemText(it, doc)); L.push(''); });
     L.push('━━━━━━━━━━━━━━'); L.push('');
     doc.closing.forEach(function (p) { L.push(p); L.push(''); });
-    L.push('❓ 자주 묻는 질문'); L.push('');
-    doc.faq.forEach(function (f) { L.push('Q. ' + f[0]); L.push('A. ' + f[1]); L.push(''); });
     L.push(DISCLAIMER); L.push('');
     L.push(doc.tags.join(' '));
     return L.join('\n');
