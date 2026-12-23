@@ -199,6 +199,45 @@
     mark();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  // [ADD] 2026-12-23 축제·캠핑장 등 상세페이지(festival/detail/숫자.html)에도 "🚌 대중교통으로 가기" 버튼을 넣는다.
+  //   - 페이지를 다시 만들지 않고, 이 공용 파일이 카카오맵 링크(link/map/이름,위도,경도)에서 이름·좌표를 읽어 버튼을 끼워 넣는다.
+  //   - 아이랑 나들이 장소(kids-*)는 detail-map.js 가 따로 넣으므로 여기서는 건너뛴다(#pt-map 이 있는 페이지).
+  //   - PC: https://map.kakao.com/link/to/이름,위도,경도 / 폰: https://m.map.kakao.com/scheme/route?ep=위도,경도&by=publictransit (출발지 생략 = 내 위치)
+  //   - 데이터를 저장하지 않는다 = 노선이 바뀌어도 틀릴 일이 없다. 실패하면 버튼만 안 생긴다.
+  function addTransit() {
+    try {
+      if (location.pathname.indexOf('/festival/detail/') !== 0 || document.getElementById('pt-map')) return;
+      var ka = document.querySelector('a[href^="https://map.kakao.com/link/map/"]');
+      if (!ka) return;
+      var m = /link\/map\/([^,]+),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(ka.getAttribute('href') || '');
+      if (!m) return;
+      var name = decodeURIComponent(m[1]), lat = parseFloat(m[2]), lng = parseFloat(m[3]);
+      if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
+      var ua = navigator.userAgent || '';
+      var phone = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      var url = phone
+        ? 'https://m.map.kakao.com/scheme/route?ep=' + lat.toFixed(6) + ',' + lng.toFixed(6) + '&by=publictransit'
+        : 'https://map.kakao.com/link/to/' + encodeURIComponent(name.replace(/[,\/]/g, ' ')) + ',' + lat + ',' + lng;
+      var fb = document.querySelector('.fl-btns');
+      if (fb && !fb.querySelector('[data-transit]')) {
+        var a = document.createElement('a');
+        a.className = 'fl-btn'; a.setAttribute('data-transit', '1');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = '🚌 대중교통으로 가기';
+        fb.appendChild(a);
+      }
+      var link = document.querySelector('a.detail-link[href^="https://map.kakao.com/link/map/"]');
+      if (link && link.parentNode && !document.querySelector('[data-transit-link]')) {
+        var d = document.createElement('div');
+        d.style.marginTop = '8px';
+        d.innerHTML = '<a class="detail-link" data-transit-link="1" target="_blank" rel="noopener">🚌 대중교통으로 가기 →</a>' +
+          '<div style="font-size:12px;color:#64748b;margin-top:4px;line-height:1.5">카카오맵이 열려요. 노선·시간은 카카오맵 기준이에요.</div>';
+        d.firstChild.href = url;
+        link.parentNode.parentNode.insertBefore(d, link.parentNode.nextSibling);
+      }
+    } catch (e) { /* 버튼만 못 넣고 넘어간다 */ }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { addTransit(); init(); });
+  else { addTransit(); init(); }
 })();
