@@ -583,6 +583,8 @@
                 + '</div>'
                 + '<div class="bn-mini" aria-roledescription="carousel" aria-label="호호플레이 더 보기">'
                 +   '<div class="bn-track" id="bn-track-mini">' + miniSlides + '</div>'
+                +   '<button type="button" class="bn-arrow bn-prev" id="bn-prev-mini" aria-label="이전">‹</button>'
+                +   '<button type="button" class="bn-arrow bn-next" id="bn-next-mini" aria-label="다음">›</button>'
                 +   '<div class="bn-dots" id="bn-dots-mini">' + miniDots + '</div>'
                 + '</div>'
                 + '</section>';
@@ -637,65 +639,156 @@
                 }
             }
             setup('bn-track-hero', 'bn-dots-hero', 'bn-prev-hero', 'bn-next-hero', 6000);
-            setup('bn-track-mini', 'bn-dots-mini', null, null, 5500);
+            setup('bn-track-mini', 'bn-dots-mini', 'bn-prev-mini', 'bn-next-mini', 5500);
+        }
+
+        // ═══ 2026-12-24: 전체 게임 목록 — # 장르 태그 + 이미지형/텍스트형 보기 (메인게임 10 + 미니게임 10) ═══
+        var MINI_GAMES = [
+                        ['mgame1','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="3" x2="6" y2="21"/><line x1="18" y1="3" x2="18" y2="21"/><line x1="6" y1="7" x2="18" y2="7"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="17" x2="18" y2="17"/></svg>','사다리게임','추첨·내기','인원수만 정하면 바로 만들어지는 사다리게임','#eef2ff'],
+                        ['mgame2','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>','동전 던지기','확률·운','앞면 뒷면을 예측하고 던져보는 초간단 미니게임','#fffbeb'],
+                        ['mgame3','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="16" cy="8" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="8" cy="16" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="#0ea5e9" stroke="none"/></svg>','주사위 굴리기','확률·운','1~6 중 하나를 예측하고 굴려보는 미니게임','#f0f9ff'],
+                        ['mgame4','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/><line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/></svg>','행운의 룰렛','추첨·결정','항목을 입력하고 돌려서 하나를 뽑는 룰렛','#f5f3ff'],
+                        ['mgame5','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V6a2 2 0 1 1 4 0v4M12 10V5a2 2 0 1 1 4 0v5M16 11V8a2 2 0 1 1 4 0v6a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg>','가위바위보','대결','컴퓨터를 상대로 겨루는 가위바위보','#fef2f2'],
+                        ['mgame6','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M7 5c2 2 2 12 0 14M17 5c-2 2-2 12 0 14"/></svg>','숫자 야구','두뇌·추리','스트라이크·볼 힌트로 숫자를 추리하는 두뇌 게임','#f0fdf4'],
+                        ['mgame7','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.8"><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>','틱택토','보드·대결','컴퓨터를 상대로 3줄을 먼저 만드는 게임','#eef2ff'],
+                        ['mgame8','<svg width="22" height="22" viewBox="0 0 24 24" fill="#f59e0b" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>','반응속도 테스트','반응속도','색이 바뀌는 순간 클릭해 반응속도를 측정','#fffbeb'],
+                        ['mgame9','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.8"><rect x="3" y="5" width="12" height="16" rx="2" fill="#fdf2f8"/><rect x="9" y="3" width="12" height="16" rx="2" fill="#fff"/></svg>','카드 짝맞추기','기억력','같은 그림 카드를 찾는 기억력 게임','#fdf2f8'],
+                        ['mgame10','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#78350f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6L17 13l-6-6z"/><path d="M13 8 4 17l3 3 9-9"/></svg>','두더지 잡기','반사신경','30초 동안 튀어나오는 두더지를 잡는 반사신경 게임','#fff7ed'],
+        ];
+        var GAME_GENRES = [
+                { k: 'decide', e: '🤔', label: '결정 못 할 때', ids: ['mgame1', 'mgame2', 'mgame3', 'mgame4'],
+                  h: '🤔 결정 못 할 때', cap: '이거 할지 저거 할지 고민될 때',
+                  note: '점심 메뉴, 청소 당번, 게임 순서처럼 사소하지만 쉽게 정해지지 않는 일은 운에 맡기는 게 가장 빠릅니다. 여러 명이 걸린 결정이라면 사다리게임이 제격이에요. 인원수만 정하면 바로 사다리가 만들어져서 따로 준비할 게 없습니다. 둘 중 하나를 고를 땐 동전 던지기, 1~6 중 하나를 맞춰 보고 싶다면 주사위 굴리기가 간단합니다. 선택지가 셋 이상이거나 직접 적어 넣고 싶다면 행운의 룰렛에 항목을 입력해 돌려 보세요. 결과에 너무 무게를 두지 말고, 가볍게 웃고 넘기는 용도로 쓰는 걸 추천합니다.' },
+                { k: 'five', e: '⏱️', label: '5초 때우기', ids: ['mgame8', 'mgame10', 'mgame9'],
+                  h: '⏱️ 5초 때우기', cap: '잠깐 시간 남을 때, 부담 없이',
+                  note: '버스를 기다리거나 다음 일을 시작하기 전에 잠깐 비는 시간이 있을 때 어울리는 묶음입니다. 한 판이 짧아서 부담이 없고, 규칙은 보자마자 알 수 있어요. 반응속도 테스트는 화면의 색이 바뀌는 순간 클릭해서 내 반응속도를 재 보는 게임입니다. 두더지 잡기는 30초 동안 튀어나오는 두더지를 최대한 많이 잡는 반사신경 게임이고, 카드 짝맞추기는 같은 그림의 카드를 찾아내는 기억력 게임입니다. 반응속도 테스트로 몸을 깨운 뒤, 점수가 아쉬우면 두더지 잡기로 이어 가 보세요. 모두 설치나 가입 없이 바로 시작할 수 있습니다.' },
+                { k: 'friend', e: '👯', label: '친구랑 둘이', ids: ['g8', 'mgame5', 'mgame7'],
+                  h: '👯 친구랑 둘이', cap: '혼자 말고 같이 하면 더 재밌는',
+                  note: '친구와 함께 있을 때 한 판 하기 좋은 게임을 모았습니다. JELLY POP 7은 실제 2인 대결 모드를 지원해서 친구와 직접 승부를 낼 수 있어요. 가위바위보와 틱택토는 컴퓨터를 상대로 하는 게임이라, 친구와 번갈아 해 보면서 누가 더 잘하는지 겨루는 식으로 즐기기 좋습니다. 틱택토는 3줄을 먼저 완성하면 이기는 단순한 규칙이라 처음 하는 사람도 바로 따라올 수 있습니다. 시간이 많지 않다면 가위바위보부터, 제대로 붙어 보고 싶다면 JELLY POP 7부터 시작해 보세요.' },
+                { k: 'typing', e: '⌨️', label: '손가락 워밍업', ids: ['g1', 'g2', 'g3', 'g4'],
+                  h: '⌨️ 손가락 워밍업하고 싶을 때', cap: '타이핑으로 몸 좀 풀어볼까',
+                  note: '호호플레이의 타이핑 게임을 모았습니다. 처음이라면 호호속담부터 해 보세요. 속담을 완성하며 자연스럽게 타자 감각을 깨울 수 있습니다. 호호타자RPG는 몬스터를 물리치는 타이핑 액션이고, 호호벚꽃타자는 위에서 떨어지는 단어를 입력하는 낙하형, 호호타자FPS는 단어로 조준하는 타이핑 슈터입니다. 같은 타자 연습이라도 방식이 서로 달라서, 한 가지에 질리면 다른 게임으로 옮겨 가기 좋아요. 호호타자RPG, 호호벚꽃타자, 호호타자FPS는 키보드 입력이 필요해서 PC에서 즐기도록 만들었습니다.' },
+                { k: 'focus', e: '🎯', label: '잠깐 집중', ids: ['g5', 'g6', 'g9', 'g10', 'mgame6', 'g7'],
+                  h: '🎯 잠깐 집중하고 싶을 때', cap: '짧고 굵게, 한 판만 더',
+                  note: '짧게 몰입하고 싶은 날을 위한 묶음입니다. 호호레이싱은 갈수록 빨라지는 캐주얼 레이싱이고, HOHO RUN은 벽 사이를 튕기며 타이밍 하나로 승부하는 게임이에요. 장애물을 피해 달리는 HOHO DASH까지 더하면 손이 바쁜 게임이 세 가지가 됩니다. 머리를 쓰고 싶다면 낱말퍼즐 던전에서 던전 테마의 낱말을 맞춰 보고, 숫자 야구로 스트라이크와 볼 힌트를 따라 숫자를 추리해 보세요. 호호사천성은 AI와 스피드 대결을 하는 매칭 퍼즐이라 승부욕이 생길 때 어울립니다. 한 판만 더 하고 싶어지는 게임들이니 시간은 미리 정해 두고 시작하세요.' }
+        ];
+        function gameItems() {
+            var items = gameData.map(function (g) {
+                return { id: g.id, name: g.name, genre: g.genre, desc: g.desc, href: g.file, img: g.img, main: true,
+                         pc: (g.id === 'g1' || g.id === 'g3' || g.id === 'g4') };
+            });
+            MINI_GAMES.forEach(function (m) {
+                items.push({ id: m[0], svg: m[1], name: m[2], genre: m[3], desc: m[4], bg: m[5], href: '/' + m[0] + '.html', main: false, pc: false });
+            });
+            return items;
+        }
+        function gameCardHtml(it) {
+            var badge = it.pc
+                ? '<span id="pc-badge-' + it.id + '" class="gc-badge ' + (isMobile ? 'gc-badge-pc-m' : 'gc-badge-pc') + '">⌨️ 키보드 필요</span>'
+                : '<span class="gc-badge gc-badge-all">ALL</span>';
+            var ic = it.img
+                ? '<div class="gc-ic"><img src="' + it.img + '" alt="' + it.name + '" loading="lazy"></div>'
+                : '<div class="gc-ic" style="background:' + it.bg + '">' + it.svg + '</div>';
+            var pcNote = (isMobile && it.pc) ? '<span class="gc-pcnote">📌 PC에서 다시 만나요</span>' : '';
+            var click = it.main ? ' onclick="handleGameClick(\'' + it.id + '\');return false;"' : '';
+            return '<a href="' + it.href + '" class="game-card group"' + click + '>' + ic
+                + '<div class="gc-body"><h3 class="gc-name">' + it.name + '</h3>'
+                + '<div class="gc-meta"><span class="gc-genre">' + it.genre + '</span>' + badge + '</div>'
+                + '<p class="gc-desc">' + it.desc + '</p>' + pcNote + '</div></a>';
+        }
+        function gameListFor(key) {
+            var all = gameItems(), list = all;
+            var gen = GAME_GENRES.filter(function (g) { return g.k === key; })[0];
+            if (gen) {
+                list = gen.ids.map(function (id) { return all.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+            } else if (isMobile) {
+                // 모바일 전체 보기: 키보드가 필요한 게임은 맨 아래로
+                list = all.filter(function (x) { return !x.pc; }).concat(all.filter(function (x) { return x.pc; }));
+            }
+            return list;
+        }
+        function renderGameCards(key) { return gameListFor(key).map(gameCardHtml).join(''); }
+        function gameViewPref() {
+            try { return localStorage.getItem('hp-game-view') === 'image' ? 'image' : 'text'; } catch (e) { return 'text'; }
+        }
+        function buildGameBrowser() {
+            var view = gameViewPref();
+            var total = gameItems().length;
+            var svgGrid = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+            var svgList = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
+            var chips = '<button type="button" class="gb-chip on" data-k="all" aria-pressed="true">#전체</button>'
+                + GAME_GENRES.map(function (g) {
+                    return '<button type="button" class="gb-chip" data-k="' + g.k + '" aria-pressed="false">' + g.e + ' #' + g.label + '</button>';
+                }).join('');
+            return '<section class="gb-browser" id="gb-browser" aria-label="전체 게임">'
+                + '<div class="gb-head"><h2 class="gb-h">전체 게임 <em id="gb-count">' + total + '</em></h2>'
+                + '<div class="gb-views" role="group" aria-label="보기 방식">'
+                + '<button type="button" class="gb-view' + (view === 'image' ? ' on' : '') + '" data-view="image" aria-pressed="' + (view === 'image') + '" title="이미지로 보기" aria-label="이미지로 보기">' + svgGrid + '</button>'
+                + '<button type="button" class="gb-view' + (view === 'text' ? ' on' : '') + '" data-view="text" aria-pressed="' + (view === 'text') + '" title="텍스트로 보기" aria-label="텍스트로 보기">' + svgList + '</button>'
+                + '</div></div>'
+                + '<div class="gb-chips" id="gb-chips">' + chips + '</div>'
+                + '<p class="gb-cap" id="gb-cap">장르 태그를 누르면 그 장르의 게임만 모아 볼 수 있어요.</p>'
+                + '<div class="gn-note gb-note" id="gb-note" hidden></div>'
+                + '<div class="game-icon-grid ' + (view === 'image' ? 'is-image' : 'is-text') + '" id="game-icon-grid">' + renderGameCards('all') + '</div>'
+                + '</section>';
+        }
+        // 태그·보기 방식 버튼 동작(페이지가 다시 그려질 때마다 새로 연결)
+        function gameSelectGenre(k) {
+            var chips = document.querySelectorAll('#gb-chips .gb-chip');
+            var grid = document.getElementById('game-icon-grid');
+            if (!grid) return;
+            for (var i = 0; i < chips.length; i++) {
+                var on = chips[i].getAttribute('data-k') === k;
+                chips[i].classList.toggle('on', on);
+                chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+            }
+            grid.innerHTML = renderGameCards(k);
+            var gen = GAME_GENRES.filter(function (g) { return g.k === k; })[0];
+            var cap = document.getElementById('gb-cap'), cnt = document.getElementById('gb-count');
+            if (cap) cap.textContent = gen ? (gen.e + ' ' + gen.cap) : '장르 태그를 누르면 그 장르의 게임만 모아 볼 수 있어요.';
+            if (cnt) cnt.textContent = String(gameListFor(k).length);
+            var nb = document.getElementById('gb-note');
+            if (nb) {
+                if (gen) {
+                    nb.innerHTML = '<div class="gn-label">💬 ' + gen.h + ' · 에디터 노트</div><p class="gn-text">' + gen.note + '</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button>';
+                    nb.hidden = false;
+                    if (typeof gnFit === 'function') setTimeout(gnFit, 30);
+                } else { nb.hidden = true; nb.innerHTML = ''; }
+            }
+        }
+        function initGameBrowser() {
+            var chips = document.getElementById('gb-chips');
+            var grid = document.getElementById('game-icon-grid');
+            if (!chips || !grid) return;
+            chips.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('.gb-chip') : null;
+                if (b) gameSelectGenre(b.getAttribute('data-k'));
+            });
+            var vbs = document.querySelectorAll('#gb-browser .gb-view');
+            function setView(v) {
+                grid.classList.toggle('is-image', v === 'image');
+                grid.classList.toggle('is-text', v !== 'image');
+                for (var i = 0; i < vbs.length; i++) {
+                    var on = vbs[i].getAttribute('data-view') === v;
+                    vbs[i].classList.toggle('on', on);
+                    vbs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+                }
+                try { localStorage.setItem('hp-game-view', v); } catch (e) {}
+            }
+            for (var j = 0; j < vbs.length; j++) {
+                (function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-view')); }); })(vbs[j]);
+            }
         }
 
         // 게임 목록 페이지 HTML 생성
         function buildIndexPage() {
-            function makeCard(game) {
-                var badge = '';
-                var isPcOnly = (game.id === 'g1' || game.id === 'g3' || game.id === 'g4');
-                if (isPcOnly) {
-                    var clsPc = isMobile ? 'gc-badge gc-badge-pc-m' : 'gc-badge gc-badge-pc';
-                    badge = '<span id="pc-badge-' + game.id + '" class="' + clsPc + '">\u2328\uFE0F \uD0A4\uBCF4\uB4DC \uD544\uC694</span>';
-                } else {
-                    badge = '<span class="gc-badge gc-badge-all">ALL</span>';
-                }
-                // 2026-12-23: 메인게임 아이콘을 미니게임 아이콘과 같은 크기로 축소(모바일 높이 84px, PC 80x80)
-                var hasImg = game.img && game.img.trim() !== '';
-                var icon = '\uD83C\uDFAE';
-                var thumb = hasImg
-                    ? '<div class="gc-ic"><img src="' + game.img + '" alt="' + game.name + '" loading="lazy"></div>'
-                    : '<div class="gc-ic">' + icon + '</div>';
-                var onclick = "handleGameClick('" + game.id + "')";
-                // 모바일 + PC전용 게임일 때만 "PC에서 다시 만나요" 안내 노출
-                var pcNote = (isMobile && isPcOnly)
-                    ? '<span class="gc-pcnote">\uD83D\uDCCC PC\uC5D0\uC11C \uB2E4\uC2DC \uB9CC\uB098\uC694</span>'
-                    : '';
-                return '<button onclick="' + onclick + '" class="game-card group">'
-                    + thumb
-                    + '<div class="gc-body">'
-                    + '<h3 class="gc-name">' + game.name + '</h3>'
-                    + '<div class="gc-meta"><span class="gc-genre">' + game.genre + '</span>' + badge + '</div>'
-                    + (game.desc ? '<p class="gc-desc">' + game.desc + '</p>' : '')
-                    + pcNote
-                    + '</div>'
-                    + '</button>';
-            }
-
-            var cards;
-            if (isMobile) {
-                // 모바일: 한 손으로 바로 되는 게임 먼저, 키보드 필요한 게임은 아래 별도 섹션으로
-                var oneHandGames = gameData.filter(function(g){ return !(g.id === 'g1' || g.id === 'g3' || g.id === 'g4'); });
-                var keyboardGames = gameData.filter(function(g){ return (g.id === 'g1' || g.id === 'g3' || g.id === 'g4'); });
-                cards = '<div style="grid-column:1/-1;font-size:13px;font-weight:900;color:#1e293b;margin-bottom:2px">\uD83D\uDCF1 \uD55C \uC190\uC73C\uB85C 5\uCD08</div>'
-                    + '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;margin-bottom:10px">\uBC14\uB85C \uB204\ub974\uba74 \ubc14\ub85c \ub418\ub294 \uac8c\uc784\ub4e4</div>'
-                    + oneHandGames.map(makeCard).join('')
-                    + '<div style="grid-column:1/-1;font-size:13px;font-weight:900;color:#1e293b;margin:20px 0 2px">\u2328\uFE0F \uD0A4\uBCF4\uB4DC \uC788\uC744 \uB54C</div>'
-                    + '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;margin-bottom:10px">\ud0c0\uc774\ud551\uc774 \ud575\uc2ec\uc774\ub77c PC\uc5d0\uc11c \ub354 \uc798 \ub3c4\ub294 \uac8c\uc784\ub4e4</div>'
-                    + keyboardGames.map(makeCard).join('');
-            } else {
-                // PC: 기존 순서 그대로
-                cards = gameData.map(makeCard).join('');
-            }
-
             return '<div class="page-transition">'
                 + '<style>'
                 + '.bn-wrap{position:relative;margin:0 -16px 26px;}'
                 + '.bn-hero-box{position:relative;}'
                 + '.bn-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;}'
                 + '.bn-track::-webkit-scrollbar{display:none;}'
-                + '.bn-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;min-height:118px;display:flex;align-items:center;color:#fff;padding:16px 22px 34px;box-sizing:border-box;}'
+                + '.bn-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;min-height:118px;display:flex;align-items:center;color:#fff;padding:16px 40px 34px;box-sizing:border-box;}'
                 + '.bn-s1{background:linear-gradient(135deg,#1e1b4b 0%,#5b21b6 55%,#db2777 100%);}'
                 + '.bn-s2{background:linear-gradient(135deg,#064e3b 0%,#0f766e 50%,#0ea5e9 100%);}'
                 + '.bn-s3{background:linear-gradient(135deg,#1e3a8a 0%,#4f46e5 55%,#a855f7 100%);}'
@@ -715,8 +808,10 @@
                 + '.bn-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;z-index:3;}'
                 + '.bn-dot{width:6px;height:6px;padding:0;border:none;border-radius:999px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .25s,background .25s;}'
                 + '.bn-dot.on{width:20px;background:#fff;}'
-                + '.bn-arrow{display:none;}'
-                + '.bn-hero-box .bn-slide{min-height:300px;padding:36px 26px 56px;}'
+                + '.bn-arrow{display:flex;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:18px;line-height:1;padding:0 0 2px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}'
+                + '.bn-arrow:hover{background:rgba(255,255,255,.35);}'
+                + '.bn-prev{left:6px;}.bn-next{right:6px;}'
+                + '.bn-hero-box .bn-slide{min-height:300px;padding:36px 40px 56px;}'
                 + '.bn-hero-box .bn-title{font-size:clamp(1.65rem,6.4vw,2.8rem);margin:0 0 10px;}'
                 + '.bn-hero-box .bn-sub{display:block;font-size:clamp(.88rem,3.3vw,1.05rem);margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}'
                 + '.bn-hero-box .bn-tag{margin-bottom:14px;padding:6px 14px;font-size:12px;}'
@@ -734,9 +829,10 @@
                 +   '.bn-hero-box .bn-deco{display:none;}'
                 +   '.bn-art{display:block;position:absolute;z-index:1;right:64px;top:50%;width:36%;aspect-ratio:16/9;transform:translateY(-50%) rotate(2deg);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4);border:3px solid rgba(255,255,255,.55);}'
                 +   '.bn-art img{width:100%;height:100%;object-fit:cover;display:block;}'
-                +   '.bn-arrow{display:flex;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:22px;line-height:1;padding:0 0 3px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}'
-                +   '.bn-arrow:hover{background:rgba(255,255,255,.35);}'
-                +   '.bn-prev{left:18px;}.bn-next{right:18px;}'
+                +   '.bn-hero-box .bn-arrow{width:44px;height:44px;font-size:22px;padding:0 0 3px;}'
+                +   '.bn-hero-box .bn-prev{left:18px;}.bn-hero-box .bn-next{right:18px;}'
+                +   '.bn-mini .bn-arrow{width:30px;height:30px;}'
+                +   '.bn-mini .bn-prev{left:10px;}.bn-mini .bn-next{right:10px;}'
                 +   '.bn-mini{margin-top:12px;}'
                 +   '.bn-mini .bn-track{border-radius:22px;}'
                 +   '.bn-mini .bn-slide{min-height:140px;padding:22px 48px 38px;}'
@@ -744,12 +840,25 @@
                 +   '.bn-mini .bn-title{font-size:1.6rem;}'
                 +   '.bn-mini .bn-deco{font-size:130px;right:40px;bottom:-22px;}'
                 + '}'
-                + '.game-icon-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:36px;}'
+                + '.gb-browser{margin-bottom:36px;}'
+                + '.gb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;}'
+                + '.gb-h{font-size:1.5rem;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.02em;}'
+                + '.gb-h em{font-style:normal;font-size:.95rem;font-weight:800;color:#4f46e5;margin-left:6px;}'
+                + '.gb-views{display:flex;gap:6px;}'
+                + '.gb-view{width:38px;height:38px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#94a3b8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}'
+                + '.gb-view.on{background:#4f46e5;border-color:#4f46e5;color:#fff;}'
+                + '.gb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;}'
+                + '.gb-chip{border:none;background:#f1f5f9;color:#64748b;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s;}'
+                + '.gb-chip:hover{background:#e0e7ff;color:#4f46e5;}'
+                + '.gb-chip.on{background:#4f46e5;color:#fff;}'
+                + '.gb-cap{font-size:13px;color:#94a3b8;margin:0 0 16px;min-height:1.4em;}'
+                + '.game-icon-grid{display:grid;grid-template-columns:1fr;gap:12px;}'
                 + '@media(min-width:640px){.game-icon-grid{grid-template-columns:repeat(2,1fr);}}'
-                + '.game-icon-grid .game-card{position:relative;width:100%;background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:12px 14px;display:flex;flex-direction:row;align-items:center;text-align:left;gap:14px;cursor:pointer;font-family:inherit;transition:border-color .2s,box-shadow .2s,transform .2s;}'
+                + '.game-icon-grid .game-card{position:relative;width:100%;box-sizing:border-box;background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:12px 14px;display:flex;flex-direction:row;align-items:center;text-align:left;gap:14px;cursor:pointer;font-family:inherit;color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s;}'
                 + '.game-icon-grid .game-card:hover{border-color:#818cf8;box-shadow:0 8px 24px rgba(79,70,229,.12);transform:translateY(-2px);}'
                 + '.gc-ic{width:80px;height:80px;flex:none;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px;background:#eef2ff;color:#4f46e5;}'
                 + '.gc-ic img{width:100%;height:100%;object-fit:cover;display:block;}'
+                + '.gc-ic svg{width:42px;height:42px;}'
                 + '.gc-body{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;}'
                 + '.gc-name{font-weight:700;font-size:14px;color:#1e293b;margin:0 0 5px;line-height:1.25;letter-spacing:-.01em;}'
                 + '.game-card:hover .gc-name{color:#4f46e5;}'
@@ -761,6 +870,16 @@
                 + '.gc-badge-all{background:#d1fae5;color:#059669;}'
                 + '.gc-badge-pc{background:#dbeafe;color:#3b82f6;}'
                 + '.gc-badge-pc-m{background:#f1f5f9;color:#94a3b8;}'
+                + '.game-icon-grid.is-image{grid-template-columns:1fr;gap:14px;}'
+                + '@media(min-width:640px){.game-icon-grid.is-image{grid-template-columns:repeat(2,1fr);gap:16px;}}'
+                + '.gb-note[hidden]{display:none;}'
+                + '.gb-note{margin:0 0 16px;}'
+                + '.game-icon-grid.is-image .game-card{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;}'
+                + '.game-icon-grid.is-image .gc-ic{width:100%;height:auto;aspect-ratio:16/9;border-radius:0;}'
+                + '.game-icon-grid.is-image .gc-ic svg{width:64px;height:64px;}'
+                + '.game-icon-grid.is-image .gc-body{padding:12px 14px 14px;}'
+                + '.game-icon-grid.is-image .gc-name{font-size:15px;}'
+                + '.game-icon-grid.is-image .gc-desc{display:none;}'
                 + '.community-board-grid{display:grid;grid-template-columns:1fr;gap:12px;}'
                 + '@media(min-width:768px) and (max-width:1023px){.community-board-grid{grid-template-columns:repeat(2,1fr);}}'
                 + '@media(min-width:1024px){.community-board-grid{grid-template-columns:repeat(3,1fr);}}'
@@ -775,38 +894,8 @@
                 + '<h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">\uD50C\uB808\uC774\uD558\uACE0 \uC2F6\uC740 \uAC8C\uC784\uC744 \uC120\uD0DD\uD558\uC138\uC694</h1>'
                 + '<p class="text-slate-500 text-sm md:text-base">\uD0C0\uC774\uD551\uBD80\uD130 \uD37C\uC990, \uB7EC\uB2DD, \uB808\uC774\uC2F1\uAE4C\uC9C0 \u2014 \uC9C1\uC811 \uB9CC\uB4E0 \uCE90\uC8FC\uC5BC \uC6F9\uAC8C\uC784\uACFC \uBBF8\uB2C8\uAC8C\uC784\uC744 \uD55C\uACF3\uC5D0 \uBAA8\uC558\uC2B5\uB2C8\uB2E4. \uC124\uCE58 \uC5C6\uC774 \uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uBC14\uB85C, \uBAA8\uBC14\uC77C\uACFC PC \uC5B4\uB514\uC11C\uB4E0 \uC989\uC2DC \uC990\uAE38 \uC218 \uC788\uC5B4\uC694.</p>'
                 + '</div>'
-                + '<div class="game-icon-grid" id="game-icon-grid">' + cards + '</div>'                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
-                + '<style>'
-                +   '.mini-game-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:36px;}'
-                +   '.mg-card{background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s;}'
-                +   '.mg-card:hover{border-color:#818cf8;box-shadow:0 8px 24px rgba(79,70,229,.12);transform:translateY(-2px);}'
-                +   '.mg-ic{width:100%;height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}'
-                +   '.mg-ic svg{width:42px;height:42px;}'
-                +   '.mg-name{font-weight:700;font-size:14px;color:#1e293b;margin:0 0 5px;line-height:1.25;letter-spacing:-.01em;}'
-                +   '.mg-card:hover .mg-name{color:#4f46e5;}'
-                +   '.mg-genre{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;background:#f1f5f9;color:#94a3b8;border-radius:999px;}'
-                +   '.mg-desc{font-size:11px;color:#94a3b8;margin:6px 0 0;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;}'
-                +   '@media(min-width:640px){.mg-card{flex-direction:row;text-align:left;gap:16px;padding:14px 16px;}.mg-ic{width:80px;height:80px;flex:none;margin:0;}.mg-body{min-width:0;flex:1;}.mg-desc{font-size:12px;-webkit-line-clamp:2;}}'
-                + '</style>'
-                + '<section style="margin-bottom:8px;">'
-                + '<div class="mini-game-grid">'
-                +   [
-                        ['mgame1','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="3" x2="6" y2="21"/><line x1="18" y1="3" x2="18" y2="21"/><line x1="6" y1="7" x2="18" y2="7"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="17" x2="18" y2="17"/></svg>','사다리게임','추첨·내기','인원수만 정하면 바로 만들어지는 사다리게임','#eef2ff'],
-                        ['mgame2','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>','동전 던지기','확률·운','앞면 뒷면을 예측하고 던져보는 초간단 미니게임','#fffbeb'],
-                        ['mgame3','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="16" cy="8" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="8" cy="16" r="1.3" fill="#0ea5e9" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="#0ea5e9" stroke="none"/></svg>','주사위 굴리기','확률·운','1~6 중 하나를 예측하고 굴려보는 미니게임','#f0f9ff'],
-                        ['mgame4','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/><line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/></svg>','행운의 룰렛','추첨·결정','항목을 입력하고 돌려서 하나를 뽑는 룰렛','#f5f3ff'],
-                        ['mgame5','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V6a2 2 0 1 1 4 0v4M12 10V5a2 2 0 1 1 4 0v5M16 11V8a2 2 0 1 1 4 0v6a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg>','가위바위보','대결','컴퓨터를 상대로 겨루는 가위바위보','#fef2f2'],
-                        ['mgame6','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M7 5c2 2 2 12 0 14M17 5c-2 2-2 12 0 14"/></svg>','숫자 야구','두뇌·추리','스트라이크·볼 힌트로 숫자를 추리하는 두뇌 게임','#f0fdf4'],
-                        ['mgame7','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.8"><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>','틱택토','보드·대결','컴퓨터를 상대로 3줄을 먼저 만드는 게임','#eef2ff'],
-                        ['mgame8','<svg width="22" height="22" viewBox="0 0 24 24" fill="#f59e0b" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>','반응속도 테스트','반응속도','색이 바뀌는 순간 클릭해 반응속도를 측정','#fffbeb'],
-                        ['mgame9','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.8"><rect x="3" y="5" width="12" height="16" rx="2" fill="#fdf2f8"/><rect x="9" y="3" width="12" height="16" rx="2" fill="#fff"/></svg>','카드 짝맞추기','기억력','같은 그림 카드를 찾는 기억력 게임','#fdf2f8'],
-                        ['mgame10','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#78350f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6L17 13l-6-6z"/><path d="M13 8 4 17l3 3 9-9"/></svg>','두더지 잡기','반사신경','30초 동안 튀어나오는 두더지를 잡는 반사신경 게임','#fff7ed'],
-                    ].map(function(g){
-                        return '<a href="/' + g[0] + '.html" class="mg-card"><div class="mg-ic" style="background:' + g[5] + '">' + g[1] + '</div><div class="mg-body"><h3 class="mg-name">' + g[2] + '</h3><span class="mg-genre">' + g[3] + '</span><p class="mg-desc">' + g[4] + '</p></div></a>';
-                    }).join('')
-                + '</div>'
-                + '</section>'
-                + '<section style="margin-bottom:40px;"><h2 class="text-xl md:text-2xl font-black text-slate-900 mb-6" style="text-align:center">뭐부터 해볼까요</h2><div style="margin-bottom:28px"><h3 style="font-size:16px;font-weight:900;color:#1e293b;margin-bottom:4px">🤔 결정 못 할 때</h3><p style="font-size:13px;color:#94a3b8;margin-bottom:14px">이거 할지 저거 할지 고민될 때</p><div class="gn-note"><div class="gn-label">💬 에디터 노트</div><p class="gn-text">점심 메뉴, 청소 당번, 게임 순서처럼 사소하지만 쉽게 정해지지 않는 일은 운에 맡기는 게 가장 빠릅니다. 여러 명이 걸린 결정이라면 사다리게임이 제격이에요. 인원수만 정하면 바로 사다리가 만들어져서 따로 준비할 게 없습니다. 둘 중 하나를 고를 땐 동전 던지기, 1~6 중 하나를 맞춰 보고 싶다면 주사위 굴리기가 간단합니다. 선택지가 셋 이상이거나 직접 적어 넣고 싶다면 행운의 룰렛에 항목을 입력해 돌려 보세요. 결과에 너무 무게를 두지 말고, 가볍게 웃고 넘기는 용도로 쓰는 걸 추천합니다.</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button></div><div class="grid grid-cols-1 md:grid-cols-3" style="gap:10px"><a href="/mgame1.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">사다리게임</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">인원수만 정하면 바로 결과가 나와요</div></a><a href="/mgame2.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">동전 던지기</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">앞면 뒷면, 딱 반반의 확률</div></a><a href="/mgame3.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">주사위 굴리기</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">숫자 하나로 깔끔하게</div></a><a href="/mgame4.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">행운의 룰렛</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">메뉴 고민 이제 그만</div></a></div></div><div style="margin-bottom:28px"><h3 style="font-size:16px;font-weight:900;color:#1e293b;margin-bottom:4px">⏱️ 5초 때우기</h3><p style="font-size:13px;color:#94a3b8;margin-bottom:14px">잠깐 시간 남을 때, 부담 없이</p><div class="gn-note"><div class="gn-label">💬 에디터 노트</div><p class="gn-text">버스를 기다리거나 다음 일을 시작하기 전에 잠깐 비는 시간이 있을 때 어울리는 묶음입니다. 한 판이 짧아서 부담이 없고, 규칙은 보자마자 알 수 있어요. 반응속도 테스트는 화면의 색이 바뀌는 순간 클릭해서 내 반응속도를 재 보는 게임입니다. 두더지 잡기는 30초 동안 튀어나오는 두더지를 최대한 많이 잡는 반사신경 게임이고, 카드 짝맞추기는 같은 그림의 카드를 찾아내는 기억력 게임입니다. 반응속도 테스트로 몸을 깨운 뒤, 점수가 아쉬우면 두더지 잡기로 이어 가 보세요. 모두 설치나 가입 없이 바로 시작할 수 있습니다.</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button></div><div class="grid grid-cols-1 md:grid-cols-3" style="gap:10px"><a href="/mgame8.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">반응속도 테스트</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">색 바뀌는 순간 클릭 한 번</div></a><a href="/mgame10.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">두더지 잡기</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">30초, 최대한 많이</div></a><a href="/mgame9.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">카드 짝맞추기</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">짧게 집중하는 기억력 승부</div></a></div></div><div style="margin-bottom:28px"><h3 style="font-size:16px;font-weight:900;color:#1e293b;margin-bottom:4px">👯 친구랑 둘이</h3><p style="font-size:13px;color:#94a3b8;margin-bottom:14px">혼자 말고 같이 하면 더 재밌는</p><div class="gn-note"><div class="gn-label">💬 에디터 노트</div><p class="gn-text">친구와 함께 있을 때 한 판 하기 좋은 게임을 모았습니다. JELLY POP 7은 실제 2인 대결 모드를 지원해서 친구와 직접 승부를 낼 수 있어요. 가위바위보와 틱택토는 컴퓨터를 상대로 하는 게임이라, 친구와 번갈아 해 보면서 누가 더 잘하는지 겨루는 식으로 즐기기 좋습니다. 틱택토는 3줄을 먼저 완성하면 이기는 단순한 규칙이라 처음 하는 사람도 바로 따라올 수 있습니다. 시간이 많지 않다면 가위바위보부터, 제대로 붙어 보고 싶다면 JELLY POP 7부터 시작해 보세요.</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button></div><div class="grid grid-cols-1 md:grid-cols-3" style="gap:10px"><a href="/jelly-pop-7.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">JELLY POP 7</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">실제 2인 대결 모드 지원</div></a><a href="/mgame5.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">가위바위보</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">누가 먼저 지치나 대결</div></a><a href="/mgame7.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">틱택토</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">3줄 먼저 완성하기 대결</div></a></div></div><div style="margin-bottom:28px"><h3 style="font-size:16px;font-weight:900;color:#1e293b;margin-bottom:4px">⌨️ 손가락 워밍업하고 싶을 때</h3><p style="font-size:13px;color:#94a3b8;margin-bottom:14px">타이핑으로 몸 좀 풀어볼까</p><div class="gn-note"><div class="gn-label">💬 에디터 노트</div><p class="gn-text">호호플레이의 타이핑 게임을 모았습니다. 처음이라면 호호속담부터 해 보세요. 속담을 완성하며 자연스럽게 타자 감각을 깨울 수 있습니다. 호호타자RPG는 몬스터를 물리치는 타이핑 액션이고, 호호벚꽃타자는 위에서 떨어지는 단어를 입력하는 낙하형, 호호타자FPS는 단어로 조준하는 타이핑 슈터입니다. 같은 타자 연습이라도 방식이 서로 달라서, 한 가지에 질리면 다른 게임으로 옮겨 가기 좋아요. 호호타자RPG, 호호벚꽃타자, 호호타자FPS는 키보드 입력이 필요해서 PC에서 즐기도록 만들었습니다.</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button></div><div class="grid grid-cols-1 md:grid-cols-3" style="gap:10px"><a href="/hoya-typing-rpg.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호타자RPG</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">몬스터 물리치는 타이핑 액션</div></a><a href="/hoya-proverb-typing.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호속담</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">속담 완성하며 타자 실력 겨루기</div></a><a href="/hoho-cherry-blossom-typing.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호벚꽃타자</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">떨어지는 단어 낙하형 타자</div></a><a href="/hoho-typing-fps.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호타자FPS</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">단어로 조준하는 타이핑 슈터</div></a></div></div><div style=""><h3 style="font-size:16px;font-weight:900;color:#1e293b;margin-bottom:4px">🎯 잠깐 집중하고 싶을 때</h3><p style="font-size:13px;color:#94a3b8;margin-bottom:14px">짧고 굵게, 한 판만 더</p><div class="gn-note"><div class="gn-label">💬 에디터 노트</div><p class="gn-text">짧게 몰입하고 싶은 날을 위한 묶음입니다. 호호레이싱은 갈수록 빨라지는 캐주얼 레이싱이고, HOHO RUN은 벽 사이를 튕기며 타이밍 하나로 승부하는 게임이에요. 장애물을 피해 달리는 HOHO DASH까지 더하면 손이 바쁜 게임이 세 가지가 됩니다. 머리를 쓰고 싶다면 낱말퍼즐 던전에서 던전 테마의 낱말을 맞춰 보고, 숫자 야구로 스트라이크와 볼 힌트를 따라 숫자를 추리해 보세요. 호호사천성은 AI와 스피드 대결을 하는 매칭 퍼즐이라 승부욕이 생길 때 어울립니다. 한 판만 더 하고 싶어지는 게임들이니 시간은 미리 정해 두고 시작하세요.</p><button type="button" class="gn-more" onclick="gnToggle(this)">더 보기</button></div><div class="grid grid-cols-1 md:grid-cols-3" style="gap:10px"><a href="/hoho-racing.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호레이싱</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">갈수록 빨라지는 캐주얼 레이싱</div></a><a href="/hoho-run.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">HOHO RUN</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">타이밍 하나로 승부, 벽 사이 튕기기</div></a><a href="/hoho-dash.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">HOHO DASH</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">장애물 피해 달리는 러닝</div></a><a href="/word-puzzle-dungeon.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">낱말퍼즐 던전</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">던전 테마 낱말 맞추기</div></a><a href="/mgame6.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">숫자 야구</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">스트라이크·볼로 추리하는 두뇌 게임</div></a><a href="/hoho-tile-match.html" style="display:block;background:#f8fafc;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;text-decoration:none;transition:.15s" onmouseover="this.style.borderColor=\'#c7d2fe\';this.style.background=\'#fff\'" onmouseout="this.style.borderColor=\'#f1f5f9\';this.style.background=\'#f8fafc\'"><div style="font-weight:900;font-size:14px;color:#1e293b;margin-bottom:2px">호호사천성</div><div style="font-size:12px;color:#94a3b8;line-height:1.5">AI와 스피드 대결하는 매칭 퍼즐</div></a></div></div></section>'
+                + buildGameBrowser()                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
+                + '<script>initGameBrowser();<\/script>'
                 + '<section style="margin-bottom:24px;text-align:center;">'
                 + '<div class="text-sm font-bold text-slate-400 mb-3">🔗 이 사이트를 친구에게 공유해보세요</div>'
                 + '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">'
