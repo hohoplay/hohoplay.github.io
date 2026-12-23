@@ -1530,11 +1530,26 @@
     }
     function transitOpen(d) {
         var pts = routePts(d);
+        var phone = isPhone(), st = 'display:block;text-decoration:none;color:#334155;margin:6px 0 0;text-align:left';
+        // [ADD] 2026-12-23 위치 정보가 없는 줄(식당·카페를 이름으로 직접 쓴 곳, 직접 추가한 줄)은 구간을 만들 수 없어서,
+        //   카카오맵에서 이름으로 찾아 볼 수 있는 링크를 따로 준다(일반 줄 — 집 출발·귀가·점심 등 — 은 넣지 않는다).
+        var noGeo = P.rows.filter(function (r) {
+            var t = plainTitle(r.title);
+            return r.day === d && !geoOk(r) && t && t.length >= 2 && (r.k === 'm' || !r.k);
+        });
+        function noGeoHtml() {
+            if (!noGeo.length) return '';
+            var s = '<div style="margin-top:10px"><b style="color:#334155">📍 위치가 없는 장소</b><br>직접 쓴 이름은 구간을 만들 수 없어서, 카카오맵에서 이름으로 찾아 도착지로 쓰세요.';
+            noGeo.forEach(function (r) {
+                var t = plainTitle(r.title);
+                s += '<a class="cp-btn small" style="' + st + '" href="https://map.kakao.com/link/search/' + encodeURIComponent(t) + '" target="_blank" rel="noopener">🔎 ' + esc(t) + ' 찾기</a>';
+            });
+            return s + '</div>';
+        }
         if (pts.length < 2) {
-            routeNote(d, '위치가 있는 장소가 2곳 이상 있어야 대중교통 길찾기를 열 수 있어요. 장소를 직접 써서 넣은 줄은 위치 정보가 없어요. "일정 추가"나 "식당·카페 넣기"에서 검색해 넣으면 위치가 같이 들어가요.');
+            routeNote(d, '위치가 있는 장소가 2곳 이상 있어야 구간별 대중교통 길찾기를 열 수 있어요. "일정 추가"나 "식당·카페 넣기"에서 검색해 넣으면 위치가 같이 들어가요.' + noGeoHtml());
             return;
         }
-        var phone = isPhone(), st = 'display:block;text-decoration:none;color:#334155;margin:6px 0 0;text-align:left';
         var h = '<b style="color:#334155">🚌 대중교통 길찾기 · 구간별</b><br>카카오맵 대중교통은 경유지를 넣을 수 없어서 구간마다 따로 열어요. 누르면 카카오맵이 새로 열려요.';
         for (var i = 0; i < pts.length - 1; i++) {
             h += '<a class="cp-btn small" style="' + st + '" href="' + esc(transitLegUrl(pts[i], pts[i + 1], phone)) + '" target="_blank" rel="noopener">' +
@@ -1543,7 +1558,7 @@
         h += '<div style="margin-top:6px">' + (phone
             ? '카카오맵 앱이 열려요. 앱이 없어서 웹이 열리면 이동수단을 "대중교통"으로 바꿔 주세요.'
             : '출발·도착 장소가 채워진 카카오맵이 열려요. 출발 시각은 카카오맵에서 바꿀 수 있어요.') +
-            ' 실제 노선·막차·환승은 카카오맵이 보여 주는 기준이에요.</div>';
+            ' 실제 노선·막차·환승은 카카오맵이 보여 주는 기준이에요.</div>' + noGeoHtml();
         routeNote(d, h);
     }
     function routeCopy(d) {

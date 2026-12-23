@@ -56,6 +56,9 @@
             if (!id || !window.fetch) return;
             fetch('/data/bus/' + id + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
                 if (!d || !d.stops || !d.stops.length || document.getElementById('pt-bus')) return;
+                // 경유 노선 정보가 비어 있는 정류장은 버스 번호를 알 수 없어 도움이 안 되므로 뺀다(전부 비어 있으면 카드를 만들지 않는다).
+                d = { stops: d.stops.filter(function (s) { return s.routes && s.routes.length; }), src: d.src, checked: d.checked };
+                if (!d.stops.length) return;
                 var h = '<div style="font-weight:800;font-size:14px;color:#111;margin-bottom:4px">🚏 가까운 버스 정류장</div>';
                 d.stops.forEach(function (s, i) {
                     var min = Math.max(1, Math.round((+s.m || 0) / 65));
