@@ -1414,7 +1414,19 @@
         st.forEach(function (x, i) { h += routeNode(x, i, i === 0, i === st.length - 1); });
         return h + '</div>';
     }
+    // [ADD] 2026-12-23: 인쇄·PDF에도 가까운 정류장과 버스 번호를 한 줄로 넣는다(이미 불러온 장소만. 번호가 바뀔 수 있어 종이에는 앞 4개까지만).
+    var busShown = false;
+    function busPrint(r) {
+        var pid = rowPid(r), d = PV_ID.test(pid) ? busData[pid] : null, s = null;
+        if (!d || !d.stops) return '';
+        for (var i = 0; i < d.stops.length; i++) { if (d.stops[i] && d.stops[i].routes && d.stops[i].routes.length) { s = d.stops[i]; break; } }
+        if (!s) return '';
+        busShown = true;
+        var rs = s.routes.slice(0, 4), more = s.routes.length - rs.length + (+s.more || 0);
+        return '<div style="font-size:11px;color:#333">🚏 ' + esc(s.nm) + ' (직선 약 ' + esc(s.m) + 'm) · 🚌 ' + rs.map(function (x) { return esc(x.no); }).join(', ') + (more > 0 ? ' 외 ' + more + '개' : '') + '</div>';
+    }
     function paperHtml() {
+        busShown = false;
         var h = '<div class="cpp"><h1>' + esc(cfg.paperTitle) + '</h1><div class="info">';
         h += '<div><b>' + esc(cfg.placeLabel) + '</b> ' + esc(cur.title) + '</div>';
         if (cur.addr) h += '<div><b>주소</b> ' + esc(cur.addr) + '</div>';
@@ -1433,7 +1445,7 @@
                 if (r.day !== d) return;
                 any = true;
                 var tgs = rowTags(r).map(function (t) { return t[1]; }).join(' · ');
-                h += '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.title) + (tgs ? '<div style="font-size:11px;color:#555">' + esc(tgs) + '</div>' : '') + '</td><td>' + esc(r.memo) + (r.info && r.info.a ? '<div style="font-size:11px;color:#555">📍 ' + esc(r.info.a) + '</div>' : '') + '</td></tr>';
+                h += '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.title) + (tgs ? '<div style="font-size:11px;color:#555">' + esc(tgs) + '</div>' : '') + busPrint(r) + '</td><td>' + esc(r.memo) + (r.info && r.info.a ? '<div style="font-size:11px;color:#555">📍 ' + esc(r.info.a) + '</div>' : '') + '</td></tr>';
             });
             if (!any) h += '<tr><td colspan="3">&nbsp;</td></tr>';
             h += '</table>';
@@ -1446,7 +1458,7 @@
         cfg.checkB.forEach(function (c) { h += ck(c[0], c[1]); });
         P.extra.forEach(function (c) { h += ck(c.id, c.text); });
         h += '</div><h2>메모</h2><div class="memo">' + esc(P.note) + '</div>';
-        h += '<div class="foot">' + esc(cfg.footer) + '</div></div>';
+        h += '<div class="foot">' + esc(cfg.footer) + (busShown ? ' · 버스 정류장·노선: 국토교통부 TAGO(공공데이터포털), 직선거리 기준이라 실제 운행·시간표는 카카오맵에서 확인하세요.' : '') + '</div></div>';
         return h;
     }
     function doPrint() {
