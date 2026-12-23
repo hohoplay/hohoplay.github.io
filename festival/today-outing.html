@@ -315,10 +315,11 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 <div id="tool"></div>
 <div class="card noprint"><h2>① 정보 입력</h2><div class="row">
 <select id="fy"></select><select id="fm"></select><select id="fd"></select><select id="fh"></select></div>
+<div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="frem"> 💾 내 생일 기억하기</label><span class="note" style="margin:0">이 기기에만 저장돼요</span></div>
 <div class="row" style="margin-top:8px"><select id="fr"></select><select id="fs"></select>
 <label class="ck"><input type="checkbox" id="ffree"> 무료만</label><label class="ck"><input type="checkbox" id="fin"> ☔ 실내만</label>
 <button class="go" onclick="run()">나들이 추천 받기</button></div>
-<p class="note">양력 생년월일 기준입니다. 태어난 시간을 모르면 '모름'을 선택하세요. 시간 없이도 결과가 나옵니다.</p></div>
+<p class="note">양력 생년월일 기준입니다. 태어난 시간을 모르면 '모름'을 선택하세요. 시간 없이도 결과가 나옵니다. '내 생일 기억하기'를 체크하면 생년월일(과 태어난 시간)이 이 기기의 브라우저에만 저장되어 다음에 자동으로 채워지고, 체크를 풀면 바로 지워져요.</p></div>
 <div id="pdfArea"><div id="out"></div></div>
 <div class="noprint" style="margin:6px 0 14px"><button id="pdfBtn" class="go" onclick="savePdf('pdfArea','오늘의기운_맞춤나들이')">📄 PDF로 저장</button></div>
 <nav class="toc noprint" aria-label="설명 바로가기"><b>📖 더 알아보기</b> <a href="#sample">샘플 결과</a><a href="#what">이 도구는 무엇인가요</a><a href="#how">이렇게 사용하세요</a><a href="#rel">오늘의 기운, 이렇게 읽습니다</a><a href="#glossary">용어집</a><a href="#faq">자주 묻는 질문</a></nav><div style="height:14px"></div>
@@ -396,7 +397,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 </section>
 
 <section class="card" id="faq"><h2>자주 묻는 질문</h2><a class="back noprint" href="#tool">↑ 도구로</a>
-<p class="q">Q. 입력한 생년월일은 저장되나요?</p><p class="st">A. 아니요. 모든 계산은 지금 보고 계신 브라우저 안에서만 이루어지며 서버로 전송되거나 저장되지 않습니다.</p>
+<p class="q">Q. 입력한 생년월일은 저장되나요?</p><p class="st">A. 기본적으로는 저장되지 않습니다. 모든 계산은 지금 보고 계신 브라우저 안에서만 이루어지며 서버로 전송되지 않습니다. 다만 '내 생일 기억하기'를 체크하면 생년월일(과 태어난 시간)을 이 기기의 브라우저에만 저장해 다음에 자동으로 채워 드리고, 체크를 풀면 바로 지워집니다. 같은 기기에서는 타로 탄생 카드 계산기도 같은 생일을 사용합니다.</p>
 <p class="q">Q. 태어난 시간을 몰라도 되나요?</p><p class="st">A. 네. '모름'을 선택하면 시주를 빼고 계산합니다. 추천 결과는 그대로 받으실 수 있습니다.</p>
 <p class="q">Q. 추천 장소는 어떻게 고르나요?</p><p class="st">A. 선택한 지역의 장소 중에서 부족한 오행과 오늘의 성격, 계절, 첫 장소와의 거리를 점수로 따져 3곳을 보여 드립니다. 같은 날 같은 생년월일이면 같은 결과가 나옵니다.</p>
 <p class="q">Q. 운세 결과를 그대로 믿어도 되나요?</p><p class="st">A. 재미와 참고를 위한 콘텐츠입니다. 나들이 장소를 고르는 계기로만 가볍게 활용해 주세요.</p>
@@ -679,6 +680,12 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function ymdStr(d){return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DOW[d.getDay()]+")";}
 function cut(s,n){s=String(s||"");return s.length>n?s.slice(0,n-1)+"…":s;}
 function costLabel(c){return c==="완전무료"?"무료":c==="유료(일부 무료 조건 있음)"?"일부 무료":(c||"확인 필요");}
+function okYMD(y,m,d){var t=new Date(y,m-1,d);return y>=1930&&y<=2010&&t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d;}
+/* [ADD] 2026-12-23 "내 생일 기억하기": 체크한 경우에만 이 기기(브라우저 localStorage)에 저장하고 서버로는 보내지 않는다. 체크를 풀면 지운다. 타로 탄생 카드·오늘의 한 장과 같은 칸(hp_tarot_birth_v1)을 써서 한 번 기억하면 같이 채워진다. 태어난 시간은 따로(hp_birth_hour_v1). */
+var BK="hp_tarot_birth_v1",BH="hp_birth_hour_v1";
+function applyBirth(){try{var o=JSON.parse(localStorage.getItem(BK)||"null");if(o&&okYMD(+o.y,+o.m,+o.d)){el("fy").value=+o.y;el("fm").value=+o.m;el("fd").value=+o.d;var h=parseInt(localStorage.getItem(BH),10);el("fh").value=(h>=0&&h<=11)?h:-1;el("frem").checked=true;}}catch(e){}}
+function remBirth(){var r=el("frem");if(!r)return;try{if(!r.checked){localStorage.removeItem(BK);localStorage.removeItem(BH);return;}var y=+el("fy").value,m=+el("fm").value,d=+el("fd").value;if(okYMD(y,m,d)){localStorage.setItem(BK,JSON.stringify({y:y,m:m,d:d}));localStorage.setItem(BH,String(+el("fh").value));}}catch(e){}}
+function bindBirth(){["frem","fy","fm","fd","fh"].forEach(function(i){var n=el(i);if(n)n.addEventListener("change",remBirth);});}
 function fillForm(){var fy=el("fy"),fm=el("fm"),fd=el("fd"),fh=el("fh"),fr=el("fr"),i;
   for(i=2010;i>=1930;i--)fy.innerHTML+='<option value="'+i+'">'+i+'년</option>';
   for(i=1;i<=12;i++)fm.innerHTML+='<option value="'+i+'">'+i+'월</option>';
@@ -688,12 +695,12 @@ function fillForm(){var fy=el("fy"),fm=el("fm"),fd=el("fd"),fh=el("fh"),fr=el("f
   for(i=0;i<12;i++)fh.innerHTML+='<option value="'+i+'">'+hn[i]+'</option>';
   var rs=["서울","인천","경기","부산","대구","대전","광주","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"];
   fr.innerHTML='<option>전체</option>'+rs.map(function(r){return '<option>'+r+'</option>';}).join("");
-  fy.value=1990;fm.value=5;fd.value=15;fh.value=-1;fr.value="인천";fillSub();}
+  fy.value=1990;fm.value=5;fd.value=15;fh.value=-1;fr.value="인천";applyBirth();bindBirth();fillSub();}
 function fillSub(){var r=el("fr").value,s={};PLACES.forEach(function(p){if(r==="전체"||p._r===r){s[p._s]=(s[p._s]||0)+1;}});
   var keys=Object.keys(s).filter(Boolean).sort();el("fs").innerHTML='<option>전체</option>'+keys.map(function(k){return '<option>'+esc(k)+'</option>';}).join("");}
 function readForm(){return {y:+el("fy").value,m:+el("fm").value,d:+el("fd").value,h:+el("fh").value,region:el("fr").value,sub:el("fs").value,free:el("ffree").checked,indoor:el("fin").checked,today:new Date()};}
 function run(){
-  var R=calc(readForm()),o=R.o,h="",F=R.F;
+  remBirth();var R=calc(readForm()),o=R.o,h="",F=R.F;
   h+='<div class="card"><h2>② 오늘운세 · '+ymdStr(o.today)+'</h2><div class="fz"><div class="score">'+F.score+'점 <span style="font-size:14px;color:#6b7280">'+F.chinese.emoji+' '+F.chinese.name+' · '+F.zodiac.emoji+' '+F.zodiac.name+' · '+F.rating+'</span></div>';
   F.sec.forEach(function(s){h+='<p><b>'+s.l+'</b> — '+esc(s.t)+'</p>';});
   h+='<p><span class="chip">행운의 색 '+esc(F.color)+'</span><span class="chip">행운 아이템 '+esc(F.item)+'</span></p></div></div>';
