@@ -37,7 +37,7 @@
         camp: {
             kind: 'camp', key: 'hp_campplan_v1', days: 2, anchorKind: 'in', nearTime: '12:00', hasFest: false,
             title: '🗓️ 내 캠핑 일정표', paperTitle: '⛺ 나의 캠핑 일정표', placeLabel: '캠핑장', icon: '⛺', fromLabel: '캠핑장에서',
-            sub: '캠핑장과 근처 아이랑 장소를 미리 담아 두었어요. 시간·메모를 마음대로 고치고, 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+            sub: '캠핑장 일정만 미리 담아 두었어요. 아래 <b>가까운 나들이픽 2곳 더해 일정 만들기</b> 버튼을 누르면 근처 장소가 알아서 들어가요. 시간·메모를 마음대로 고치고, 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
             dateLabel: '출발일', telNote: ' · 요금·예약은 전화로 확인하세요',
             noNear: '근처 아이랑 장소를 찾지 못해서 캠핑장 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
             checkNote: '요금·예약 가능 여부·운영 기간·반려동물 동반은 이 서비스에 없는 정보예요. 캠핑장 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -65,7 +65,7 @@
         day: {
             kind: 'day', key: 'hp_dayplan_v1', days: 1, anchorKind: 'out', nearTime: '14:00', hasFest: true,
             title: '🗓️ 내 하루 나들이 일정표', paperTitle: '🧸 나의 하루 나들이 일정표', placeLabel: '우승 장소', icon: '🏆', fromLabel: '우승 장소에서',
-            sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 시간·메모를 마음대로 고치고, 원하면 <b>그날 열리는 축제</b>도 넣어 보세요. 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+            sub: '{P} 하루 일정만 미리 담아 두었어요. <b>가까운 나들이픽 2곳 더해 하루 코스 만들기</b> 버튼을 누르면 근처 장소가 알아서 들어가요. 시간·메모를 마음대로 고치고, 원하면 <b>그날 열리는 축제</b>도 넣어 보세요. 아래 <b>출발 전 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
             dateLabel: '나들이 날짜', telNote: ' · 운영시간·요금은 전화로 확인하세요',
             noNear: '근처 아이랑 장소를 찾지 못해서 {P} 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
             checkNote: '운영시간·휴관일·요금은 사람이 적어 둔 안내라 바뀔 수 있어요. 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -93,7 +93,7 @@
     MODES.forest = {
         kind: 'forest', key: 'hp_forestplan_v1', days: 1, anchorKind: 'out', nearTime: '14:00', hasFest: true,
         title: '🗓️ 내 숲 나들이 일정표', paperTitle: '🌲 나의 숲 나들이 일정표', placeLabel: '오늘의 장소', icon: '🎯', fromLabel: '이곳에서',
-        sub: '{P}와 근처 아이랑 장소를 미리 담아 두었어요. 숲은 걷는 시간이 길어서 점심 뒤에 가까운 곳 한두 곳만 담았어요. 시간·메모를 고치고, <b>예약·복장·벌레 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
+        sub: '{P} 일정만 미리 담아 두었어요. <b>가까운 나들이픽 더해 하루 코스 만들기</b> 버튼을 누르면 점심 뒤에 가까운 곳이 알아서 들어가요(숲은 걷는 시간이 길어서 한두 곳). 시간·메모를 고치고, <b>예약·복장·벌레 확인표</b>까지 체크한 뒤 인쇄하거나 PDF로 저장하세요.',
         dateLabel: '나들이 날짜', telNote: ' · 운영·예약은 전화로 확인하세요',
         noNear: '근처 아이랑 장소를 찾지 못해서 {P} 일정만 담았어요. 아래 “일정 추가”로 직접 넣을 수 있어요.',
         checkNote: '숲·수목원·휴양림은 운영 시간, 입장료, 예약 여부가 이 서비스에 없어요. 공식 홈페이지나 전화로 확인하며 체크하세요.',
@@ -231,7 +231,7 @@
     }
     function defaultPlan(champ) {
         if (cfg.kind !== 'camp') return dayDefaultPlan(champ);
-        var two = pickTwo(champ._near);
+        var two = defNearOff ? [] : pickTwo(champ._near);    // [수정 2026-12-23] 처음엔 고른 장소만 — 근처 2곳은 "하루 코스 만들기" 버튼으로 넣는다
         var rows = [{ id: uid(), day: 1, time: '10:00', title: '집 출발', memo: '', k: 'x' }];
         var times = two.length >= 2 ? ['11:30', '13:30'] : ['12:00'];
         two.forEach(function (n, i) { rows.push(nearRow(n, times[i])); });
@@ -344,6 +344,8 @@
             '#campPlan .cp-btn.pri{background:#047857;border-color:#047857;color:#fff}' +
             '#campPlan .cp-btn.pri:hover{background:#065f46}' +
             '#campPlan .cp-btn.small{padding:5px 10px;font-size:12px}' +
+            '#campPlan .cp-course{margin:0 0 12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px}' +
+            '#campPlan .cp-course .cp-btn{width:100%;text-align:center}' +
             '#campPlan .cp-chips{display:flex;flex-wrap:wrap;gap:6px}' +
             '#campPlan .cp-chip{border:1px dashed #94a3b8;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer}' +
             '#campPlan .cp-chip:hover{background:#eef2ff;border-color:#818cf8}' +
@@ -477,6 +479,8 @@
     // [ADD] 2026-12-23: 장소 줄 아래에 "가까운 버스 정류장 · 버스 번호"를 보여 준다(아이랑 나들이 장소 kids-번호만).
     //   상세페이지와 같은 파일(/data/bus/kids-번호.json)을 읽기만 한다. 파일이 없거나 정류장이 없으면 아무것도 안 보인다.
     //   화면에만 보이고 메모·공유 링크·인쇄에는 들어가지 않는다. 직선거리 기준이고 노선·시간은 카카오맵에서 확인하도록 안내한다.
+    var BUS_ID = /^(kids-\d{4}|\d{3,12})$/;   // 아이랑 나들이 장소 + 축제·캠핑장·자연(숫자 번호). 체크인·체크아웃 줄은 캠핑장과 같은 곳이라 한 번만 보여 준다.
+    function busOk(r, pid) { return BUS_ID.test(pid) && r.k !== 'in' && r.k !== 'out'; }
     var busData = {}, busBusy = false;
     function busInner(pid) {
         var d = busData[pid];
@@ -492,7 +496,7 @@
     }
     function busBox(r) {
         var pid = rowPid(r);
-        return PV_ID.test(pid) ? '<div class="cp-bus" data-pid="' + esc(pid) + '">' + busInner(pid) + '</div>' : '';
+        return busOk(r, pid) ? '<div class="cp-bus" data-pid="' + esc(pid) + '">' + busInner(pid) + '</div>' : '';
     }
     function busPaint() {
         if (!root) return;
@@ -502,7 +506,7 @@
     function busKick() {
         if (!P || busBusy || !window.fetch) return;
         var ids = [];
-        P.rows.forEach(function (r) { var id = rowPid(r); if (PV_ID.test(id) && busData[id] === undefined && ids.indexOf(id) < 0) ids.push(id); });
+        P.rows.forEach(function (r) { var id = rowPid(r); if (busOk(r, id) && busData[id] === undefined && ids.indexOf(id) < 0) ids.push(id); });
         if (!ids.length) return;
         busBusy = true;
         Promise.all(ids.slice(0, 12).map(function (id) {
@@ -699,11 +703,25 @@
         }, 120);
     }
 
+    // [ADD] 2026-12-23 "가까운 나들이픽 2곳 더해 하루 코스 만들기": 처음엔 고른 장소 하나만 담아 두고, 이 버튼을 누르면 가까운 나들이픽 2곳을 시간에 맞춰 넣는다.
+    //   장소 하나짜리 일정표(장소·캠핑장·숲·월드컵 우승 장소)에만 보인다(코스·축제·공유 일정표는 noNear 가 비어 있어서 안 보임).
+    //   이미 근처 장소(n)나 축제(f) 줄이 있으면 숨긴다. ✕로 지우면 다시 나타난다.
+    function courseBox() {
+        if (!cfg.noNear || !cur || !cur._near || !cur._near.length || !P) return '';
+        if (P.rows.some(function (r) { return r.k === 'n' || r.k === 'f'; })) return '';
+        var two = pickTwo(cur._near);
+        if (!two.length) return '';
+        var names = two.map(function (n) { return esc(n.title) + (n.km != null ? ' · ' + esc(fmtKm(n.km)) : ''); }).join(', ');
+        var label = cfg.kind === 'camp' ? '가까운 나들이픽 ' + two.length + '곳 더해 일정 만들기' : '가까운 나들이픽 ' + two.length + '곳 더해 하루 코스 만들기';
+        return '<div class="cp-course"><button type="button" class="cp-btn pri" data-act="makecourse">✨ ' + label + '</button>' +
+            '<div class="cp-sub" style="margin:6px 0 0">지금은 고른 장소 하나만 담겨 있어요. 누르면 알아서 넣어 드려요: ' + names + '. 필요 없는 곳은 ✕로 지울 수 있어요.</div></div>';
+    }
     function render() {
         var h = '';
         h += '<a href="#result" class="cp-back" data-act="back">↑ 결과로 돌아가기</a>';
         h += '<h2>' + cfg.title + '</h2>';
         h += '<p class="cp-sub">' + fill(cfg.sub) + '</p>';
+        h += courseBox();
 
         h += '<div id="cpMMslot" style="display:none"></div>';   // 코스 미니맵(번호 핀 + 점선)
         h += whyBox();
@@ -1417,7 +1435,7 @@
     // [ADD] 2026-12-23: 인쇄·PDF에도 가까운 정류장과 버스 번호를 한 줄로 넣는다(이미 불러온 장소만. 번호가 바뀔 수 있어 종이에는 앞 4개까지만).
     var busShown = false;
     function busPrint(r) {
-        var pid = rowPid(r), d = PV_ID.test(pid) ? busData[pid] : null, s = null;
+        var pid = rowPid(r), d = busOk(r, pid) ? busData[pid] : null, s = null;
         if (!d || !d.stops) return '';
         for (var i = 0; i < d.stops.length; i++) { if (d.stops[i] && d.stops[i].routes && d.stops[i].routes.length) { s = d.stops[i]; break; } }
         if (!s) return '';
@@ -1751,6 +1769,14 @@
                 var nx = -1; for (var k = d + 1; k <= P.days && nx < 0; k++) nx = firstIndexOfDay(k);
                 if (nx < 0) P.rows.push(nr); else P.rows.splice(nx, 0, nr);
             }
+        } else if (act === 'makecourse') {
+            var two2 = pickTwo(cur._near);
+            if (!two2.length) return;
+            var camp2 = cfg.kind === 'camp', forest2 = cfg.kind === 'forest';
+            var tms = camp2 ? (two2.length >= 2 ? ['11:30', '13:30'] : ['12:00']) : (forest2 ? (two2.length >= 2 ? ['14:00', '16:00'] : ['14:30']) : (two2.length >= 2 ? ['13:30', '15:30'] : ['14:00']));
+            var mi = -1; P.rows.forEach(function (rr, x) { if (mi < 0 && rr.day === 1 && rr.k === cfg.anchorKind) mi = x; });
+            if (mi < 0) mi = lastIndexOfDay(1) + 1;
+            two2.forEach(function (n, q) { P.rows.splice(mi + q, 0, nearRow(n, tms[q])); });
         } else if (act === 'addnear') {
             var nn = cur._near[+t.getAttribute('data-i')];
             if (!nn) return;
@@ -1953,7 +1979,7 @@
             cur = champ;
             // [ADD] 2026-11-19: opts.variant — 같은 장소로 서로 다른 일정표(예: 축제만 / 축제+나들이)를 따로 저장한다. opts.noDefaultNear — 근처 장소를 처음엔 일정에 넣지 않고 “더 넣기” 버튼으로만 보여 준다.
             var pid = champ.contentid + (opts && opts.variant ? ':' + String(opts.variant) : '');
-            defNearOff = !!(opts && opts.noDefaultNear);
+            defNearOff = !(opts && opts.withNear === true);    // [수정 2026-12-23] 근처 나들이픽은 처음엔 안 담는다(opts.withNear:true 로 열 때만 예전처럼 담음)
             P = load(pid);
             mmDay = 1;
             if (!P && opts && opts.shared) { P = fromShared(opts.shared); P.id = pid; }   // 공유 링크로 받은 일정표: 받은 내용을 사본으로 저장한다
