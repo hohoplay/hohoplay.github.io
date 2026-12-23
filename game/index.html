@@ -865,8 +865,38 @@
         function buildHomeMenu() {
             var items = [['hn-updates', '🛠️ 게임 업데이트'], ['hn-magazine', '📰 게임 매거진'], ['gb-browser', '🎮 전체 게임'], ['ms-wrap', '✨ 게임 말고도 있어요']];
             return '<nav class="hn-menu" aria-label="게임 페이지 바로가기">' + items.map(function (it) {
-                return '<button type="button" class="hn-menu-b" onclick="hnGo(\'' + it[0] + '\')">' + it[1] + '</button>';
+                return '<button type="button" class="hn-menu-b" data-t="' + it[0] + '" onclick="hnGo(\'' + it[0] + '\')">' + it[1] + '</button>';
             }).join('') + '</nav>';
+        }
+        // 스크롤하면 메뉴가 상단 메뉴 바로 아래에 붙어서 따라오고, 지금 보는 구역의 버튼이 진해져요
+        function initHomeMenu() {
+            var nav = document.querySelector('.hn-menu');
+            if (!nav || nav.getAttribute('data-ready')) return;
+            nav.setAttribute('data-ready', '1');
+            var btns = nav.querySelectorAll('.hn-menu-b');
+            var ticking = false;
+            function update() {
+                ticking = false;
+                var cur = -1;
+                for (var i = 0; i < btns.length; i++) {
+                    var el = document.getElementById(btns[i].getAttribute('data-t'));
+                    if (el && el.getBoundingClientRect().top <= 190) cur = i;
+                }
+                if (window.innerHeight + (window.pageYOffset || 0) >= document.documentElement.scrollHeight - 4) cur = btns.length - 1;
+                for (var j = 0; j < btns.length; j++) {
+                    var on = (j === cur);
+                    if (btns[j].classList.contains('on') !== on) {
+                        btns[j].classList.toggle('on', on);
+                        if (on && nav.scrollWidth > nav.clientWidth) {
+                            var b = btns[j];
+                            nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+                        }
+                    }
+                }
+            }
+            function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(update); } }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            update();
         }
         function buildHomeYoutube() {
             var uploads = 'UU' + YT_CHANNEL_ID.slice(2);
@@ -981,7 +1011,6 @@
                     + '<p class="hn-ms">' + m.sum + '</p><time class="hn-date">' + m.date + '</time></li>';
             }).join('');
             return '<section class="hn-wrap" aria-label="게임 소식">'
-                + buildHomeMenu()
                 + buildHomeYoutube()
                 + '<div class="hn-box" id="hn-updates"><h2 class="hn-h">🛠️ 게임 업데이트</h2><ul class="hn-list">' + ups + '</ul></div>'
                 + '<div class="hn-box" id="hn-magazine"><h2 class="hn-h">📰 게임 매거진</h2><ul class="hn-list">' + mags + '</ul>'
@@ -1051,10 +1080,12 @@
                 + '}'
                 + '.hn-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:14px;}'
                 + '.hn-box{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 18px 14px;}'
-                + '.hn-menu{display:flex;flex-wrap:wrap;gap:8px;}'
-                + '.hn-menu-b{border:none;background:#f1f5f9;color:#334155;font-weight:800;font-size:13px;padding:9px 15px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s;}'
-                + '.hn-menu-b:hover{background:#4f46e5;color:#fff;}'
-                + '#hn-updates,#hn-magazine,#gb-browser,#ms-wrap{scroll-margin-top:76px;}'
+                + '.hn-menu{position:sticky;top:81px;z-index:40;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:9px 16px;background:#fff;border-bottom:1px solid #e2e8f0;}'
+                + '.hn-menu::-webkit-scrollbar{display:none;}'
+                + '.hn-menu-b{flex:none;border:none;background:#f1f5f9;color:#334155;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s,color .15s;}'
+                + '.hn-menu-b:hover{background:#e0e7ff;color:#4f46e5;}'
+                + '.hn-menu-b.on{background:#4f46e5;color:#fff;}'
+                + '#hn-updates,#hn-magazine,#gb-browser,#ms-wrap{scroll-margin-top:146px;}'
                 + '.hn-yt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}'
                 + '.hn-yt-head .hn-h{margin:0;}'
                 + '.hn-yt-ch{font-size:12px;font-weight:800;color:#4f46e5;text-decoration:none;white-space:nowrap;}'
@@ -1182,8 +1213,10 @@
                 + buildTopBanners()
                 + '<script>initGameBanners();<\/script>'
                 + '<h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">\uC804\uCCB4 \uAC8C\uC784</h1>'
+                + buildHomeMenu()
                 + buildHomeNews()
                 + '<script>initHomeYoutube();<\/script>'
+                + '<script>initHomeMenu();<\/script>'
                 + buildGameBrowser()
                 + buildMoreServices()                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
                 + '<script>initGameBrowser();<\/script>'
