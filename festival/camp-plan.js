@@ -725,6 +725,7 @@
         h += '<a href="#result" class="cp-back" data-act="back">↑ 결과로 돌아가기</a>';
         h += '<h2>' + cfg.title + '</h2>';
         h += '<p class="cp-sub">' + fill(cfg.sub) + '</p>';
+        h += '<button type="button" class="cp-tourbtn" data-act="tour">❓ 사용법 안내 보기</button>';
         h += courseBox();
 
         h += '<div id="cpMMslot" style="display:none"></div>';   // 코스 미니맵(번호 핀 + 점선)
@@ -1728,6 +1729,7 @@
         var rowEl = t.closest('.cp-row');
         var id = rowEl ? rowEl.getAttribute('data-id') : '';
         var i;
+        if (act === 'tour') { e.preventDefault(); tourStart(true); return; }
         if (act === 'back') {
             e.preventDefault();
             var rs = $('result'); if (rs && rs.scrollIntoView) rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1960,7 +1962,153 @@
             window.addEventListener('resize', onResize);
         }
         injectStyle();
+        tourCss();
         return true;
+    }
+
+    // ───── [ADD] 2026-12-23 처음 쓰는 사람을 위한 사용법 안내(투어) ─────
+    //   화면 위에 어둡게 깔고, 눌러 볼 곳을 노란 테두리로 밝히고 화살표·설명을 붙인다. 우상단 ✕(닫기), 아래쪽 "다음에 안 보기"(다시는 자동으로 안 뜸).
+    //   처음 열 때 한 번 자동으로 뜨고(✕만 누르면 이번 접속 동안만 안 뜸), 일정표 맨 위 "사용법 안내 보기" 버튼으로 언제든 다시 볼 수 있다. 일정 데이터는 건드리지 않는다.
+    var TOUR_OFF = 'hp_plan_tour_off', TOUR_SEEN = 'hp_plan_tour_seen';
+    var tour = null;      // { steps, i, el, timer }
+    function tourGet(store, k) { try { return window[store].getItem(k) === '1'; } catch (e) { return false; } }
+    function tourSet(store, k) { try { window[store].setItem(k, '1'); } catch (e) { /* 무시 */ } }
+    function tourVisible(el) { return !!(el && (el.offsetWidth || el.offsetHeight || (el.getClientRects && el.getClientRects().length))); }
+    function tourSteps() {
+        if (!root) return [];
+        var q = function (s) { return root.querySelector(s); };
+        var near = root.querySelector('[data-act="addnear"]');
+        var list = [
+            { el: q('.cp-course'), t: '✨ 하루 코스 만들기', d: '지금은 고른 장소 하나만 들어 있어요. 이 버튼을 누르면 가까운 나들이픽 2곳이 시간에 맞춰 알아서 들어가요.' },
+            { el: q('.cp-row .cp-tcol'), t: '① 시간', d: '시간 칸을 누르면 시계가 열려요. 숫자를 직접 써도 돼요. 시간을 바꿔도 줄 순서는 그대로예요.' },
+            { el: q('.cp-row .cp-col'), t: '② 이름과 메모', d: '위 칸은 일정 이름, 아래 칸은 메모예요. 눌러서 고칠 수 있어요. (고른 장소 이름은 바꿀 수 없어요.) 메모는 인쇄물에도 나와요.' },
+            { el: q('.cp-row .cp-btns'), t: '③ 순서 바꾸기·지우기', d: '↑ ↓ 로 순서를 바꾸고, ✕ 를 누르면 그 줄이 지워져요.' },
+            { el: q('.cp-row .cp-bus'), t: '🚌 버스 번호', d: '가까운 정류장과 지나는 버스 번호예요. 정류장 정보가 있는 장소에만 나와요.' },
+            { el: q('.cp-addwide'), t: '④ 일정 한 줄 추가', d: '점심·카페·쇼핑처럼 직접 쓰고 싶은 일정은 이 큰 버튼으로 한 줄 늘려요. 그다음 시간과 이름을 써 주세요.' },
+            { el: q('.cp-tools'), t: '⑤ 검색해서 넣기·길찾기', d: '식당·카페, 주차장, 숙박은 검색해서 눌러 넣어요. 길찾기는 그날 장소들을 이어서 카카오맵으로 열어 줘요.' },
+            { el: near ? near.closest('.cp-chips') : null, t: '⑥ 근처 장소 더 넣기', d: '가까운 아이랑 장소예요. 누르면 일정에 바로 들어가요.' },
+            { el: q('[data-act="print"]'), t: '⑦ 인쇄·PDF 저장', d: '아래 미리보기 그대로 A4 종이로 뽑거나 PDF로 저장해요. 폰에 저장해 두면 편해요.' },
+            { el: q('.cp-share'), t: '⑧ 친구에게 보내기', d: '공유 버튼이나 링크 복사로 보내면, 받은 사람이 자기 폰에서 열어 고칠 수 있어요. 내 일정표는 안 바뀌어요.' }
+        ];
+        return list.filter(function (s) { return tourVisible(s.el); });
+    }
+    function tourCss() {
+        if (document.getElementById('cpTourStyle')) return;
+        var st = document.createElement('style');
+        st.id = 'cpTourStyle';
+        st.textContent =
+            '#cpTour{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;font-family:inherit;touch-action:none}' +
+            '#cpTour .tr-bd{position:absolute;left:0;top:0;right:0;bottom:0}' +
+            '#cpTour .tr-spot{position:fixed;border:3px solid #fbbf24;border-radius:12px;box-shadow:0 0 0 100vmax rgba(15,23,42,.66);pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}' +
+            '#cpTour .tr-ptr{position:fixed;width:36px;height:36px;margin-left:-18px;font-size:30px;line-height:36px;text-align:center;pointer-events:none;animation:trBounce .7s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}' +
+            '@keyframes trBounce{from{transform:translateY(-5px)}to{transform:translateY(5px)}}' +
+            '#cpTour .tr-card{position:fixed;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:14px 14px 10px;box-shadow:0 12px 40px rgba(0,0,0,.45);color:#0f172a}' +
+            '#cpTour .tr-h{display:flex;align-items:center;gap:8px}' +
+            '#cpTour .tr-h b{flex:1;font-size:15px;font-weight:900}' +
+            '#cpTour .tr-n{font-size:12px;font-weight:800;color:#64748b}' +
+            '#cpTour .tr-x{border:0;background:#111827;color:#fff;width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:900;cursor:pointer;line-height:30px;padding:0}' +
+            '#cpTour .tr-d{margin:8px 0 10px;font-size:13.5px;line-height:1.6;color:#334155;font-weight:600}' +
+            '#cpTour .tr-nav{display:flex;gap:8px}' +
+            '#cpTour .tr-nav button{flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:10px 8px;font-size:14px;font-weight:800;color:#334155;cursor:pointer}' +
+            '#cpTour .tr-nav button.pri{background:#047857;border-color:#047857;color:#fff;flex:1.6}' +
+            '#cpTour .tr-nav button:disabled{opacity:.35;cursor:default}' +
+            '#cpTour .tr-never{display:block;width:100%;margin-top:8px;border:0;background:none;padding:8px 4px 4px;font-size:12.5px;font-weight:700;color:#64748b;text-decoration:underline;cursor:pointer;text-align:center}' +
+            '#campPlan .cp-tourbtn{display:inline-block;margin:0 0 10px;border:1px solid #fbbf24;background:#fffbeb;border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:800;color:#92400e;cursor:pointer}' +
+            '#campPlan .cp-tourbtn:hover{background:#fef3c7}';
+        document.head.appendChild(st);
+    }
+    function tourEnd(never) {
+        if (!tour) return;
+        clearTimeout(tour.timer);
+        var el = tour.el; tour = null;
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        window.removeEventListener('resize', tourPlace, true);
+        document.removeEventListener('keydown', tourKey, true);
+        tourSet('sessionStorage', TOUR_SEEN);
+        if (never) tourSet('localStorage', TOUR_OFF);
+    }
+    function tourKey(e) {
+        if (!tour) return;
+        var k = e.key;
+        if (k === 'Escape' || k === 'Esc') { e.preventDefault(); e.stopPropagation(); tourEnd(false); }
+        else if (k === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); tourGo(1); }
+        else if (k === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); tourGo(-1); }
+    }
+    function tourGo(dir) {
+        if (!tour) return;
+        var n = tour.i + dir;
+        if (n < 0) return;
+        if (n >= tour.steps.length) { tourEnd(false); return; }
+        tour.i = n; tourShow();
+    }
+    function tourShow() {
+        if (!tour) return;
+        var s = tour.steps[tour.i], last = tour.i === tour.steps.length - 1;
+        if (!tourVisible(s.el)) { tour.steps.splice(tour.i, 1); if (!tour.steps.length) { tourEnd(false); return; } if (tour.i >= tour.steps.length) tour.i = tour.steps.length - 1; tourShow(); return; }
+        var c = tour.el.querySelector('.tr-card');
+        c.innerHTML =
+            '<div class="tr-h"><b>' + s.t + '</b><span class="tr-n">' + (tour.i + 1) + ' / ' + tour.steps.length + '</span><button type="button" class="tr-x" data-tr="x" aria-label="안내 닫기">✕</button></div>' +
+            '<div class="tr-d">' + s.d + '</div>' +
+            '<div class="tr-nav"><button type="button" data-tr="prev"' + (tour.i === 0 ? ' disabled' : '') + '>← 이전</button><button type="button" class="pri" data-tr="next">' + (last ? '✓ 끝내기' : '다음 →') + '</button></div>' +
+            '<button type="button" class="tr-never" data-tr="never">다음에 안 보기</button>';
+        // 눌러 볼 곳이 화면 가운데쯤 오도록 스크롤한 뒤 위치를 잡는다.
+        try { s.el.scrollIntoView({ block: s.el.offsetHeight > window.innerHeight * 0.5 ? 'start' : 'center' }); } catch (e) { /* 무시 */ }
+        tourPlace();
+        clearTimeout(tour.timer);
+        tour.timer = setTimeout(tourPlace, 120);
+        setTimeout(tourPlace, 450);
+    }
+    function tourPlace() {
+        if (!tour) return;
+        var s = tour.steps[tour.i]; if (!s || !tourVisible(s.el)) return;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var r = s.el.getBoundingClientRect(), pad = 6;
+        var x1 = Math.max(4, r.left - pad), y1 = Math.max(4, r.top - pad), x2 = Math.min(vw - 4, r.right + pad), y2 = Math.min(vh - 4, r.bottom + pad);
+        var sp = tour.el.querySelector('.tr-spot'), c = tour.el.querySelector('.tr-card'), pt = tour.el.querySelector('.tr-ptr');
+        sp.style.left = x1 + 'px'; sp.style.top = y1 + 'px'; sp.style.width = Math.max(0, x2 - x1) + 'px'; sp.style.height = Math.max(0, y2 - y1) + 'px';
+        var ch = c.offsetHeight, cw = c.offsetWidth, gap = 46;
+        var above = y1, below = vh - y2;
+        var top, dir;
+        if (below >= ch + gap + 8) { top = y2 + gap; dir = 'down'; }
+        else if (above >= ch + gap + 8) { top = y1 - gap - ch; dir = 'up'; }
+        else { top = below >= above ? Math.min(vh - ch - 8, y2 + 8) : Math.max(8, y1 - ch - 8); dir = ''; }   // 자리가 모자라면 화살표 없이 가장자리에 붙인다
+        var cx = (x1 + x2) / 2, left = Math.min(Math.max(8, cx - cw / 2), vw - cw - 8);
+        c.style.left = left + 'px'; c.style.top = Math.max(8, top) + 'px';
+        if (dir) {
+            pt.style.display = 'block';
+            pt.textContent = dir === 'down' ? '👆' : '👇';
+            pt.style.left = Math.min(Math.max(26, cx), vw - 26) + 'px';
+            pt.style.top = (dir === 'down' ? y2 + 4 : y1 - 4 - 36) + 'px';
+        } else pt.style.display = 'none';
+    }
+    function tourStart(manual) {
+        if (tour) return;
+        if (!root || !sec || !tourVisible(sec)) return;
+        var steps = tourSteps();
+        if (!steps.length) return;
+        tourCss();
+        var el = document.createElement('div');
+        el.id = 'cpTour';
+        el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '일정표 사용법 안내');
+        el.innerHTML = '<div class="tr-bd"></div><div class="tr-spot"></div><div class="tr-ptr"></div><div class="tr-card"></div>';
+        document.body.appendChild(el);
+        tour = { steps: steps, i: 0, el: el, timer: 0 };
+        el.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-tr]') : null;
+            if (!b) return;
+            var a = b.getAttribute('data-tr');
+            if (a === 'x') tourEnd(false);
+            else if (a === 'never') tourEnd(true);
+            else if (a === 'next') tourGo(1);
+            else if (a === 'prev') tourGo(-1);
+        });
+        window.addEventListener('resize', tourPlace, true);
+        document.addEventListener('keydown', tourKey, true);
+        tourShow();
+    }
+    function tourAuto() {
+        if (tourGet('localStorage', TOUR_OFF) || tourGet('sessionStorage', TOUR_SEEN)) return;
+        setTimeout(function () { if (!tour && root && sec && tourVisible(sec) && !tourGet('localStorage', TOUR_OFF)) tourStart(false); }, 1100);
     }
 
     window.HohoCampPlan = {
@@ -1997,6 +2145,8 @@
             fitAll();
             mmSoon();
             try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { sec.scrollIntoView(); }
+            tourEnd(false);
+            tourAuto();
         },
         decodeShare: decodeShare,
         hide: function () {
