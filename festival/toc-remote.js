@@ -12,8 +12,11 @@
   //   - 사진이 없어 "사진 준비 중" 일러스트가 들어간 곳은 그림을 작게 줄인다(실제 사진은 그대로 둔다).
   try {
     if (location.pathname.indexOf('/festival/detail/') === 0) {
+      // [수정 2026-12-23] 눌러야 나오는 부분은 처음부터 펼쳐 둔다: 본문 목차 박스와 "방문 전 기본 안내"(축제·캠핑장 페이지).
       var tocBox = document.querySelector('details.pt-toc');
-      if (tocBox) tocBox.removeAttribute('open');
+      if (tocBox) tocBox.setAttribute('open', '');
+      var bg = document.querySelectorAll('details.basic-guide');
+      for (var bi = 0; bi < bg.length; bi++) bg[bi].setAttribute('open', '');
       var phs = document.querySelectorAll('img.detail-image');
       for (var k = 0; k < phs.length; k++) {
         if ((phs[k].getAttribute('src') || '').indexOf('/data/placeholders/') === 0) {
