@@ -33,7 +33,7 @@
   .stats-bar-fill { background: #4f46e5; height: 100%; }
   /* [ADD] 2026-12-03: 관리 / 사이트 지도 탭 */
   body.wide { max-width: 960px; }
-  .admin-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+  .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
   .admin-tab { background: none; border: none; border-bottom: 3px solid transparent; padding: 10px 14px; font-size: 14px; font-weight: 700; color: #64748b; cursor: pointer; margin-bottom: -1px; }
   .admin-tab.on { color: #4f46e5; border-bottom-color: #4f46e5; }
   .sm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
@@ -83,6 +83,8 @@
 <div class="admin-tabs" role="tablist">
   <button class="admin-tab on" id="tabBtn-manage" role="tab" onclick="showAdminTab('manage')">💬 댓글 관리</button>
   <button class="admin-tab" id="tabBtn-sitemap" role="tab" onclick="showAdminTab('sitemap')">🗺️ 사이트 지도</button>
+  <button class="admin-tab" id="tabBtn-fortune" role="tab" onclick="showAdminTab('fortune')">🔮 운세 글</button>
+  <button class="admin-tab" id="tabBtn-saju" role="tab" onclick="showAdminTab('saju')">🀄 사주 글</button>
 </div>
 
 <div id="pane-manage">
@@ -138,6 +140,39 @@
     <button class="toggle-btn" onclick="loadSiteMap(true)" style="white-space:nowrap">새로고침</button>
   </div>
   <div id="smBody">불러오는 중...</div>
+</div>
+
+<!-- [ADD] 2026-12-23: 운세 글 / 사주 글 탭 (네이버 블로그 → 스레드 → 인스타). 계산·문장은 /admin/fortune-gen.js -->
+<div id="pane-fortune" style="display:none">
+  <h1>🔮 운세 글 만들기</h1>
+  <p style="font-size:13px;color:#64748b;margin-top:-8px;line-height:1.6">별자리·띠 운세를 <b>네이버 블로그 글 → 스레드 → 인스타</b> 순서로 한 번에 만듭니다. 이 화면에서만 계산하며 서버·API를 쓰지 않습니다. 같은 날짜·설정이면 같은 글이 나오고, "다른 문장으로"를 누르면 문장 선택만 바뀝니다.</p>
+  <div class="fg-ctl">
+    <label for="fgKind">종류</label>
+    <select id="fgKind"><option value="zodiac">12별자리 운세</option><option value="animal">12띠 운세</option></select>
+    <label for="fgPeriod">기간</label>
+    <select id="fgPeriod"><option value="day">하루</option><option value="week">한 주 (월~일)</option><option value="month">한 달</option></select>
+    <label for="fgDate">기준 날짜</label>
+    <input type="date" id="fgDate">
+    <button type="button" class="fg-go" id="fgGo">글 만들기</button>
+    <button type="button" class="fg-more" id="fgMore" style="display:none">다른 문장으로 다시</button>
+  </div>
+  <div class="fg-note">별자리는 한국시간 정오의 달·태양 위치로, 띠는 그날(달·해)의 간지와 각 띠의 관계(합·충·형·해)로 풀이합니다. 주간은 기준 날짜가 속한 주(월~일), 월간은 기준 날짜가 속한 달입니다.</div>
+  <div id="fgOut"><div class="fg-empty">위에서 종류·기간을 고르고 <b>글 만들기</b>를 누르세요.</div></div>
+</div>
+
+<div id="pane-saju" style="display:none">
+  <h1>🀄 사주 글 만들기</h1>
+  <p style="font-size:13px;color:#64748b;margin-top:-8px;line-height:1.6">띠·연도 단위의 사주(세운·출생년)만 다룹니다. 생시까지 필요한 개인 사주는 만들지 않습니다. 결과는 운세 글과 같이 <b>네이버 블로그 → 스레드 → 인스타</b> 순서로 나옵니다.</p>
+  <div class="fg-ctl">
+    <label for="sjMode">종류</label>
+    <select id="sjMode"><option value="seun">연도별 12띠 신년운세 (세운·삼재)</option><option value="by">띠별 출생년 사주 (기질+그해 운세)</option><option value="ki">12띠 기질·궁합</option></select>
+    <span id="sjAnimalWrap" style="display:none"><label for="sjAnimal">띠</label> <select id="sjAnimal"></select></span>
+    <span id="sjYearWrap"><label for="sjYear">연도</label> <select id="sjYear"></select></span>
+    <button type="button" class="fg-go" id="sjGo">글 만들기</button>
+    <button type="button" class="fg-more" id="sjMore" style="display:none">다른 문장으로 다시</button>
+  </div>
+  <div class="fg-note">입춘(양력 2월 4일경)을 새해 기준으로 봅니다. 삼재는 전통 속설로 안내하며, 불안을 키우지 않는 표현으로 적었습니다.</div>
+  <div id="sjOut"><div class="fg-empty">종류를 고르고 <b>글 만들기</b>를 누르세요.</div></div>
 </div>
 
 <script>
@@ -632,13 +667,14 @@ async function loadChoiceStats() {
 <script>
 // [ADD] 2026-12-03: 관리 / 사이트 지도 탭. 지도는 data/site_map.json(자동 생성)과 data/site_notes.json(손으로 적는 메모)을 읽어 그린다.
 function showAdminTab(name) {
-  ['manage', 'sitemap'].forEach(function (n) {
+  ['manage', 'sitemap', 'fortune', 'saju'].forEach(function (n) {
     document.getElementById('pane-' + n).style.display = (n === name) ? 'block' : 'none';
     document.getElementById('tabBtn-' + n).classList.toggle('on', n === name);
   });
-  document.body.classList.toggle('wide', name === 'sitemap');
-  try { history.replaceState(null, '', name === 'sitemap' ? '#sitemap' : location.pathname + location.search); } catch (e) {}
+  document.body.classList.toggle('wide', name === 'sitemap' || name === 'fortune' || name === 'saju');
+  try { history.replaceState(null, '', name === 'manage' ? location.pathname + location.search : '#' + name); } catch (e) {}
   if (name === 'sitemap' && !smData && !smLoading) loadSiteMap(false);
+  if ((name === 'fortune' || name === 'saju') && window.FG) window.FG.init();
 }
 
 let smData = null, smNotes = {}, smLoading = false;
@@ -921,7 +957,9 @@ function renderSiteMap() {
   body.innerHTML = h;
 }
 
-if (location.hash === '#sitemap') showAdminTab('sitemap');
+if (['#sitemap', '#fortune', '#saju'].indexOf(location.hash) >= 0) showAdminTab(location.hash.slice(1));
 </script>
+<script src="/admin/fortune-gen.js"></script>
+<script>if (location.hash === '#fortune' || location.hash === '#saju') { if (window.FG) window.FG.init(); }</script>
 </body>
 </html>
