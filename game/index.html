@@ -527,6 +527,119 @@
             { id: 'g9',  name: 'HOHO DASH', genre: '러닝 액션', desc: '도트 그래픽으로 장애물을 피해 달리는 러닝 게임. 단순하지만 손을 못 떼요.', version: 'v2.0.0', file: '/hoho-dash.html', img: '/data/game9.webp' },
             { id: 'g10', name: '낱말퍼즐 던전', genre: '낱말 퍼즐', desc: '던전을 테마로 한 낱말 맞추기 퍼즐. 단어가 막히면 은근 오래 걸려요.', version: 'v2.0.0', file: '/word-puzzle-dungeon.html', img: '/data/game10.webp' }
         ];
+        // ═══ 2026-12-23: 게임 목록 맨 위 배너 — 큰 배너(메인게임 10개) + 작은 배너(운세 2.0·익명투표·상식테스트) ═══
+        function buildTopBanners() {
+            var HERO = {
+                g1:  { c: 'bn-s2', e: '🏹', a: '숲을 지나며 단어로', b: '몬스터 물리치기' },
+                g2:  { c: 'bn-s1', e: '📜', a: '속담을 완성하며', b: '타자 실력 겨루기' },
+                g3:  { c: 'bn-s5', e: '🌸', a: '흩날리는 벚꽃 속', b: '단어를 받아쳐요' },
+                g4:  { c: 'bn-s3', e: '🎯', a: '단어를 치면', b: '바이러스 격파!' },
+                g5:  { c: 'bn-s4', e: '🏎️', a: '좌우 조작만으로', b: '신나게 달려요' },
+                g6:  { c: 'bn-s2', e: '🧗', a: '벽 사이를 튕기며', b: '높이 올라가기' },
+                g7:  { c: 'bn-s1', e: '🀄', a: '같은 그림을 이어', b: '사천성 퍼즐' },
+                g8:  { c: 'bn-s5', e: '🍬', a: '숫자 합 7을 만들어', b: '젤리 터뜨리기' },
+                g9:  { c: 'bn-s3', e: '⚡', a: '장애물을 피해', b: '끝없이 달리기' },
+                g10: { c: 'bn-s4', e: '🗝️', a: '던전에서 즐기는', b: '낱말 맞추기' }
+            };
+            var pcOnly = { g1: 1, g3: 1, g4: 1 };
+            var total = gameData.length;
+            var heroSlides = gameData.map(function (g, i) {
+                var h = HERO[g.id] || { c: 'bn-s1', e: '🎮', a: g.name, b: '지금 플레이' };
+                return '<div class="bn-slide bn-hero ' + h.c + '" aria-label="' + (i + 1) + ' / ' + total + '">'
+                    + '<span class="bn-deco" aria-hidden="true">' + h.e + '</span>'
+                    + (g.img ? '<div class="bn-art" aria-hidden="true"><img src="' + g.img + '" alt="" loading="' + (i === 0 ? 'eager' : 'lazy') + '"></div>' : '')
+                    + '<div class="bn-txt">'
+                    + '<span class="bn-tag">🔥 ' + g.genre + (pcOnly[g.id] ? ' · PC 전용' : '') + '</span>'
+                    + '<h2 class="bn-title">' + h.a + '<br><em>' + h.b + '</em></h2>'
+                    + '<p class="bn-sub">' + g.desc + '</p>'
+                    + '<div class="bn-btns"><a class="bn-cta" href="' + g.file + '" onclick="handleGameClick(\'' + g.id + '\');return false;">' + g.name + ' 하기 →</a></div>'
+                    + '</div></div>';
+            }).join('');
+            var heroDots = gameData.map(function (g, i) {
+                return '<button type="button" class="bn-dot' + (i === 0 ? ' on' : '') + '" aria-label="' + g.name + '"></button>';
+            }).join('');
+            var MINI = [
+                { c: 'bn-s3', e: '🔮', tag: '🔮 운세 2.0', a: '오늘의 운세, 타로까지', b: '무료로 한 번에', sub: '생년월일로 보는 하루 운세와 카드 타로, MBTI 꿈해몽을 가입 없이 즐겨요.', href: '/fortune/', cta: '운세 보러 가기 →' },
+                { c: 'bn-s2', e: '🗳️', tag: '🗳️ 익명투표', a: '로그인 없이', b: '바로 투표해요', sub: '매주 새 주제로 올라오는 익명 투표에 가볍게 참여해 보세요.', href: '/vote/', cta: '투표하러 가기 →' },
+                { c: 'bn-s4', e: '🧠', tag: '🧠 상식테스트', a: '10문제로 알아보는', b: '내 상식 실력', sub: '주제를 골라 10문제를 풀어 보는 상식 퀴즈예요.', href: '/quiz/', cta: '퀴즈 풀기 →' }
+            ];
+            var miniSlides = MINI.map(function (m, i) {
+                return '<div class="bn-slide ' + m.c + '" aria-label="' + (i + 1) + ' / ' + MINI.length + '">'
+                    + '<span class="bn-deco" aria-hidden="true">' + m.e + '</span>'
+                    + '<div class="bn-txt"><span class="bn-tag">' + m.tag + '</span>'
+                    + '<h2 class="bn-title">' + m.a + '<br><em>' + m.b + '</em></h2>'
+                    + '<p class="bn-sub">' + m.sub + '</p>'
+                    + '<div class="bn-btns"><a class="bn-cta" href="' + m.href + '">' + m.cta + '</a></div></div></div>';
+            }).join('');
+            var miniDots = MINI.map(function (m, i) {
+                return '<button type="button" class="bn-dot' + (i === 0 ? ' on' : '') + '" aria-label="' + m.tag + '"></button>';
+            }).join('');
+            return '<section class="bn-wrap" aria-label="호호플레이 게임 추천">'
+                + '<div class="bn-hero-box" aria-roledescription="carousel" aria-label="메인게임 ' + total + '개">'
+                +   '<div class="bn-track" id="bn-track-hero">' + heroSlides + '</div>'
+                +   '<button type="button" class="bn-arrow bn-prev" id="bn-prev-hero" aria-label="이전 게임">‹</button>'
+                +   '<button type="button" class="bn-arrow bn-next" id="bn-next-hero" aria-label="다음 게임">›</button>'
+                +   '<div class="bn-dots" id="bn-dots-hero">' + heroDots + '</div>'
+                + '</div>'
+                + '<div class="bn-mini" aria-roledescription="carousel" aria-label="호호플레이 더 보기">'
+                +   '<div class="bn-track" id="bn-track-mini">' + miniSlides + '</div>'
+                +   '<div class="bn-dots" id="bn-dots-mini">' + miniDots + '</div>'
+                + '</div>'
+                + '</section>';
+        }
+
+        // 배너 슬라이드(스와이프 + 점 + 화살표 + 자동 넘김). 페이지가 다시 그려지면 이전 타이머는 스스로 멈춘다.
+        function initGameBanners() {
+            function setup(trackId, dotsId, prevId, nextId, interval) {
+                var track = document.getElementById(trackId);
+                if (!track) return;
+                var dots = document.querySelectorAll('#' + dotsId + ' .bn-dot');
+                var n = track.children.length, cur = 0, hold = false, inView = true, resumeT = null, timer = null;
+                var reduced = false;
+                try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+                function mark(i) { for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle('on', k === i); } }
+                function go(i, instant) {
+                    cur = (i + n) % n;
+                    try { track.scrollTo({ left: cur * track.clientWidth, behavior: instant ? 'auto' : 'smooth' }); }
+                    catch (e) { track.scrollLeft = cur * track.clientWidth; }
+                    mark(cur);
+                }
+                function pause() { hold = true; clearTimeout(resumeT); resumeT = setTimeout(function () { hold = false; }, 8000); }
+                track.addEventListener('scroll', function () {
+                    var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+                    if (i !== cur && i >= 0 && i < n) { cur = i; mark(i); }
+                }, { passive: true });
+                for (var d = 0; d < dots.length; d++) {
+                    (function (idx) { dots[idx].addEventListener('click', function () { pause(); go(idx); }); })(d);
+                }
+                var prev = prevId ? document.getElementById(prevId) : null, next = nextId ? document.getElementById(nextId) : null;
+                if (prev) prev.addEventListener('click', function () { pause(); go(cur - 1); });
+                if (next) next.addEventListener('click', function () { pause(); go(cur + 1); });
+                track.addEventListener('touchstart', pause, { passive: true });
+                track.addEventListener('pointerdown', pause);
+                track.addEventListener('mouseenter', function () { hold = true; clearTimeout(resumeT); });
+                track.addEventListener('mouseleave', function () { hold = false; });
+                track.addEventListener('focusin', function () { hold = true; clearTimeout(resumeT); });
+                track.addEventListener('focusout', function () { hold = false; });
+                if ('IntersectionObserver' in window) {
+                    new IntersectionObserver(function (es) { inView = es[0].isIntersecting; }, { threshold: 0.35 }).observe(track);
+                }
+                function onResize() {
+                    if (!document.body.contains(track)) { window.removeEventListener('resize', onResize); return; }
+                    go(cur, true);
+                }
+                window.addEventListener('resize', onResize);
+                if (!reduced) {
+                    timer = setInterval(function () {
+                        if (!document.body.contains(track)) { clearInterval(timer); return; }
+                        if (!hold && inView && document.visibilityState === 'visible') go(cur + 1);
+                    }, interval);
+                }
+            }
+            setup('bn-track-hero', 'bn-dots-hero', 'bn-prev-hero', 'bn-next-hero', 6000);
+            setup('bn-track-mini', 'bn-dots-mini', null, null, 5500);
+        }
+
         // 게임 목록 페이지 HTML 생성
         function buildIndexPage() {
             function makeCard(game) {
@@ -579,6 +692,59 @@
 
             return '<div class="page-transition">'
                 + '<style>'
+                + '.bn-wrap{position:relative;margin:0 -16px 26px;}'
+                + '.bn-hero-box{position:relative;}'
+                + '.bn-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;}'
+                + '.bn-track::-webkit-scrollbar{display:none;}'
+                + '.bn-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;min-height:118px;display:flex;align-items:center;color:#fff;padding:16px 22px 34px;box-sizing:border-box;}'
+                + '.bn-s1{background:linear-gradient(135deg,#1e1b4b 0%,#5b21b6 55%,#db2777 100%);}'
+                + '.bn-s2{background:linear-gradient(135deg,#064e3b 0%,#0f766e 50%,#0ea5e9 100%);}'
+                + '.bn-s3{background:linear-gradient(135deg,#1e3a8a 0%,#4f46e5 55%,#a855f7 100%);}'
+                + '.bn-s4{background:linear-gradient(135deg,#7c2d12 0%,#ea580c 55%,#f59e0b 100%);}'
+                + '.bn-s5{background:linear-gradient(135deg,#831843 0%,#db2777 55%,#fb923c 100%);}'
+                + '.bn-deco{position:absolute;right:8px;bottom:-14px;font-size:96px;line-height:1;opacity:.24;pointer-events:none;transform:rotate(-8deg);}'
+                + '.bn-art{display:none;}'
+                + '.bn-txt{position:relative;z-index:2;max-width:540px;}'
+                + '.bn-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;margin-bottom:8px;font-size:11px;font-weight:800;letter-spacing:.03em;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}'
+                + '.bn-title{font-size:clamp(1.05rem,4.6vw,1.45rem);font-weight:900;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;color:#fff;}'
+                + '.bn-title em{font-style:normal;background:linear-gradient(90deg,#fde68a,#fbcfe8,#a5f3fc,#fde68a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gbShine 5s linear infinite;}'
+                + '@keyframes gbShine{0%{background-position:0% 50%;}100%{background-position:200% 50%;}}'
+                + '.bn-sub{display:none;font-size:.9rem;color:rgba(255,255,255,.9);line-height:1.65;margin:0 0 10px;}'
+                + '.bn-btns{display:flex;flex-wrap:wrap;gap:8px;}'
+                + '.bn-cta{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#fff;color:#1e1b4b;font-weight:900;font-size:13px;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.22);transition:transform .15s;}'
+                + '.bn-cta:hover{transform:translateY(-2px);}'
+                + '.bn-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;z-index:3;}'
+                + '.bn-dot{width:6px;height:6px;padding:0;border:none;border-radius:999px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .25s,background .25s;}'
+                + '.bn-dot.on{width:20px;background:#fff;}'
+                + '.bn-arrow{display:none;}'
+                + '.bn-hero-box .bn-slide{min-height:300px;padding:36px 26px 56px;}'
+                + '.bn-hero-box .bn-title{font-size:clamp(1.65rem,6.4vw,2.8rem);margin:0 0 10px;}'
+                + '.bn-hero-box .bn-sub{display:block;font-size:clamp(.88rem,3.3vw,1.05rem);margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}'
+                + '.bn-hero-box .bn-tag{margin-bottom:14px;padding:6px 14px;font-size:12px;}'
+                + '.bn-hero-box .bn-cta{padding:11px 20px;font-size:14px;}'
+                + '.bn-hero-box .bn-deco{font-size:168px;right:-6px;bottom:-22px;}'
+                + '.bn-hero-box .bn-dots{bottom:18px;}'
+                + '.bn-hero-box .bn-dot{width:8px;height:8px;}'
+                + '.bn-hero-box .bn-dot.on{width:26px;}'
+                + '.bn-mini{position:relative;margin-top:10px;}'
+                + '@media(min-width:768px){'
+                +   '.bn-wrap{margin:0 auto 30px;max-width:64rem;}'
+                +   '.bn-hero-box .bn-track{border-radius:28px;}'
+                +   '.bn-hero-box .bn-slide{min-height:360px;padding:48px 72px 64px;}'
+                +   '.bn-hero-box .bn-txt{max-width:50%;}'
+                +   '.bn-hero-box .bn-deco{display:none;}'
+                +   '.bn-art{display:block;position:absolute;z-index:1;right:64px;top:50%;width:36%;aspect-ratio:16/9;transform:translateY(-50%) rotate(2deg);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4);border:3px solid rgba(255,255,255,.55);}'
+                +   '.bn-art img{width:100%;height:100%;object-fit:cover;display:block;}'
+                +   '.bn-arrow{display:flex;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:22px;line-height:1;padding:0 0 3px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}'
+                +   '.bn-arrow:hover{background:rgba(255,255,255,.35);}'
+                +   '.bn-prev{left:18px;}.bn-next{right:18px;}'
+                +   '.bn-mini{margin-top:12px;}'
+                +   '.bn-mini .bn-track{border-radius:22px;}'
+                +   '.bn-mini .bn-slide{min-height:140px;padding:22px 48px 38px;}'
+                +   '.bn-mini .bn-sub{display:block;}'
+                +   '.bn-mini .bn-title{font-size:1.6rem;}'
+                +   '.bn-mini .bn-deco{font-size:130px;right:40px;bottom:-22px;}'
+                + '}'
                 + '.game-icon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:36px;}'
                 + '.game-icon-grid .game-card{position:relative;width:100%;background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;font-family:inherit;transition:border-color .2s,box-shadow .2s,transform .2s;}'
                 + '.game-icon-grid .game-card:hover{border-color:#818cf8;box-shadow:0 8px 24px rgba(79,70,229,.12);transform:translateY(-2px);}'
@@ -603,6 +769,8 @@
                 + '.community-card{transition:box-shadow .2s,border-color .2s;}'
                 + '.community-card:hover{box-shadow:0 8px 24px rgba(79,70,229,.1);border-color:#c7d2fe;}'
                 + '</style>'
+                + buildTopBanners()
+                + '<script>initGameBanners();<\/script>'
                 + '<div class="text-center mb-6">'
                 + '<h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">\uD50C\uB808\uC774\uD558\uACE0 \uC2F6\uC740 \uAC8C\uC784\uC744 \uC120\uD0DD\uD558\uC138\uC694</h1>'
                 + '<p class="text-slate-500 text-sm md:text-base">\uD0C0\uC774\uD551\uBD80\uD130 \uD37C\uC990, \uB7EC\uB2DD, \uB808\uC774\uC2F1\uAE4C\uC9C0 \u2014 \uC9C1\uC811 \uB9CC\uB4E0 \uCE90\uC8FC\uC5BC \uC6F9\uAC8C\uC784\uACFC \uBBF8\uB2C8\uAC8C\uC784\uC744 \uD55C\uACF3\uC5D0 \uBAA8\uC558\uC2B5\uB2C8\uB2E4. \uC124\uCE58 \uC5C6\uC774 \uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uBC14\uB85C, \uBAA8\uBC14\uC77C\uACFC PC \uC5B4\uB514\uC11C\uB4E0 \uC989\uC2DC \uC990\uAE38 \uC218 \uC788\uC5B4\uC694.</p>'
