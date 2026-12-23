@@ -13,6 +13,7 @@
  *      ③ 햄버거 메뉴를 "레고식 드릴다운"으로 보여 준다: 1단계(아이랑 / 플레이하기 / 약관·정책) → 누르면 2단계(플레이하기는 분류 칩 + 동그라미 아이콘, 나머지는 작은 글씨 목록), ‹ 로 되돌아감, X 로 닫으면 1단계로 초기화.
  *         각 페이지에 들어 있는 원래 메뉴(링크·버튼)는 숨겨 둔 채 그대로 읽어 쓰므로, 메뉴 항목을 고쳐도 이 파일은 안 고쳐도 된다.
  *      ④ [ADD] 2026-12-24 1단계 줄의 글씨와 화살표를 따로: 글씨(아이랑→/festival/, 플레이하기→/game/)를 누르면 그 페이지로 이동, 오른쪽 화살표를 누르면 아래 목록이 열린다. 약관·정책은 줄 전체가 목록 열기.
+ *         PC 상단 메뉴도 같은 방식(글씨=이동, 둥근 화살표 버튼=목록 열기, 마우스를 올려도 열림). 화살표는 보라색 원형 버튼으로 눌러야 하는 곳임이 보이게 했다.
  *      대상: id 가 mobile-menu 로 끝나는 메뉴(mobile-menu · game-mobile-menu · fa-mobile-menu) — 메뉴 열림은 보이는지로 판단하므로 각 페이지의 열기/닫기 코드는 안 고쳐도 된다.
  *  ● 아이콘: /data/nav/<주소 끝 이름>.webp (160×160). 없으면 이모지 동그라미로 대체. */
 (function () {
@@ -156,9 +157,11 @@
     /* [ADD] 2026-12-24 1단계 줄에서 글씨와 화살표를 따로: 글씨 = 그 코너 첫 화면으로 이동, 화살표 = 아래 목록 열기 */
     ['.nmm-rowx', 'display:flex;align-items:stretch;width:100%;margin:0;padding:0;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;box-sizing:border-box'],
     ['.nmm-rowl', 'flex:1 1 auto;display:flex;align-items:center;min-width:0;margin:0;padding:14px 20px;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;color:#1e293b;background:transparent;border:0;border-radius:0;text-decoration:none;box-sizing:border-box'],
-    ['.nmm-rowa', 'flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:64px;margin:0;padding:0;font-family:inherit;color:#64748b;background:transparent;border:0;border-left:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box'],
+    ['.nmm-rowa', 'flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:72px;margin:0;padding:0;font-family:inherit;color:#64748b;background:transparent;border:0;border-left:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box'],
     ['.nmm-rowl:active,.nmm .nmm-rowa:active', 'background:#f1f5f9'],
-    ['.nmm-rowa svg', 'opacity:.7;flex:0 0 auto'],
+    ['.nmm-rowc', 'display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;color:#4f46e5;background:#eef2ff;border:1px solid #c7d2fe;box-shadow:0 1px 2px rgba(79,70,229,.15)'],
+    ['.nmm-rowa:active .nmm-rowc', 'background:#c7d2fe'],
+    ['.nmm-rowa svg', 'opacity:1;flex:0 0 auto;stroke-width:3'],
     ['.nmm-row:active,.nmm .nmm-li:active', 'background:#f1f5f9'],
     ['.nmm-row svg', 'opacity:.55;flex:0 0 auto'],
     ['.nmm-back', 'display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:13px 16px;font-family:inherit;font-size:14px;font-weight:900;line-height:1.4;color:#4f46e5;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;position:sticky;top:0;z-index:2;cursor:pointer;box-sizing:border-box'],
@@ -245,7 +248,7 @@
       if (view < 0) {
         groups.forEach(function (g, i) {
           var href = g.sub ? '' : groupHref(g.title);
-          if (href) h += '<div class="nmm-rowx"><a class="nmm-rowl" href="' + href + '">' + esc(g.title) + '</a><button type="button" class="nmm-rowa" data-g="' + i + '" aria-label="' + esc(g.title) + ' 목록 열기">' + CHEV_R + '</button></div>';
+          if (href) h += '<div class="nmm-rowx"><a class="nmm-rowl" href="' + href + '">' + esc(g.title) + '</a><button type="button" class="nmm-rowa" data-g="' + i + '" aria-label="' + esc(g.title) + ' 목록 열기"><span class="nmm-rowc">' + CHEV_R + '</span></button></div>';
           else h += '<button type="button" class="nmm-row' + (g.sub ? ' sub' : '') + '" data-g="' + i + '">' + esc(g.title) + CHEV_R + '</button>';
         });
       } else {
@@ -377,9 +380,61 @@
     });
   }
 
+  /* [ADD] 2026-12-24 PC 상단 메뉴의 글씨와 화살표를 따로 — 글씨는 그 코너 첫 화면으로 이동, 둥근 화살표 버튼은 목록 열기(마우스를 올려도 열림).
+   *  각 페이지의 메뉴 HTML 은 그대로 두고 여기서 모양만 바꾼다. 버튼 요소·다음 요소(목록)는 그대로라서 기존 큰 메뉴 코드와 안 부딪힌다. */
+  var TOP_LINK = [[/아이랑/, '/festival/'], [/플레이하기/, '/game/']];
+  var TOP_CSS = '' +
+    '.nm-top{display:flex;align-items:center}' +
+    '.nm-tl{display:flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 2px 4px 8px;color:inherit;text-decoration:none;font:inherit;transition:color .15s}' +
+    '.nm-tl:hover{color:#4f46e5}' +
+    '.nm-ta{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;margin:0 4px 0 2px;padding:0;border-radius:50%;border:1px solid #c7d2fe;background:#eef2ff;color:#4f46e5;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.15);transition:background .15s}' +
+    '.nm-ta:hover{background:#c7d2fe}' +
+    '.nm-ta:focus-visible,.nm-tl:focus-visible{outline:2px solid #6366f1;outline-offset:2px}' +
+    '.nm-ta svg{width:12px;height:12px;stroke-width:3;transition:transform .18s}' +
+    '.nm-top:hover .nm-ta svg,.nm-top.nm-open .nm-ta svg,.nm-top:focus-within .nm-ta svg{transform:rotate(180deg)}';
+  function splitTop(list) {
+    if (!list.length) return;
+    if (!document.getElementById('nm-css-top')) { var st = document.createElement('style'); st.id = 'nm-css-top'; st.textContent = TOP_CSS; document.head.appendChild(st); }
+    list.forEach(function (b) {
+      try {
+        if (b.getAttribute('data-nm-split')) return;
+        var href = '';
+        for (var i = 0; i < TOP_LINK.length; i++) if (TOP_LINK[i][0].test(b.textContent || '')) { href = TOP_LINK[i][1]; break; }
+        var wrap = b.parentElement, panel = b.nextElementSibling;
+        if (!href || !wrap || !panel) return;
+        var label = (b.textContent || '').trim();
+        var svg = b.querySelector('svg');
+        var a = document.createElement('a');
+        a.className = b.className.replace(/\bgap-1\b|\bpx-2\b/g, '') + ' nm-tl';
+        a.href = href;
+        a.textContent = label;
+        b.setAttribute('data-nm-split', '1');
+        b.setAttribute('aria-label', label.replace(/^[^0-9A-Za-z\uAC00-\uD7A3]+/, '') + ' 목록 열기');
+        b.className = 'nm-ta';
+        b.innerHTML = '';
+        if (svg) b.appendChild(svg);
+        wrap.insertBefore(a, b);
+        wrap.classList.add('nm-top');
+        /* 마우스를 못 올리는 화면(터치 노트북 등)에서도 화살표를 누르면 열리고, 바깥을 누르면 닫힌다 */
+        function setOpen(v) {
+          wrap.classList.toggle('nm-open', v);
+          panel.style.setProperty('opacity', v ? '1' : '', v ? 'important' : '');
+          panel.style.setProperty('visibility', v ? 'visible' : '', v ? 'important' : '');
+          b.setAttribute('aria-expanded', v ? 'true' : 'false');
+        }
+        b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setOpen(!wrap.classList.contains('nm-open')); if (wrap.classList.contains('nm-open')) { try { wrap.dispatchEvent(new Event('mouseenter')); } catch (x) {} } });
+        document.addEventListener('click', function (e) { if (wrap.classList.contains('nm-open') && !wrap.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+      } catch (err) { /* 실패하면 원래 버튼 그대로 */ }
+    });
+  }
+
   function init() {
     mobileLock();
     burgerSync();
+    var topBtns = [].slice.call(document.querySelectorAll('nav button')).filter(function (b) {
+      return /아이랑|플레이하기/.test(b.textContent || '') && b.nextElementSibling && b.nextElementSibling.querySelector && b.nextElementSibling.querySelector('a[href]') && b.parentElement && /\bgroup\b/.test(b.parentElement.className || '');
+    });
     /* 상단(PC) 메뉴의 "플레이하기" 버튼 — 버튼 바로 다음 요소가 드롭다운 */
     var btns = [].slice.call(document.querySelectorAll('nav button, header button')).filter(function (b) {
       return /플레이하기/.test(b.textContent || '') && b.nextElementSibling && b.nextElementSibling.querySelector('a[href]');
@@ -412,6 +467,7 @@
       setTimeout(catchUp, 800);
       setTimeout(catchUp, 2000);
     });
+    splitTop(topBtns);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
