@@ -17,7 +17,7 @@ h1{font-size:22px;color:var(--pd);margin-bottom:6px}
 .lead{font-size:14px;line-height:1.9;margin-bottom:16px;word-break:keep-all}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 .card h2{font-size:16px;color:var(--pd);margin-bottom:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.ck{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:0 6px}
 select,button{font:inherit;font-size:14px;padding:9px 10px;border:1px solid #ddd6fe;border-radius:10px;background:#fff}
 .go{background:var(--p);color:#fff;border:0;font-weight:700;padding:10px 18px;cursor:pointer}
 .go:disabled{opacity:.6}
@@ -315,9 +315,9 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 <nav class="toc noprint" aria-label="목차"><b>📚 목차</b> <a href="#tool">🎮 도구 바로 쓰기</a><a href="#sample">📋 샘플 결과</a><a href="#what">이 도구는 무엇인가요</a><a href="#how">이렇게 사용하세요</a><a href="#rel">오늘의 기운 읽는 법</a><a href="#el">부족한 기운과 게임</a><a href="#calc">사주 계산 기준</a><a href="#glossary">용어집</a><a href="#faq">자주 묻는 질문</a></nav>
 <div id="tool"></div>
 <div class="card noprint"><h2>① 정보 입력</h2><div class="row">
-<select id="fy"></select><select id="fm"></select><select id="fd"></select><select id="fh"></select>
-<button class="go" onclick="run()">오늘의 기운 게임 받기</button></div>
-<p class="note">양력 생년월일 기준입니다. 태어난 시간을 모르면 '모름'을 선택하세요. 시간 없이도 결과가 나옵니다.</p></div>
+<select id="fy"></select><select id="fm"></select><select id="fd"></select><select id="fh"></select></div>
+<div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="frem"> 💾 내 생일 기억하기</label><span class="note" style="margin:0">이 기기에만 저장돼요</span><button class="go" onclick="run()">오늘의 기운 게임 받기</button></div>
+<p class="note">양력 생년월일 기준입니다. 태어난 시간을 모르면 '모름'을 선택하세요. 시간 없이도 결과가 나옵니다. '내 생일 기억하기'를 체크하면 생년월일(과 태어난 시간)이 이 기기의 브라우저에만 저장되어 다음에 자동으로 채워지고, 체크를 풀면 바로 지워져요.</p></div>
 <div id="out"></div>
 <section id="sample" aria-label="샘플 결과">
 <div class="card" style="background:#faf8ff;border-style:dashed"><h2>📋 샘플 결과 미리보기</h2><a class="back noprint" href="#tool">↑ 도구로</a>
@@ -390,7 +390,7 @@ html.hp-dark .fh-card[aria-current="page"]::after{background:#f97316}
 </section>
 
 <section class="card" id="faq"><h2>자주 묻는 질문</h2><a class="back noprint" href="#tool">↑ 도구로</a>
-<p class="q">Q. 입력한 생년월일은 저장되나요?</p><p class="st">A. 아니요. 모든 계산은 지금 보고 계신 브라우저 안에서만 이루어지며 서버로 전송되거나 저장되지 않습니다.</p>
+<p class="q">Q. 입력한 생년월일은 저장되나요?</p><p class="st">A. 기본적으로는 저장되지 않습니다. 모든 계산은 지금 보고 계신 브라우저 안에서만 이루어지며 서버로 전송되지 않습니다. 다만 '내 생일 기억하기'를 체크하면 생년월일(과 태어난 시간)을 이 기기의 브라우저에만 저장해 다음에 자동으로 채워 드리고, 체크를 풀면 바로 지워집니다. 같은 기기에서는 타로 탄생 카드 계산기도 같은 생일을 사용합니다.</p>
 <p class="q">Q. 태어난 시간을 몰라도 되나요?</p><p class="st">A. 네. '모름'을 선택하면 시주를 빼고 계산합니다. 추천 게임은 그대로 받으실 수 있습니다.</p>
 <p class="q">Q. 추천 게임은 어떻게 고르나요?</p><p class="st">A. 부족한 오행에 연결된 게임 중 2개와, 오늘 들어오는 기운에 연결된 게임 1개를 보여 드립니다. 부족한 기운과 오늘 기운이 같다면 같은 오행의 게임 3개가 나옵니다. 같은 날 같은 생년월일이면 같은 결과가 나옵니다.</p>
 <p class="q">Q. 추천 게임을 하면 점수에 보너스가 있나요?</p><p class="st">A. 아니요. 추천은 재미로 연결해 둔 것이며 게임 점수나 결과에는 영향을 주지 않습니다.</p>
@@ -442,6 +442,12 @@ var GAMES={"목": [{"t": "호호벚꽃타자", "u": "/hoho-cherry-blossom-typing
 function el(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function ymdStr(d){return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DOW[d.getDay()]+")";}
+function okYMD(y,m,d){var t=new Date(y,m-1,d);return y>=1930&&y<=2010&&t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===d;}
+/* [ADD] 2026-12-23 "내 생일 기억하기": 체크한 경우에만 이 기기(브라우저 localStorage)에 저장하고 서버로는 보내지 않는다. 체크를 풀면 지운다. 타로 탄생 카드·오늘의 한 장과 같은 칸(hp_tarot_birth_v1)을 써서 한 번 기억하면 같이 채워진다. 태어난 시간은 따로(hp_birth_hour_v1). */
+var BK="hp_tarot_birth_v1",BH="hp_birth_hour_v1";
+function applyBirth(){try{var o=JSON.parse(localStorage.getItem(BK)||"null");if(o&&okYMD(+o.y,+o.m,+o.d)){el("fy").value=+o.y;el("fm").value=+o.m;el("fd").value=+o.d;var h=parseInt(localStorage.getItem(BH),10);el("fh").value=(h>=0&&h<=11)?h:-1;el("frem").checked=true;}}catch(e){}}
+function remBirth(){var r=el("frem");if(!r)return;try{if(!r.checked){localStorage.removeItem(BK);localStorage.removeItem(BH);return;}var y=+el("fy").value,m=+el("fm").value,d=+el("fd").value;if(okYMD(y,m,d)){localStorage.setItem(BK,JSON.stringify({y:y,m:m,d:d}));localStorage.setItem(BH,String(+el("fh").value));}}catch(e){}}
+function bindBirth(){["frem","fy","fm","fd","fh"].forEach(function(i){var n=el(i);if(n)n.addEventListener("change",remBirth);});}
 function fillForm(){var fy=el("fy"),fm=el("fm"),fd=el("fd"),fh=el("fh"),i;
   for(i=2010;i>=1930;i--)fy.innerHTML+='<option value="'+i+'">'+i+'년</option>';
   for(i=1;i<=12;i++)fm.innerHTML+='<option value="'+i+'">'+i+'월</option>';
@@ -449,7 +455,7 @@ function fillForm(){var fy=el("fy"),fm=el("fm"),fd=el("fd"),fh=el("fh"),i;
   fh.innerHTML='<option value="-1">태어난 시간 모름</option>';
   var hn=["자시(23~01시)","축시(01~03시)","인시(03~05시)","묘시(05~07시)","진시(07~09시)","사시(09~11시)","오시(11~13시)","미시(13~15시)","신시(15~17시)","유시(17~19시)","술시(19~21시)","해시(21~23시)"];
   for(i=0;i<12;i++)fh.innerHTML+='<option value="'+i+'">'+hn[i]+'</option>';
-  fy.value=1990;fm.value=5;fd.value=15;fh.value=-1;}
+  fy.value=1990;fm.value=5;fd.value=15;fh.value=-1;applyBirth();bindBirth();}
 function readForm(){return {y:+el("fy").value,m:+el("fm").value,d:+el("fd").value,h:+el("fh").value,today:new Date()};}
 function calc(o){
   var P=pillars(o.y,o.m,o.d,o.h),now=o.today,ty=now.getFullYear(),tm=now.getMonth()+1,td=now.getDate(),ti=dayIdx(ty,tm,td);
@@ -463,7 +469,7 @@ function calc(o){
   picks.push({g:third,why:"오늘 들어오는 "+EL[tel]+"("+ELH[tel]+") 기운과 어울리는 게임 · "+third.k});
   return {P:P,cnt:cnt,lack:lack,strong:strong,rel:rel,R:R,picks:picks,tel:tel,o:o};}
 function run(){
-  var R=calc(readForm()),o=R.o,h="";
+  remBirth();var R=calc(readForm()),o=R.o,h="";
   h+='<div class="card"><h2>② 간단 사주 · 오늘의 기운 · '+ymdStr(o.today)+'</h2><div class="pil">';
   R.P.slice().reverse().forEach(function(p){h+='<div><span>'+p.k+'주</span><b>'+STH[p.s]+BRH[p.b]+'</b><span>'+ST[p.s]+BR[p.b]+' · '+EL[SE[p.s]]+'/'+EL[BE[p.b]]+'</span></div>';});
   h+='</div><div class="bar">';R.cnt.forEach(function(c,i){if(c)h+='<div style="flex:'+c+';background:'+ELCOLOR[i]+'"></div>';});h+='</div><div class="legend">';
