@@ -6,10 +6,13 @@
  ],
  "groups": {
   "fortune": {
-   "note": "운세 화면(/fortune/)은 fortune/index.html(껍데기)이 fortune.html(기능 코드)을 불러와 그립니다. fortune.html을 고치면 fortune/index.html의 FORTUNE_V 값을 올려야 캐시가 갱신됩니다. 탭 줄과 '운세 모험' 배너는 fortune/index.html과 독립 페이지 3개(타로 78장·꿈 키워드 사전·운세 기초)에 같은 모양으로 복사돼 있어서 함께 고칩니다.",
+   "note": "운세 화면(/fortune/)은 fortune/index.html(껍데기)이 fortune.html(기능 코드)을 불러와 그립니다. fortune.html을 고치면 fortune/index.html의 FORTUNE_V 값을 올려야 캐시가 갱신됩니다. 타로 도구(fortune/tarot/*)와 MBTI+타로·MBTI+꿈해몽, 독립 페이지 3개(타로 78장·꿈 키워드 사전·운세 기초)는 탭 줄과 '운세 모험' 배너가 같은 모양으로 복사돼 있어서 함께 고칩니다.",
    "together": [
     "fortune/index.html",
     "fortune.html",
+    "fortune/tarot/index.html",
+    "fortune/mbti-tarot/index.html",
+    "fortune/mbti-dream/index.html",
     "fortune/tarot-cards/index.html",
     "fortune/dream-keywords/index.html",
     "fortune/basics/index.html",
@@ -55,13 +58,26 @@
   "game-quiz-vote": {
    "note": "게임 파일을 고칠 때는 상단·하단 버전을 같은 값으로 올리고 하단 '업데이트 내용'을 추가합니다.",
    "together": []
+  },
+  "admin": {
+   "note": "관리자 화면은 검색에서 제외(noindex)되어 있고 사이트맵에도 넣지 않습니다. admin.html은 탭 4개(댓글 관리·사이트 지도·운세 글·사주 글)이며, 운세·사주 글은 admin/fortune-gen.js와 함께 고칩니다.",
+   "together": [
+    "admin/admin.html",
+    "admin/fortune-gen.js"
+   ]
   }
  },
  "pages": {
-  "/fortune/": "탭 4개(오늘운세·타로·MBTI+타로·MBTI+꿈해몽)는 화면 안에서 바뀌고, 타로 78장·꿈 키워드 사전·운세 기초 탭은 독립 주소 페이지로 이동합니다. /fortune/?tab=tarot 처럼 주소로 특정 탭을 바로 열 수 있습니다.",
+  "/fortune/": "운세 허브입니다. 장르 탭(운세·꿈 / 타로 / 오늘의 기운 / 해석)은 모양만 한 화면이고, 눌렀을 때 가는 주소는 독립 페이지(/fortune/tarot/·/fortune/mbti-tarot/ 등)입니다. /fortune/?tab=tarot 처럼 주소로 특정 탭을 바로 열 수도 있습니다.",
   "/fortune/dream-keywords/": "꿈 키워드 사전 56개.",
   "/fortune/tarot-cards/": "메이저 22장 + 마이너 56장을 한 페이지에 묶은 해설입니다.",
-  "/fortune/basics/": "사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설입니다."
+  "/fortune/basics/": "사주·띠·별자리·타로 기초와 별자리 12·띠 12 해설입니다.",
+  "/fortune/tarot/": "타로 3장 뽑기. 아래 도구 6종(오늘의 운세·오늘의 한 장·양자택일·관계 스프레드·탄생 카드·카드 조합)과 같은 탭 줄·같은 카드 뽑기 방식을 씁니다. 뽑는 도구는 78장이 모두 펼쳐지고, 고른 카드를 눌러 취소할 수 있습니다.",
+  "/fortune/tarot/birth-card/": "생년월일을 받는 도구입니다. \"내 생일 기억하기\"를 체크하면 이 기기(localStorage hp_tarot_birth_v1)에만 저장되고, 오늘의 기운 나들이·게임 페이지와 같은 값을 씁니다.",
+  "/festival/today-outing.html": "오늘의 기운 맞춤 나들이. 생년월일을 받고 \"내 생일 기억하기\"(hp_tarot_birth_v1)를 쓰며 타로 도구와 값을 함께 씁니다. 파일은 festival/ 폴더에 있습니다.",
+  "/festival/today-game.html": "오늘의 기운 맞춤 게임. today-outing.html과 같은 방식으로 생일을 기억합니다.",
+  "/dream/": "예전 꿈해몽 사전 주소입니다. 지금 꿈 사전은 /fortune/dream-keywords/ 입니다. 사이트맵에는 없고 링크 2개가 남아 있으니, 옮길 거라면 링크를 먼저 바꿉니다.",
+  "/admin/admin.html": "탭 4개: 댓글 관리 · 사이트 지도 · 운세 글 · 사주 글. 주소 끝에 #sitemap · #fortune · #saju 를 붙이면 그 탭이 바로 열립니다. 운세·사주 글의 계산과 문장은 admin/fortune-gen.js에 있습니다(서버 없이 브라우저에서만 계산)."
  },
  "tree": {
   "label": "호호플레이 홈",
@@ -72,24 +88,47 @@
     "url": "/fortune/",
     "children": [
      {
-      "label": "오늘운세",
+      "label": "오늘운세·꿈해몽",
       "inline": true,
-      "hint": "화면 안에서 바뀌는 탭"
+      "hint": "운세·꿈 탭 — 화면 안에서 바뀜"
      },
      {
-      "label": "타로",
-      "inline": true,
-      "hint": "화면 안에서 바뀌는 탭"
+      "label": "타로 3장뽑기",
+      "url": "/fortune/tarot/",
+      "children": [
+       {
+        "label": "타로 오늘의 운세",
+        "url": "/fortune/tarot/today/"
+       },
+       {
+        "label": "오늘의 한 장",
+        "url": "/fortune/tarot/daily/"
+       },
+       {
+        "label": "A/B 양자택일",
+        "url": "/fortune/tarot/choice/"
+       },
+       {
+        "label": "관계 스프레드",
+        "url": "/fortune/tarot/relationship/"
+       },
+       {
+        "label": "탄생 카드 계산기",
+        "url": "/fortune/tarot/birth-card/"
+       },
+       {
+        "label": "카드 조합 해설",
+        "url": "/fortune/tarot/combination/"
+       }
+      ]
      },
      {
       "label": "MBTI+타로",
-      "inline": true,
-      "hint": "화면 안에서 바뀌는 탭"
+      "url": "/fortune/mbti-tarot/"
      },
      {
       "label": "MBTI+꿈해몽",
-      "inline": true,
-      "hint": "화면 안에서 바뀌는 탭"
+      "url": "/fortune/mbti-dream/"
      },
      {
       "label": "타로 78장",
@@ -102,6 +141,10 @@
      {
       "label": "운세 기초",
       "url": "/fortune/basics/"
+     },
+     {
+      "label": "꿈해몽 사전(옛 주소)",
+      "url": "/dream/"
      }
     ]
    },
@@ -126,8 +169,12 @@
       "url": "/festival/pick.html"
      },
      {
-      "label": "오늘 나들이",
+      "label": "오늘의 기운 나들이",
       "url": "/festival/today-outing.html"
+     },
+     {
+      "label": "오늘의 기운 게임",
+      "url": "/festival/today-game.html"
      },
      {
       "label": "도구 모음",
@@ -203,7 +250,35 @@
    },
    {
     "label": "관리자·내부용",
-    "group": "admin"
+    "group": "admin",
+    "children": [
+     {
+      "label": "관리자 화면",
+      "url": "/admin/admin.html",
+      "children": [
+       {
+        "label": "댓글 관리",
+        "inline": true,
+        "hint": "admin.html 탭 · 주소 뒤에 아무것도 없을 때"
+       },
+       {
+        "label": "사이트 지도",
+        "inline": true,
+        "hint": "admin.html 탭 · #sitemap"
+       },
+       {
+        "label": "운세 글",
+        "inline": true,
+        "hint": "admin.html 탭 · #fortune · 별자리·띠 운세 → 블로그·스레드·인스타"
+       },
+       {
+        "label": "사주 글",
+        "inline": true,
+        "hint": "admin.html 탭 · #saju · 연도별 12띠·출생년별·12띠 궁합"
+       }
+      ]
+     }
+    ]
    },
    {
     "label": "기타 내부 페이지",
