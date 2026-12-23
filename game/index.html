@@ -853,6 +853,16 @@
             { id: 35, title: '설치 없이 10분 안에 끝나는 웹게임, 기기와 시간에 따라 고르는 법', date: '2026.10.15', sum: '키보드 유무, 남은 시간, 기록을 남길지 순서로 고르면 중간에 끊기는 일을 줄일 수 있어요.' },
             { id: 24, title: '몬스터를 잡고 보스를 쓰러뜨리는 구조: 레트로 액션에서 웹 RPG 타자 게임까지', date: '2026.10.10', sum: '1980~90년대 액션 게임의 목숨·보스·아이템 구조가 지금 웹 게임의 체력·보스·성장 카드로 이어져요.' }
         ];
+        // 호호플레이 유튜브 채널(@HOHOPLAY2026) — 채널 업로드 목록을 그대로 불러와서 새 영상이 올라오면 자동으로 맨 앞에 나와요(API 키·수동 갱신 없음)
+        var YT_CHANNEL_ID = 'UCR1zAbAlnOE1ylRbEXP2AHA';
+        var YT_CHANNEL_URL = 'https://www.youtube.com/@HOHOPLAY2026';
+        function buildHomeYoutube() {
+            var uploads = 'UU' + YT_CHANNEL_ID.slice(2);
+            return '<div class="hn-box hn-yt"><h2 class="hn-h">🎬 호호플레이 유튜브</h2>'
+                + '<div class="hn-yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=' + uploads + '" title="호호플레이 유튜브 최신 영상" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+                + '<p class="hn-yt-p">최신 영상이 맨 앞에 나와요. 오른쪽 아래 목록 버튼으로 다른 영상도 고를 수 있어요.</p>'
+                + '<a class="hn-yt-link" href="' + YT_CHANNEL_URL + '" target="_blank" rel="noopener">유튜브 채널에서 더 보기 →</a></div>';
+        }
         function buildHomeNews() {
             var ups = HOME_UPDATES.map(function (u) {
                 var nm = u.href ? '<a href="' + u.href + '">' + u.name + '</a>' : '<span>' + u.name + '</span>';
@@ -864,6 +874,7 @@
                     + '<p class="hn-ms">' + m.sum + '</p><time class="hn-date">' + m.date + '</time></li>';
             }).join('');
             return '<section class="hn-wrap" aria-label="게임 소식">'
+                + buildHomeYoutube()
                 + '<div class="hn-box"><h2 class="hn-h">🛠️ 게임 업데이트</h2><ul class="hn-list">' + ups + '</ul></div>'
                 + '<div class="hn-box"><h2 class="hn-h">📰 게임 매거진</h2><ul class="hn-list">' + mags + '</ul>'
                 + '<a class="hn-more" href="/blog/magazine/game/">게임 매거진 더보기 →</a></div>'
@@ -932,6 +943,10 @@
                 + '}'
                 + '.hn-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:14px;}'
                 + '.hn-box{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 18px 14px;}'
+                + '.hn-yt-frame{position:relative;width:100%;max-width:720px;margin:6px auto 10px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0f172a;}'
+                + '.hn-yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}'
+                + '.hn-yt-p{font-size:12px;color:#94a3b8;text-align:center;margin:0 0 6px;}'
+                + '.hn-yt-link{display:block;text-align:center;font-size:13px;font-weight:800;color:#4f46e5;text-decoration:none;padding:6px 0 2px;}'
                 + '.hn-h{font-size:16px;font-weight:900;color:#1e293b;margin:0 0 6px;}'
                 + '.hn-list{list-style:none;margin:0;padding:0;}'
                 + '.hn-item{padding:11px 0;border-bottom:1px solid #f1f5f9;}'
