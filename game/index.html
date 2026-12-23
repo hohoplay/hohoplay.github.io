@@ -817,7 +817,7 @@
                         return '<li><a href="' + it[0] + '"><span class="ms-li-ic" aria-hidden="true">' + it[1] + '</span><span class="ms-li-tx"><b>' + it[2] + '</b><i>' + it[3] + '</i></span></a></li>';
                     }).join('') + '</ul></div>';
             }).join('');
-            return '<section class="ms-wrap" aria-label="게임 말고 이런 것도 있어요">'
+            return '<section class="ms-wrap" id="ms-wrap" aria-label="게임 말고 이런 것도 있어요">'
                 + '<h2 class="ms-h">게임 말고도 있어요</h2>'
                 + '<div class="ms-cards">' + cards + '</div>'
                 + '<div class="ms-fortune" id="ms-fortune"><h3 class="ms-fh">🔮 운세 2.0 전체 메뉴 <em>' + FORTUNE_MENU.reduce(function (n, g) { return n + g.items.length; }, 0) + '개</em></h3>'
@@ -856,6 +856,18 @@
         // 호호플레이 유튜브 채널(@HOHOPLAY2026) — 채널 업로드 목록을 그대로 불러와서 새 영상이 올라오면 자동으로 맨 앞에 나와요(API 키·수동 갱신 없음)
         var YT_CHANNEL_ID = 'UCR1zAbAlnOE1ylRbEXP2AHA';
         var YT_CHANNEL_URL = 'https://www.youtube.com/@HOHOPLAY2026';
+        // 영상 위 바로가기 메뉴 — 누르면 해당 구역으로 부드럽게 이동
+        function hnGo(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); }
+        }
+        function buildHomeMenu() {
+            var items = [['hn-updates', '🛠️ 게임 업데이트'], ['hn-magazine', '📰 게임 매거진'], ['gb-browser', '🎮 전체 게임'], ['ms-wrap', '✨ 게임 말고도 있어요']];
+            return '<nav class="hn-menu" aria-label="게임 페이지 바로가기">' + items.map(function (it) {
+                return '<button type="button" class="hn-menu-b" onclick="hnGo(\'' + it[0] + '\')">' + it[1] + '</button>';
+            }).join('') + '</nav>';
+        }
         function buildHomeYoutube() {
             var uploads = 'UU' + YT_CHANNEL_ID.slice(2);
             return '<div class="hn-box hn-yt"><h2 class="hn-h">🎬 호호플레이 유튜브</h2>'
@@ -874,9 +886,10 @@
                     + '<p class="hn-ms">' + m.sum + '</p><time class="hn-date">' + m.date + '</time></li>';
             }).join('');
             return '<section class="hn-wrap" aria-label="게임 소식">'
+                + buildHomeMenu()
                 + buildHomeYoutube()
-                + '<div class="hn-box"><h2 class="hn-h">🛠️ 게임 업데이트</h2><ul class="hn-list">' + ups + '</ul></div>'
-                + '<div class="hn-box"><h2 class="hn-h">📰 게임 매거진</h2><ul class="hn-list">' + mags + '</ul>'
+                + '<div class="hn-box" id="hn-updates"><h2 class="hn-h">🛠️ 게임 업데이트</h2><ul class="hn-list">' + ups + '</ul></div>'
+                + '<div class="hn-box" id="hn-magazine"><h2 class="hn-h">📰 게임 매거진</h2><ul class="hn-list">' + mags + '</ul>'
                 + '<a class="hn-more" href="/blog/magazine/game/">게임 매거진 더보기 →</a></div>'
                 + '</section>';
         }
@@ -943,6 +956,10 @@
                 + '}'
                 + '.hn-wrap{margin:0 0 28px;display:flex;flex-direction:column;gap:14px;}'
                 + '.hn-box{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 18px 14px;}'
+                + '.hn-menu{display:flex;flex-wrap:wrap;gap:8px;}'
+                + '.hn-menu-b{border:none;background:#f1f5f9;color:#334155;font-weight:800;font-size:13px;padding:9px 15px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s;}'
+                + '.hn-menu-b:hover{background:#4f46e5;color:#fff;}'
+                + '#hn-updates,#hn-magazine,#gb-browser,#ms-wrap{scroll-margin-top:76px;}'
                 + '.hn-yt-frame{position:relative;width:100%;max-width:720px;margin:6px auto 10px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0f172a;}'
                 + '.hn-yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}'
                 + '.hn-yt-p{font-size:12px;color:#94a3b8;text-align:center;margin:0 0 6px;}'
