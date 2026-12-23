@@ -12,6 +12,7 @@
  *      ② 메뉴 안쪽·페이지의 스크롤바는 보이지 않게 한다(메뉴 안 목록 스크롤은 휠·터치로 그대로 가능).
  *      ③ 햄버거 메뉴를 "레고식 드릴다운"으로 보여 준다: 1단계(아이랑 / 플레이하기 / 약관·정책) → 누르면 2단계(플레이하기는 분류 칩 + 동그라미 아이콘, 나머지는 작은 글씨 목록), ‹ 로 되돌아감, X 로 닫으면 1단계로 초기화.
  *         각 페이지에 들어 있는 원래 메뉴(링크·버튼)는 숨겨 둔 채 그대로 읽어 쓰므로, 메뉴 항목을 고쳐도 이 파일은 안 고쳐도 된다.
+ *      ④ [ADD] 2026-12-24 1단계 줄의 글씨와 화살표를 따로: 글씨(아이랑→/festival/, 플레이하기→/game/)를 누르면 그 페이지로 이동, 오른쪽 화살표를 누르면 아래 목록이 열린다. 약관·정책은 줄 전체가 목록 열기.
  *      대상: id 가 mobile-menu 로 끝나는 메뉴(mobile-menu · game-mobile-menu · fa-mobile-menu) — 메뉴 열림은 보이는지로 판단하므로 각 페이지의 열기/닫기 코드는 안 고쳐도 된다.
  *  ● 아이콘: /data/nav/<주소 끝 이름>.webp (160×160). 없으면 이모지 동그라미로 대체. */
 (function () {
@@ -152,6 +153,12 @@
     ['', 'display:block;box-sizing:border-box;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);max-height:var(--nm-avail,calc(100vh - 90px));overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;text-align:left;font-family:inherit;padding:2px 0 24px;padding:2px 0 calc(24px + env(safe-area-inset-bottom,0px));gap:0'],
     ['.nmm-row', 'display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:14px 20px;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;color:#1e293b;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box;text-decoration:none'],
     ['.nmm-row.sub', 'color:#64748b'],
+    /* [ADD] 2026-12-24 1단계 줄에서 글씨와 화살표를 따로: 글씨 = 그 코너 첫 화면으로 이동, 화살표 = 아래 목록 열기 */
+    ['.nmm-rowx', 'display:flex;align-items:stretch;width:100%;margin:0;padding:0;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;box-sizing:border-box'],
+    ['.nmm-rowl', 'flex:1 1 auto;display:flex;align-items:center;min-width:0;margin:0;padding:14px 20px;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;color:#1e293b;background:transparent;border:0;border-radius:0;text-decoration:none;box-sizing:border-box'],
+    ['.nmm-rowa', 'flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:64px;margin:0;padding:0;font-family:inherit;color:#64748b;background:transparent;border:0;border-left:1px solid #f1f5f9;border-radius:0;cursor:pointer;box-sizing:border-box'],
+    ['.nmm-rowl:active,.nmm .nmm-rowa:active', 'background:#f1f5f9'],
+    ['.nmm-rowa svg', 'opacity:.7;flex:0 0 auto'],
     ['.nmm-row:active,.nmm .nmm-li:active', 'background:#f1f5f9'],
     ['.nmm-row svg', 'opacity:.55;flex:0 0 auto'],
     ['.nmm-back', 'display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:13px 16px;font-family:inherit;font-size:14px;font-weight:900;line-height:1.4;color:#4f46e5;background:#fff;border:0;border-bottom:1px solid #f1f5f9;border-radius:0;position:sticky;top:0;z-index:2;cursor:pointer;box-sizing:border-box'],
@@ -175,6 +182,12 @@
         return sel + '{' + decl + '}';
       }).join('');
     }).join('');
+  /* 1단계 줄의 글씨를 누르면 가는 곳 (약관·정책은 이동할 대표 페이지가 없어서 줄 전체가 목록 열기) */
+  var GROUP_LINK = [[/아이랑/, '/festival/'], [/플레이/, '/game/']];
+  function groupHref(title) {
+    for (var i = 0; i < GROUP_LINK.length; i++) if (GROUP_LINK[i][0].test(title)) return GROUP_LINK[i][1];
+    return '';
+  }
   var CHEV_R = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
   var CHEV_L = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
 
@@ -230,7 +243,11 @@
     function render() {
       var h = '';
       if (view < 0) {
-        groups.forEach(function (g, i) { h += '<button type="button" class="nmm-row' + (g.sub ? ' sub' : '') + '" data-g="' + i + '">' + esc(g.title) + CHEV_R + '</button>'; });
+        groups.forEach(function (g, i) {
+          var href = g.sub ? '' : groupHref(g.title);
+          if (href) h += '<div class="nmm-rowx"><a class="nmm-rowl" href="' + href + '">' + esc(g.title) + '</a><button type="button" class="nmm-rowa" data-g="' + i + '" aria-label="' + esc(g.title) + ' 목록 열기">' + CHEV_R + '</button></div>';
+          else h += '<button type="button" class="nmm-row' + (g.sub ? ' sub' : '') + '" data-g="' + i + '">' + esc(g.title) + CHEV_R + '</button>';
+        });
       } else {
         var g = groups[view];
         h += '<button type="button" class="nmm-back" data-back="1">' + CHEV_L + esc(g.title) + '</button>';
