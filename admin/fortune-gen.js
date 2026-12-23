@@ -735,6 +735,138 @@
     bt.type = 'button'; bt.onclick = function () { copyText(ta.value, bt); }; ta.onclick = function () { ta.select(); };
     c.appendChild(h); c.appendChild(ta); return c;
   }
+  /* ───────── 인스타 카드 이미지 (1080×1350) ───────── */
+  var CW = 1080, CH = 1350, FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR","Nanum Gothic",sans-serif';
+  var EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"';
+  var GEMINI_PROMPT = {
+    star: '인스타그램 세로 카드용 배경 이미지를 만들어 주세요. 비율 4:5(1080×1350). 깊은 남색·보라색 밤하늘에 은은한 별빛과 초승달, 부드러운 오로라 빛. 글자·숫자·로고·워터마크·사람 얼굴은 넣지 말 것. 가운데 70%는 단순하고 어둡게 비워 두고 장식은 가장자리에만. 신비롭고 고급스러운 분위기.',
+    ani: '인스타그램 세로 카드용 배경 이미지를 만들어 주세요. 비율 4:5(1080×1350). 따뜻한 한지 질감에 붉은색·금색 전통 문양(구름무늬·단청 느낌)을 가장자리에만 얇게 두를 것. 글자·숫자·로고·워터마크·동물 그림은 넣지 말 것. 가운데 70%는 단순하고 차분하게 비워 둘 것. 어두운 톤으로 흰 글씨가 잘 읽히게.',
+    saju: '인스타그램 세로 카드용 배경 이미지를 만들어 주세요. 비율 4:5(1080×1350). 짙은 청록·먹색 바탕에 금색 가는 선의 전통 테두리와 은은한 오행(木火土金水) 색 번짐. 글자·한자·숫자·로고·워터마크는 넣지 말 것. 가운데 70%는 단순하게 비워 둘 것. 고급스럽고 차분한 분위기.'
+  };
+  function themeOf(doc) { return doc.kind === '별자리' ? 'star' : (doc.saju ? 'saju' : 'ani'); }
+  function rnd01(seed) { var h = 2166136261, i; for (i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+  function drawDefaultBg(c, theme, idx) {
+    var g = c.createLinearGradient(0, 0, CW * 0.3, CH), r = rnd01(theme + idx), i;
+    if (theme === 'star') { g.addColorStop(0, '#0b1026'); g.addColorStop(0.55, '#2b2a6b'); g.addColorStop(1, '#4a2175'); }
+    else if (theme === 'saju') { g.addColorStop(0, '#05211c'); g.addColorStop(0.6, '#0b3b33'); g.addColorStop(1, '#141c2b'); }
+    else { g.addColorStop(0, '#5c1414'); g.addColorStop(0.6, '#8a3b12'); g.addColorStop(1, '#3d1a0d'); }
+    c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+    if (theme === 'star') {
+      for (i = 0; i < 120; i++) { var a = 0.25 + r() * 0.7, s = 1 + r() * 2.6; c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; c.beginPath(); c.arc(r() * CW, r() * CH, s, 0, 6.2832); c.fill(); }
+      var m = c.createRadialGradient(CW - 190, 190, 10, CW - 190, 190, 210); m.addColorStop(0, 'rgba(255,244,200,.95)'); m.addColorStop(0.25, 'rgba(255,244,200,.35)'); m.addColorStop(1, 'rgba(255,244,200,0)');
+      c.fillStyle = m; c.fillRect(CW - 420, 0, 420, 420);
+    } else {
+      c.strokeStyle = theme === 'saju' ? 'rgba(234,196,106,.75)' : 'rgba(250,214,140,.6)'; c.lineWidth = 3; c.strokeRect(46, 46, CW - 92, CH - 92); c.lineWidth = 1.5; c.strokeRect(62, 62, CW - 124, CH - 124);
+      for (i = 0; i < 5; i++) { c.fillStyle = 'rgba(255,255,255,0.035)'; c.beginPath(); c.arc(r() * CW, r() * CH, 120 + r() * 220, 0, 6.2832); c.fill(); }
+    }
+  }
+  function drawBg(c, theme, idx, img) {
+    if (!img) { drawDefaultBg(c, theme, idx); return; }
+    var s = Math.max(CW / img.width, CH / img.height), w = img.width * s, h = img.height * s;
+    c.drawImage(img, (CW - w) / 2, (CH - h) / 2, w, h);
+    c.fillStyle = 'rgba(8,10,24,.30)'; c.fillRect(0, 0, CW, CH);
+  }
+  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function wrapLines(c, text, maxW) {
+    var out = [], paras = String(text).split('\n');
+    paras.forEach(function (p) {
+      if (!p) { out.push(''); return; }
+      var line = '', i, ch;
+      for (i = 0; i < p.length; i++) { ch = p[i]; if (c.measureText(line + ch).width > maxW && line) { var sp = line.lastIndexOf(' '); if (ch !== ' ' && sp > line.length * 0.4) { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; } else { out.push(line); line = ch === ' ' ? '' : ch; } } else line += ch; }
+      out.push(line);
+    });
+    return out;
+  }
+  function drawCard(canvas, slide, i, total, theme, img) {
+    canvas.width = CW; canvas.height = CH;
+    var c = canvas.getContext('2d'), PAD = 96, BW = CW - PAD * 2, isCover = slide.t === '표지', isEnd = slide.t === '마무리';
+    drawBg(c, theme, i, img);
+    var lines = String(slide.x).split('\n');
+    // 본문 영역 패널
+    var top = 190, bottom = CH - 170, scale = 1, blocks, h;
+    function layout(sc) {
+      var out = [], y = 0;
+      var title = isCover || isEnd ? null : slide.t;
+      if (title) { c.font = '800 ' + Math.round(74 * sc) + 'px ' + FONT + ',' + EMOJI; wrapLines(c, title, BW - 20).forEach(function (t) { out.push({ t: t, f: 800, s: 74 * sc, col: '#fde68a', lh: 1.25 }); }); out.push({ t: '', s: 22 * sc, lh: 1 }); }
+      lines.forEach(function (ln, k) {
+        var big = (isCover && k === 0) || (!isCover && !isEnd && k === 0 && /점/.test(ln)), size = isCover ? (k === 0 ? 84 : 54) : (isEnd ? 52 : (big ? 88 : 52)), wt = big ? 900 : (/^(🍀|👉)/.test(ln) ? 700 : 500), col = big ? '#ffffff' : (/^🍀/.test(ln) ? '#bbf7d0' : (/^👉/.test(ln) ? '#fde68a' : '#f1f5f9'));
+        if (/^※/.test(ln)) { size = 34; col = '#cbd5e1'; }
+        c.font = wt + ' ' + Math.round(size * sc) + 'px ' + FONT + ',' + EMOJI;
+        if (!ln) { out.push({ t: '', s: 20 * sc, lh: 1 }); return; }
+        wrapLines(c, ln, BW - 20).forEach(function (t) { out.push({ t: t, f: wt, s: size * sc, col: col, lh: 1.42 }); });
+      });
+      return out;
+    }
+    blocks = layout(scale); h = blocks.reduce(function (a, b) { return a + b.s * b.lh; }, 0);
+    while (h > bottom - top - 80 && scale > 0.5) { scale -= 0.04; blocks = layout(scale); h = blocks.reduce(function (a, b) { return a + b.s * b.lh; }, 0); }
+    var boxH = Math.min(bottom - top, h + 80), boxY = isCover || isEnd ? (CH - boxH) / 2 : top + ((bottom - top) - boxH) / 2;
+    c.fillStyle = 'rgba(8,10,28,.52)'; rrect(c, PAD - 30, boxY, BW + 60, boxH, 36); c.fill();
+    c.textBaseline = 'top'; c.textAlign = isCover || isEnd ? 'center' : 'left';
+    var y = boxY + (boxH - h) / 2, x = isCover || isEnd ? CW / 2 : PAD;
+    blocks.forEach(function (b) { if (b.t) { c.font = b.f + ' ' + Math.round(b.s) + 'px ' + FONT + ',' + EMOJI; c.fillStyle = b.col; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 8; c.fillText(b.t, x, y); c.shadowBlur = 0; } y += b.s * b.lh; });
+    // 상단 라벨 / 하단 페이지
+    c.textAlign = 'left'; c.font = '700 34px ' + FONT; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText('HOHO PLAY', PAD - 30, 96);
+    c.textAlign = 'right'; c.fillText((i + 1) + ' / ' + total, CW - PAD + 30, 96);
+    c.textAlign = 'center'; c.font = '500 28px ' + FONT; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText('재미로 보는 참고용', CW / 2, CH - 118);
+  }
+  /* 아주 작은 ZIP(무압축) 만들기 — 카드 전체를 한 번에 받기 */
+  var CRCT = null;
+  function crc32(u8) { if (!CRCT) { CRCT = []; for (var n = 0, k; n < 256; n++) { k = n; for (var j = 0; j < 8; j++) k = k & 1 ? 0xEDB88320 ^ (k >>> 1) : k >>> 1; CRCT[n] = k >>> 0; } } var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRCT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function makeZip(files) {   // files: [{name, data:Uint8Array}]
+    var parts = [], central = [], off = 0, enc = new TextEncoder();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length, h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nm, f.data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      central.push(new Uint8Array(ch.buffer), nm); off += 30 + nm.length + sz;
+    });
+    var csz = central.reduce(function (a, b) { return a + b.length; }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
+  }
+  function saveBlob(blob, name) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+  function cardPanel(sl, doc) {
+    var theme = themeOf(doc), wrap = mk('div', 'fg-cards'), bgImg = null, ctl = mk('div', 'fg-ctl'), grid = mk('div', 'fg-grid'), canvases = [];
+    wrap.appendChild(mk('div', 'fg-sh', '🖼️ 카드 이미지 (1080×1350 · 인스타 4:5)'));
+    wrap.appendChild(mk('div', 'fg-note', '배경은 기본 그림으로도 만들어지고, 제미나이로 만든 배경 파일을 올리면 그 위에 글씨를 얹습니다. 아래 "제미나이 배경 요청 문구"를 복사해 제미나이에 붙여 넣고, 만들어진 그림을 저장해서 올려 주세요. 글씨는 가운데에 들어가니 가장자리 장식형 배경이 잘 어울립니다.'));
+    wrap.appendChild(textCard('제미나이 배경 요청 문구 (' + (theme === 'star' ? '별자리' : theme === 'saju' ? '사주' : '띠') + '용)', GEMINI_PROMPT[theme]));
+    var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.id = 'fgBgFile' + Math.random().toString(36).slice(2, 7);
+    var lab = mk('label', '', '배경 이미지 올리기'); lab.setAttribute('for', file.id);
+    var clr = mk('button', 'fg-more', '기본 배경으로'); clr.type = 'button';
+    var mkb = mk('button', 'fg-go', '카드 이미지 만들기'); mkb.type = 'button';
+    var zipb = mk('button', 'fg-copy', '전체 ZIP으로 받기'); zipb.type = 'button'; zipb.style.display = 'none';
+    var st = mk('span', 'fg-sub', '배경: 기본');
+    ctl.appendChild(lab); ctl.appendChild(file); ctl.appendChild(clr); ctl.appendChild(mkb); ctl.appendChild(zipb); ctl.appendChild(st);
+    wrap.appendChild(ctl); wrap.appendChild(grid);
+    function render() {
+      grid.innerHTML = ''; canvases = [];
+      sl.forEach(function (s, i) {
+        var cell = mk('div', 'fg-cell'), cv = document.createElement('canvas'), dl = mk('button', 'fg-copy', '이미지 저장'); dl.type = 'button';
+        drawCard(cv, s, i, sl.length, theme, bgImg); canvases.push(cv);
+        dl.onclick = function () { cv.toBlob(function (b) { saveBlob(b, 'card_' + (i < 9 ? '0' : '') + (i + 1) + '.png'); }, 'image/png'); };
+        cell.appendChild(cv); cell.appendChild(dl); grid.appendChild(cell);
+      });
+      zipb.style.display = '';
+    }
+    mkb.onclick = render;
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      var im = new Image(), u = URL.createObjectURL(f);
+      im.onload = function () { bgImg = im; st.textContent = '배경: ' + f.name + ' (' + im.width + '×' + im.height + ')'; if (canvases.length) render(); };
+      im.onerror = function () { alert('이미지를 열 수 없어요. png·jpg 파일을 올려 주세요.'); };
+      im.src = u;
+    };
+    clr.onclick = function () { bgImg = null; file.value = ''; st.textContent = '배경: 기본'; if (canvases.length) render(); };
+    zipb.onclick = function () {
+      var done = 0, files = [];
+      canvases.forEach(function (cv, i) { cv.toBlob(function (b) { b.arrayBuffer().then(function (ab) { files[i] = { name: 'card_' + (i < 9 ? '0' : '') + (i + 1) + '.png', data: new Uint8Array(ab) }; if (++done === canvases.length) saveBlob(makeZip(files), 'insta_cards.zip'); }); }, 'image/png'); });
+    };
+    return wrap;
+  }
   function renderDoc(doc, mount) {
     mount.innerHTML = '';
     var blog = blogText(doc), b1 = box('📝 네이버 블로그 글', '제목과 본문을 각각 복사해 글쓰기 창에 붙여 넣으세요'), th = threadsPosts(doc), b2 = box('🧵 스레드용', '본글 1개 + 답글 ' + (th.length - 1) + '개 (각 500자 이내)'), cap = instaCaption(doc), sl = instaSlides(doc), b3 = box('📸 인스타용', '캡션 1개 + 카드 슬라이드 문구 ' + sl.length + '장');
@@ -744,7 +876,7 @@
     b3.appendChild(textCard('캡션 (해시태그 포함)', cap, 2200));
     var sh = mk('div', 'fg-sh', '카드 이미지에 넣을 문구'); b3.appendChild(sh);
     sl.forEach(function (s, i) { b3.appendChild(textCard('슬라이드 ' + (i + 1) + ' · ' + s.t, s.x)); });
-    var allS = mk('button', 'fg-copy fg-wide', '슬라이드 문구 전체 복사'); allS.type = 'button'; allS.onclick = function () { copyText(sl.map(function (s, i) { return '[슬라이드 ' + (i + 1) + '] ' + s.t + '\n' + s.x; }).join('\n\n'), allS); }; b3.appendChild(allS);
+    var allS = mk('button', 'fg-copy fg-wide', '슬라이드 문구 전체 복사'); allS.type = 'button'; allS.onclick = function () { copyText(sl.map(function (s, i) { return '[슬라이드 ' + (i + 1) + '] ' + s.t + '\n' + s.x; }).join('\n\n'), allS); }; b3.appendChild(allS); b3.appendChild(cardPanel(sl, doc));
     mount.appendChild(b1); mount.appendChild(b2); mount.appendChild(b3);
   }
   function fgCss() {
@@ -754,7 +886,7 @@
       '.fg-go{background:#4f46e5;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-weight:800;cursor:pointer;font-size:14px}.fg-more{background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}' +
       '.fg-note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#92400e;line-height:1.6;margin:8px 0}.fg-box{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-top:14px}.fg-bh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}.fg-bh b{font-size:15px}.fg-sub{font-size:12px;color:#64748b}' +
       '.fg-card{margin-bottom:10px}.fg-ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}.fg-ch b{font-size:13px;flex:1}.fg-cnt{font-size:12px;color:#64748b}.fg-cnt.over{color:#dc2626;font-weight:800}.fg-ta{width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font:13px/1.6 inherit;font-family:inherit;resize:vertical;background:#f8fafc;color:#1e293b}' +
-      '.fg-copy{background:#1e293b;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-size:12.5px;cursor:pointer;font-weight:700}.fg-wide{display:block;width:100%;padding:10px;margin-top:4px;font-size:13.5px}.fg-sh{font-size:13px;font-weight:800;margin:10px 0 6px;color:#334155}.fg-empty{color:#94a3b8;font-size:13px;padding:14px 0}';
+      '.fg-copy{background:#1e293b;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-size:12.5px;cursor:pointer;font-weight:700}.fg-wide{display:block;width:100%;padding:10px;margin-top:4px;font-size:13.5px}.fg-sh{font-size:13px;font-weight:800;margin:10px 0 6px;color:#334155}.fg-empty{color:#94a3b8;font-size:13px;padding:14px 0}.fg-cards{margin-top:14px;border-top:1px dashed #cbd5e1;padding-top:6px}.fg-cards label{background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}.fg-cards input[type=file]{display:none}.fg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}.fg-cell{display:flex;flex-direction:column;gap:6px}.fg-cell canvas{width:100%;height:auto;border-radius:8px;border:1px solid #e2e8f0;background:#0f172a}';
     document.head.appendChild(st);
   }
   var state = { f: 0, s: 0 };
