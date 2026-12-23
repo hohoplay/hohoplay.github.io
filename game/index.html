@@ -780,6 +780,55 @@
             }
         }
 
+        // ═══ 2026-12-24: 게임 목록 아래 — 운세·익명투표·상식테스트 링크 + 운세 전체 메뉴 ═══
+        var MORE_SERVICES = [
+            { href: '/fortune/', e: '🔮', name: '운세 2.0', desc: '생년월일로 보는 오늘의 운세와 타로, MBTI 꿈해몽', bg: 'linear-gradient(135deg,#312e81,#7c3aed)' },
+            { href: '/vote/', e: '🗳️', name: '익명투표', desc: '로그인 없이 참여하고 결과를 바로 확인', bg: 'linear-gradient(135deg,#0f766e,#0ea5e9)' },
+            { href: '/quiz/', e: '🧠', name: '상식테스트', desc: '일반상식·과학·사회·연예 등 주제별 퀴즈 9종', bg: 'linear-gradient(135deg,#be185d,#f59e0b)' }
+        ];
+        var FORTUNE_MENU = [
+            { t: '🔮 운세·꿈', items: [
+                ['/fortune/', '🌞', '오늘의 운세', '생년월일로 보는 오늘 하루 종합 운세'],
+                ['/fortune/mbti-dream/', '🌙', 'MBTI+꿈해몽', 'MBTI와 꿈 키워드로 읽는 꿈 풀이'] ] },
+            { t: '🃏 타로', items: [
+                ['/fortune/tarot/', '🃏', '타로 3장 뽑기', '고민 하나를 과거·현재·미래 3장으로'],
+                ['/fortune/tarot/daily/', '☀️', '오늘의 타로 한 장', '하루를 시작하며 카드 한 장 고르기'],
+                ['/fortune/tarot/today/', '🍀', '타로 오늘의 운세', '번호 5개 중 하나 고르면 카드 3장 풀이'],
+                ['/fortune/tarot/choice/', '⚖️', '양자택일 타로', '두 선택지 사이에서 고민될 때'],
+                ['/fortune/tarot/birth-card/', '🎂', '타로 탄생 카드', '생년월일로 찾는 성격·영혼 카드'],
+                ['/fortune/tarot/relationship/', '💞', '관계 타로 스프레드', '나와 상대, 관계의 흐름 3장'],
+                ['/fortune/mbti-tarot/', '🧠', 'MBTI+타로', '성격 유형을 반영한 타로 리딩'] ] },
+            { t: '🧭 오늘의 기운', items: [
+                ['/fortune-adventure.html', '🗺️', '운세 모험', '하루에 한 번 열리는 선택의 문'],
+                ['/festival/today-outing.html', '🧭', '기운 나들이', '오늘의 기운에 맞는 나들이 장소'],
+                ['/festival/today-game.html', '🎮', '기운 게임', '부족한 기운에 맞는 호호플레이 게임'] ] },
+            { t: '📖 해석·사전', items: [
+                ['/fortune/tarot-cards/', '📖', '타로 카드 78장', '메이저 22장·마이너 56장 카드별 의미'],
+                ['/fortune/tarot/combination/', '🔗', '타로 카드 조합 해설', '두 장을 함께 읽는 법'],
+                ['/fortune/dream-keywords/', '💭', '꿈 키워드 사전', '자주 꾸는 꿈 56가지의 상징과 해석'],
+                ['/fortune/basics/', '🐯', '띠·별자리 12 / 운세 기초', '띠 12·별자리 12 해설과 운세 기초'] ] }
+        ];
+        function buildMoreServices() {
+            var cards = MORE_SERVICES.map(function (m) {
+                return '<a class="ms-card" href="' + m.href + '"><span class="ms-ic" style="background:' + m.bg + '">' + m.e + '</span>'
+                    + '<span class="ms-body"><span class="ms-name">' + m.name + '</span><span class="ms-desc">' + m.desc + '</span></span><span class="ms-go" aria-hidden="true">›</span></a>';
+            }).join('');
+            var groups = FORTUNE_MENU.map(function (g) {
+                return '<div class="ms-group"><h4 class="ms-gt">' + g.t + '</h4><ul class="ms-list">'
+                    + g.items.map(function (it) {
+                        return '<li><a href="' + it[0] + '"><span class="ms-li-ic" aria-hidden="true">' + it[1] + '</span><span class="ms-li-tx"><b>' + it[2] + '</b><i>' + it[3] + '</i></span></a></li>';
+                    }).join('') + '</ul></div>';
+            }).join('');
+            return '<section class="ms-wrap" aria-label="게임 말고 이런 것도 있어요">'
+                + '<h2 class="ms-h">게임 말고도 있어요</h2>'
+                + '<div class="ms-cards">' + cards + '</div>'
+                + '<div class="ms-fortune" id="ms-fortune"><h3 class="ms-fh">🔮 운세 2.0 전체 메뉴 <em>' + FORTUNE_MENU.reduce(function (n, g) { return n + g.items.length; }, 0) + '개</em></h3>'
+                + '<p class="ms-fp">가입 없이 바로 볼 수 있는 운세·타로 도구와 해설 모음이에요.</p>'
+                + '<div class="ms-groups">' + groups + '</div>'
+                + '<a class="ms-all" href="/fortune/">운세 메인에서 한 번에 보기 →</a></div>'
+                + '</section>';
+        }
+
         // 게임 목록 페이지 HTML 생성
         function buildIndexPage() {
             return '<div class="page-transition">'
@@ -872,6 +921,33 @@
                 + '.gc-badge-pc-m{background:#f1f5f9;color:#94a3b8;}'
                 + '.game-icon-grid.is-image{grid-template-columns:1fr;gap:14px;}'
                 + '@media(min-width:640px){.game-icon-grid.is-image{grid-template-columns:repeat(2,1fr);gap:16px;}}'
+                + '.ms-wrap{margin:8px 0 40px;}'
+                + '.ms-h{font-size:1.25rem;font-weight:900;color:#0f172a;margin:0 0 14px;letter-spacing:-.02em;}'
+                + '.ms-cards{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px;}'
+                + '@media(min-width:768px){.ms-cards{grid-template-columns:repeat(3,1fr);}}'
+                + '.ms-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #f1f5f9;border-radius:16px;padding:12px 14px;text-decoration:none;color:inherit;transition:border-color .2s,box-shadow .2s,transform .2s;}'
+                + '.ms-card:hover{border-color:#818cf8;box-shadow:0 8px 24px rgba(79,70,229,.12);transform:translateY(-2px);}'
+                + '.ms-ic{width:56px;height:56px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;}'
+                + '.ms-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;}'
+                + '.ms-name{font-size:15px;font-weight:800;color:#1e293b;}'
+                + '.ms-desc{font-size:12px;color:#94a3b8;line-height:1.5;word-break:keep-all;}'
+                + '.ms-go{font-size:22px;color:#cbd5e1;flex:none;}'
+                + '.ms-fortune{background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:18px 18px 16px;}'
+                + '.ms-fh{font-size:16px;font-weight:900;color:#1e293b;margin:0 0 6px;}'
+                + '.ms-fh em{font-style:normal;font-size:12px;font-weight:800;color:#4f46e5;margin-left:6px;}'
+                + '.ms-fp{font-size:13px;color:#64748b;line-height:1.7;margin:0 0 6px;word-break:keep-all;}'
+                + '.ms-groups{display:block;}'
+                + '.ms-group{break-inside:avoid;-webkit-column-break-inside:avoid;padding-top:14px;}'
+                + '@media(min-width:768px){.ms-groups{column-count:2;column-gap:28px;}}'
+                + '.ms-gt{font-size:13px;font-weight:900;color:#334155;margin:0 0 4px;}'
+                + '.ms-list{list-style:none;margin:0;padding:0;}'
+                + '.ms-list a{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #e9eef5;text-decoration:none;color:inherit;}'
+                + '.ms-list a:hover b{color:#4f46e5;}'
+                + '.ms-li-ic{width:30px;text-align:center;font-size:18px;flex:none;}'
+                + '.ms-li-tx{display:flex;flex-direction:column;min-width:0;}'
+                + '.ms-li-tx b{font-size:14px;font-weight:800;color:#1e293b;}'
+                + '.ms-li-tx i{font-style:normal;font-size:12px;color:#94a3b8;line-height:1.5;word-break:keep-all;}'
+                + '.ms-all{display:inline-block;margin-top:14px;font-size:13px;font-weight:800;color:#4f46e5;text-decoration:none;}'
                 + '.gb-note[hidden]{display:none;}'
                 + '.gb-note{margin:0 0 16px;}'
                 + '.game-icon-grid.is-image .game-card{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;}'
@@ -894,7 +970,8 @@
                 + '<h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-2 tracking-tight">\uD50C\uB808\uC774\uD558\uACE0 \uC2F6\uC740 \uAC8C\uC784\uC744 \uC120\uD0DD\uD558\uC138\uC694</h1>'
                 + '<p class="text-slate-500 text-sm md:text-base">\uD0C0\uC774\uD551\uBD80\uD130 \uD37C\uC990, \uB7EC\uB2DD, \uB808\uC774\uC2F1\uAE4C\uC9C0 \u2014 \uC9C1\uC811 \uB9CC\uB4E0 \uCE90\uC8FC\uC5BC \uC6F9\uAC8C\uC784\uACFC \uBBF8\uB2C8\uAC8C\uC784\uC744 \uD55C\uACF3\uC5D0 \uBAA8\uC558\uC2B5\uB2C8\uB2E4. \uC124\uCE58 \uC5C6\uC774 \uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C \uBC14\uB85C, \uBAA8\uBC14\uC77C\uACFC PC \uC5B4\uB514\uC11C\uB4E0 \uC989\uC2DC \uC990\uAE38 \uC218 \uC788\uC5B4\uC694.</p>'
                 + '</div>'
-                + buildGameBrowser()                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
+                + buildGameBrowser()
+                + buildMoreServices()                + '<script>(function(){var grid=document.getElementById("game-icon-grid");if(!grid)return;grid.addEventListener("touchstart",function(e){var c=e.target.closest(".game-card");if(c)c.classList.add("touch-active");},{passive:true});grid.addEventListener("touchend",function(e){var c=e.target.closest(".game-card");if(c)setTimeout(function(){c.classList.remove("touch-active");},200);},{passive:true});grid.addEventListener("touchcancel",function(e){var c=e.target.closest(".game-card");if(c)c.classList.remove("touch-active");},{passive:true});})();<\/script>'
                 + '<script>initGameBrowser();<\/script>'
                 + '<section style="margin-bottom:24px;text-align:center;">'
                 + '<div class="text-sm font-bold text-slate-400 mb-3">🔗 이 사이트를 친구에게 공유해보세요</div>'
