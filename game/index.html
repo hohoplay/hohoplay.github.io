@@ -655,6 +655,10 @@
                         ['mgame9','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.8"><rect x="3" y="5" width="12" height="16" rx="2" fill="#fdf2f8"/><rect x="9" y="3" width="12" height="16" rx="2" fill="#fff"/></svg>','카드 짝맞추기','기억력','같은 그림 카드를 찾는 기억력 게임','#fdf2f8'],
                         ['mgame10','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#78350f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6L17 13l-6-6z"/><path d="M13 8 4 17l3 3 9-9"/></svg>','두더지 잡기','반사신경','30초 동안 튀어나오는 두더지를 잡는 반사신경 게임','#fff7ed'],
         ];
+        var ALL_NOTE = '타이핑부터 퍼즐, 러닝, 레이싱까지 — 직접 만든 캐주얼 웹게임과 미니게임을 한곳에 모았습니다. 설치 없이 브라우저에서 바로, 모바일과 PC 어디서든 즉시 즐길 수 있어요.';
+        function gameNoteHtml(gen) {
+            return '<div class="gn-label">💬 ' + (gen ? gen.h + ' · 에디터 노트' : '전체 게임 · 에디터 노트') + '</div><p class="gn-text open">' + (gen ? gen.note : ALL_NOTE) + '</p>';
+        }
         var GAME_GENRES = [
                 { k: 'decide', e: '🤔', label: '결정 못 할 때', ids: ['mgame1', 'mgame2', 'mgame3', 'mgame4'],
                   h: '🤔 결정 못 할 때', cap: '이거 할지 저거 할지 고민될 때',
@@ -728,7 +732,7 @@
                 + '</div></div>'
                 + '<div class="gb-chips" id="gb-chips">' + chips + '</div>'
                 + '<p class="gb-cap" id="gb-cap">장르 태그를 누르면 그 장르의 게임만 모아 볼 수 있어요.</p>'
-                + '<div class="gn-note gb-note" id="gb-note" hidden></div>'
+                + '<div class="gn-note gb-note" id="gb-note">' + gameNoteHtml(null) + '</div>'
                 + '<div class="game-icon-grid ' + (view === 'image' ? 'is-image' : 'is-text') + '" id="game-icon-grid">' + renderGameCards('all') + '</div>'
                 + '</section>';
         }
@@ -748,13 +752,7 @@
             if (cap) cap.textContent = gen ? (gen.e + ' ' + gen.cap) : '장르 태그를 누르면 그 장르의 게임만 모아 볼 수 있어요.';
             if (cnt) cnt.textContent = String(gameListFor(k).length);
             var nb = document.getElementById('gb-note');
-            if (nb) {
-                if (gen) {
-                    nb.innerHTML = '<div class="gn-label">💬 ' + gen.h + ' · 에디터 노트</div><p class="gn-text open">' + gen.note + '</p>';
-                    nb.hidden = false;
-                    if (typeof gnFit === 'function') setTimeout(gnFit, 30);
-                } else { nb.hidden = true; nb.innerHTML = ''; }
-            }
+            if (nb) { nb.innerHTML = gameNoteHtml(gen); nb.hidden = false; }
         }
         function initGameBrowser() {
             var chips = document.getElementById('gb-chips');
