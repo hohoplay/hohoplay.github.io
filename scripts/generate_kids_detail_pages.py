@@ -799,10 +799,14 @@ def _np_short(text, closed_hint=False, limit=NEARBY_INFO_LIMIT):
     return out
 
 
-def nearby_html(places, me, cid):
-    """정적 '이 근처 나들이픽' 블록(<div id="nearby-pick">…</div>). 고를 곳이 없으면 빈 칸(보이지 않음)."""
+def nearby_html(places, me, cid, extra=""):
+    """정적 '이 근처 나들이픽' 블록(<div id="nearby-pick">…</div>). 고를 곳이 없으면 빈 칸(보이지 않음).
+    extra: [ADD] 2026-12-24 같은 블록 아래에 이어 붙일 "함께 묶어 보기"(코스·실내 모음 링크) HTML. 없으면 예전과 똑같이 나온다."""
     picks, radius = nearby_picks(places, me)
     if not picks:
+        if extra:
+            return (f'<div id="nearby-pick" data-id="{html_escape(cid)}"><style>{NEARBY_STYLE}</style>'
+                    '<div class="np-wrap">' + extra + '</div></div>')
         return f'<div id="nearby-pick" data-id="{html_escape(cid)}"></div>'
     sub = f'{html_escape(str(me.get("title") or ""))} 가까이에서 아이랑 가볼 만한 곳이에요. 운영시간·휴관일은 바뀔 수 있어 가기 전에 확인해 주세요.'
     if radius > NEARBY_NEAR_KM:
@@ -842,8 +846,85 @@ def nearby_html(places, me, cid):
     return (
         f'<div id="nearby-pick" data-id="{html_escape(cid)}"><style>{NEARBY_STYLE}</style>'
         '<div class="np-wrap"><div class="np-card"><h2 class="np-title">🧸 이곳에서 둘러볼 곳</h2>'
-        f'<p class="np-sub">{sub}</p><ul class="np-list">' + "".join(items) + '</ul></div></div></div>'
+        f'<p class="np-sub">{sub}</p><ul class="np-list">' + "".join(items) + '</ul></div>'
+        + (('<div style="height:12px"></div>' + extra) if extra else '') + '</div></div>'
     )
+
+
+# ────────────────────────────────────────────────────────────────────────
+# [ADD] 2026-12-24: "📚 함께 묶어 보기" — 상세페이지에서 같은 지역 코스 글·시·도 실내 모음 페이지로 가는 정적 내부 링크.
+#   - 저장소에 이미 있는 blog/kids-course/*.html(지역 코스 글)과 blog/indoor-kids/*.html(시·도 실내 모음)을 읽어서,
+#     그 글이 /festival/detail/kids-NNNN.html 로 링크한 장소에만 만든다 → 실제로 그 글에 들어 있는 장소만, 없는 글로는 링크하지 않는다.
+#   - 글을 못 읽거나 그 장소가 어느 글에도 없으면 아무것도 넣지 않는다(빈 칸·"정보 확인 중" 없음).
+#   - 코스 글 제목·같은 코스의 다른 장소 이름은 장소마다 다르게 나온다(같은 문장 복붙이 되지 않게).
+_COURSE_LINK_RE = re.compile(r'/festival/detail/(kids-\d+)\.html')
+
+
+def _page_title(text):
+    m = re.search(r"<title>(.*?)</title>", text, re.S)
+    if not m:
+        return ""
+    t = re.split(r"\s+[-|]\s+", m.group(1).strip())[0].strip()
+    return t
+
+
+def load_course_links(repo_root):
+    """{'course': {contentid: (url, title, [같은 글의 contentid…])}, 'indoor': {…}} — 못 읽으면 빈 딕셔너리."""
+    out = {"course": {}, "indoor": {}}
+    for key, folder in (("course", "kids-course"), ("indoor", "indoor-kids")):
+        d = Path(repo_root) / "blog" / folder
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.html")):
+            if f.name == "index.html":
+                continue
+            try:
+                text = f.read_text(encoding="utf-8")
+            except Exception:
+                continue
+            title = _page_title(text)
+            ids = []
+            for k in _COURSE_LINK_RE.findall(text):
+                if k not in ids:
+                    ids.append(k)
+            if not title or len(ids) < 2:
+                continue
+            url = "/blog/" + folder + "/" + f.name
+            for k in ids:
+                out[key].setdefault(k, (url, title, ids))
+    return out
+
+
+def course_links_html(links, by_id, me):
+    """장소 하나의 '함께 묶어 보기' 카드. 넣을 링크가 없으면 빈 문자열."""
+    cid = str(me.get("contentid") or "")
+    rows = []
+    c = (links or {}).get("course", {}).get(cid)
+    if c:
+        url, title, ids = c
+        others = [str(by_id[k].get("title") or "") for k in ids if k != cid and k in by_id and str(by_id[k].get("title") or "").strip()]
+        if others:
+            shown = others[:3]
+            more = len(others) - len(shown)
+            names = ", ".join(html_escape(n) for n in shown) + (f" 외 {more}곳" if more > 0 else "")
+            rows.append(
+                '<p class="np-sub" style="margin:0 0 10px;color:#475569;font-size:13px;line-height:1.7">'
+                f'<a href="{html_escape(url)}" style="color:#4f46e5;font-weight:800;text-decoration:underline">{html_escape(title)}</a> '
+                f'글에서 {html_escape(str(me.get("title") or ""))}{_josa(me.get("title") or "", "은", "는")} 같은 지역 코스로 묶여 있어요. 함께 묶인 곳: {names}.</p>'
+            )
+    r = (links or {}).get("indoor", {}).get(cid)
+    if r:
+        url, title, ids = r
+        n = len([k for k in ids if k != cid])
+        if n > 0:
+            rows.append(
+                '<p class="np-sub" style="margin:0;color:#475569;font-size:13px;line-height:1.7">'
+                f'비가 오거나 미세먼지가 심한 날에는 <a href="{html_escape(url)}" style="color:#4f46e5;font-weight:800;text-decoration:underline">{html_escape(title)}</a> '
+                f'모음에서 같은 시·도의 다른 실내 장소 {n}곳과 비교해 볼 수 있어요.</p>'
+            )
+    if not rows:
+        return ""
+    return '<div class="np-card" id="course-link"><h2 class="np-title">📚 함께 묶어 보기</h2>' + "".join(rows) + '</div>'
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1406,6 +1487,13 @@ def main():
 
     with open(data_path, "r", encoding="utf-8") as f:
         places = json.load(f)
+    # [ADD] 2026-12-24: 상세페이지 "함께 묶어 보기"(코스 글·실내 모음 링크)용 — 저장소의 blog/kids-course·blog/indoor-kids 를 읽는다.
+    try:
+        _course_links = load_course_links(REPO_ROOT)
+    except Exception:
+        _course_links = {"course": {}, "indoor": {}}
+    _by_id = {str(_q.get("contentid")): _q for _q in places}
+    _cl_n = 0
     _coord_count = {}   # [ADD] 2026-12-08: 같은 좌표에 몇 곳이 있는지(3곳 이상이면 지도 핀을 넣지 않는다)
     for _q in places:
         _k = (str(_q.get("lat")), str(_q.get("lng")))
@@ -1820,7 +1908,13 @@ def main():
 
         # [ADD] 2026-11-30: 템플릿의 "이 근처 나들이픽" 빈 칸(+nearby-pick.js 불러오는 줄)을 미리 만든 정적 5곳으로 바꾼다.
         #   템플릿 형태가 달라져 못 찾으면 그대로 둔다(그 경우엔 예전처럼 자바스크립트가 그린다).
-        _np_new, _np_n = NEARBY_BLOCK_RE.subn(lambda _m: nearby_html(places, p, cid), html_out, count=1)
+        try:
+            _cl_html = course_links_html(_course_links, _by_id, p)
+        except Exception:
+            _cl_html = ""
+        if _cl_html:
+            _cl_n += 1
+        _np_new, _np_n = NEARBY_BLOCK_RE.subn(lambda _m: nearby_html(places, p, cid, _cl_html), html_out, count=1)
         if _np_n:
             html_out = _np_new
             np_done += 1
@@ -1879,6 +1973,7 @@ def main():
         written += 1
 
     print(f"생성 완료: {written}개")
+    print(f"함께 묶어 보기(코스·실내 모음 링크) 삽입: {_cl_n}개")
     print(f"이 근처 나들이픽 정적 삽입: {np_done}개" + (f" (칸을 못 찾아 건너뜀 {np_miss}개)" if np_miss else ""))
     print(f"호호매거진 최신 글 정적 삽입: {mg_done}개" + (f" (건너뜀 {mg_miss}개)" if mg_miss else ""))
     if skipped:
