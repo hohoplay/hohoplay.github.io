@@ -22,6 +22,9 @@
   ④ (SHOW_SEARCH = True 일 때만) 🔍 돋보기가 메인 페이지 검색창으로 이동했을 때 고정 헤더(높이 80px)에 가려지지 않도록,
        index.html 의 '.sb-wrap' 규칙에 scroll-margin-top: 96px 한 줄만 보정한다(이미 있으면 건드리지 않음).
 
+  ⑤ [ADD] 2026-12-24 <head> 의 NAV_BOOT 블록 — 상단 메뉴 모양을 바꾸는 nav-mega.js 와 벨 bell.js 를 페이지가 뜨자마자 불러와 "옛 모양 → 새 모양" 깜빡임을 없앤다
+       (5개 도구 페이지에만 넣는다. 블록 내용은 sync_site_nav.py 의 boot_block() 이 한 곳에서 정한다. festival/index.html·map.html·오늘의 기운 페이지는 sync_site_nav.py 가 맞춘다).
+
   이미 들어간 구간은 새 내용으로 교체하므로 몇 번을 돌려도 결과가 같다.
   원본 메뉴를 못 찾거나 변환하지 못하는 항목이 있으면 아무 파일도 건드리지 않고 오류로 끝낸다.
 
@@ -32,6 +35,9 @@ import html
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sync_site_nav import ensure_boot  # noqa: E402  [ADD] 2026-12-24 상단 메뉴 깜빡임 방지 블록(NAV_BOOT) — 내용은 sync_site_nav.py 한 곳에서만 정한다
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = 'index.html'
@@ -284,6 +290,8 @@ def process(s, fname, kind, hn_block):
     s = strip(s, ('HN_CSS', 'HN', 'FZ_CSS', 'FZ_REMOTE'))
     s = s.replace('</head>', HN_CSS + FZ_CSS + '</head>', 1)
     s = s.replace('<body>', '<body>\n' + hn_block + '\n' + fz_remote(fname), 1)
+    # [ADD] 2026-12-24 상단 메뉴가 "옛 모양 → 새 모양"으로 바뀌는 깜빡임 방지: <head> 에 NAV_BOOT 블록(nav-mega.js·bell.js 를 바로 불러옴)을 넣거나 맞춘다. 이미 있으면 같은 자리에서 내용만 맞춘다.
+    s, _ = ensure_boot(s, force=True)
     return s, None
 
 
