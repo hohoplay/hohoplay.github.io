@@ -350,7 +350,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 </style>
 <section class="gp-hero" id="game-summary">
 <div>
-<div class="gp-eyebrow">무료 미니게임 · 반사신경<span class="gp-ver" id="mg-ver-top">v2.0.6</span></div>
+<div class="gp-eyebrow">무료 미니게임 · 반사신경<span class="gp-ver" id="mg-ver-top">v2.0.7</span></div>
 <h1>⚡ 반응속도 테스트<span class="hl">색이 바뀌는 순간 클릭하세요</span></h1>
 <p class="gp-lead">신호등이 초록불로 바뀌는 순간 최대한 빠르게 눌러서 반응속도를 밀리초(ms) 단위로 측정하는 게임입니다.</p>
 <div class="gp-ctas"><a class="gp-btn pri" href="#play-game" onclick="return gameNavScroll('play-game')">▶ 지금 플레이</a><a class="gp-btn ghost" href="/guides/minigames-guide.html#reaction">📘 공략 보기</a></div>
@@ -432,6 +432,8 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 .mgv2-dust i:nth-child(1){left:0}.mgv2-dust i:nth-child(2){left:5cqw;width:6cqw;height:6cqw}.mgv2-dust i:nth-child(3){left:11cqw}
 .mgv2-dust.go{animation:mgv2-dust .7s ease-out}
 #rt-hint{position:absolute;left:4%;right:4%;bottom:3%;text-align:center;font-size:9cqw;color:#fff;text-shadow:0 3px 0 var(--ink);z-index:4;pointer-events:none;line-height:1;min-height:1em}
+.mgv2-rk{display:block;margin:2.5cqw auto 0}
+.mgv2-rk[hidden]{display:none}
 .mgv2-field[data-state="play"] .mgv2-ov{display:flex}
 .mgv2-field[data-state="play"] .mgv2-ov{opacity:0;visibility:hidden}
 @keyframes mgv2-bob{0%,100%{transform:scale(1.06,.9) translateY(0)}50%{transform:scale(1.06,.9) translateY(-5px)}}
@@ -460,7 +462,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
   <div id="rt-hint" aria-live="polite"></div>
   <div class="mgv2-cf" id="mgv2-cf" aria-hidden="true"></div>
   <div class="mgv2-ov" id="mgv2-ov">
-   <div class="mgv2-panel"><div class="mgv2-pt" id="mgv2-pt">초록불에 눌러요</div><div class="mgv2-pb" id="mgv2-pb" style="display:none"></div><div class="mgv2-ps" id="rt-best"></div><button type="button" class="mgv2-go" id="rt-go" onclick="playSfx('click');rtStart()">시작</button></div>
+   <div class="mgv2-panel"><div class="mgv2-pt" id="mgv2-pt">초록불에 눌러요</div><div class="mgv2-pb" id="mgv2-pb" style="display:none"></div><div class="mgv2-ps" id="rt-best"></div><button type="button" class="mgv2-go" id="rt-go" onclick="playSfx('click');rtStart()">시작</button><button type="button" class="mgv2-sub mgv2-rk" id="mgv2-rank-btn" hidden onclick="playSfx('click');mgRankGo()">🏆 랭킹 보기</button></div>
   </div>
  </div>
 </div>
@@ -468,8 +470,191 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
     
 
                 </div>
+<!-- MG_RANK_START  [ADD] 2026-12-24 반응속도 테스트 TOP 10 오락실 랭킹 — 게임 화면 안이 아니라 게임 카드 바로 아래에 따로 보여 준다.
+     서버 주소(MG_RANK_API)가 비어 있으면 이 영역은 아예 보이지 않는다(서버를 올리기 전에 이 파일을 먼저 올려도 안전). -->
+<section id="mg-rank" hidden aria-labelledby="mg-rank-h" style="max-width:34.5rem;margin:24px auto 0;padding:0 16px;scroll-margin-top:70px">
+<style>
+#mg-rank .mr-box{background:#0f172a;border:3px solid #1e293b;border-radius:24px;padding:22px 20px 18px;color:#e2e8f0;box-shadow:0 6px 0 #020617;font-family:'Noto Sans KR',sans-serif}
+#mg-rank.mr-hot .mr-box{border-color:#fbbf24;animation:mr-pulse 1.4s ease-in-out 3}
+@keyframes mr-pulse{0%,100%{box-shadow:0 6px 0 #020617,0 0 0 0 rgba(251,191,36,.0)}50%{box-shadow:0 6px 0 #020617,0 0 0 8px rgba(251,191,36,.28)}}
+@media (prefers-reduced-motion:reduce){#mg-rank.mr-hot .mr-box{animation:none}}
+#mg-rank h2{margin:0;font-size:20px;font-weight:900;color:#fde047;letter-spacing:.02em;text-align:center}
+#mg-rank .mr-sub{margin:6px 0 14px;font-size:13px;font-weight:700;color:#94a3b8;text-align:center;line-height:1.6}
+#mg-rank .mr-form{margin:0 0 14px;padding:14px;border-radius:16px;background:#1e293b;text-align:center}
+#mg-rank .mr-form[hidden]{display:none}
+#mg-rank .mr-form p{margin:0 0 10px;font-size:14px;font-weight:800;color:#fef3c7;line-height:1.5}
+#mg-rank .mr-row{display:flex;gap:8px;justify-content:center;align-items:center}
+#mg-rank .mr-in{width:7.4em;padding:8px 6px;border-radius:12px;border:3px solid #fbbf24;background:#0f172a;color:#fde047;font:900 24px/1.2 'Noto Sans KR',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;text-transform:uppercase;outline:none}
+#mg-rank .mr-in:focus-visible{box-shadow:0 0 0 3px rgba(253,224,71,.4)}
+#mg-rank .mr-btn{padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:900;cursor:pointer}
+#mg-rank .mr-btn:disabled{opacity:.55;cursor:default}
+#mg-rank .mr-hint{margin:8px 0 0;font-size:12px;font-weight:700;color:#94a3b8}
+#mg-rank ol{list-style:none;margin:0;padding:0}
+#mg-rank li{display:grid;grid-template-columns:2.4em 1fr auto 3.6em;gap:8px;align-items:center;padding:7px 12px;border-radius:12px;font:800 16px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1}
+#mg-rank li+li{margin-top:3px}
+#mg-rank li:nth-child(odd){background:rgba(148,163,184,.08)}
+#mg-rank li .r{color:#64748b;text-align:right}
+#mg-rank li .n{letter-spacing:.08em;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mg-rank li .s{text-align:right;color:#fff;white-space:nowrap}
+#mg-rank li .d{text-align:right;font-size:12px;color:#64748b}
+#mg-rank li.e .n,#mg-rank li.e .s{color:#475569}
+#mg-rank li.t1 .r,#mg-rank li.t1 .n,#mg-rank li.t1 .s{color:#fde047}
+#mg-rank li.t2 .r,#mg-rank li.t2 .n,#mg-rank li.t2 .s{color:#e2e8f0}
+#mg-rank li.t3 .r,#mg-rank li.t3 .n,#mg-rank li.t3 .s{color:#fdba74}
+#mg-rank li.me{background:rgba(251,191,36,.18);outline:2px solid #fbbf24}
+#mg-rank .mr-msg{min-height:1.5em;margin:12px 0 0;font-size:13px;font-weight:800;color:#fde68a;text-align:center;line-height:1.6}
+#mg-rank .mr-retry{margin-left:6px;padding:3px 10px;border:1px solid #475569;border-radius:999px;background:transparent;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer}
+@media (max-width:420px){#mg-rank li{grid-template-columns:2em 1fr auto 3.2em;gap:6px;padding:7px 8px;font-size:15px}#mg-rank h2{font-size:18px}}
+</style>
+<div class="mr-box">
+<h2 id="mg-rank-h">🏆 TOP 10 오락실 랭킹</h2>
+<p class="mr-sub">초록불이 켜진 뒤 누르기까지 걸린 시간(ms)이 짧은 순서예요. 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요.</p>
+<form id="mr-form" class="mr-form" hidden autocomplete="off">
+<p id="mr-form-t"></p>
+<div class="mr-row"><input id="mr-in" class="mr-in" type="text" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="호야샘" aria-label="닉네임 2~4글자 (한글·영문·숫자)"><button id="mr-go" class="mr-btn" type="submit">등록</button></div>
+<p class="mr-hint">한글·영문·숫자 2~4글자 (예: 호야샘, HOY) · 실명·연락처는 쓰지 마세요</p>
+</form>
+<ol id="mr-list" aria-label="반응속도 테스트 TOP 10"></ol>
+<p id="mr-msg" class="mr-msg" role="status" aria-live="polite"></p>
+</div>
+<script>
+(function () {
+  'use strict';
+  /* ▼▼▼ 랭킹 서버(Cloudflare)를 올린 뒤 그 주소를 여기에 넣으세요. 예: 'https://hoho-rank.pages.dev' (맨 뒤에 / 없이) ▼▼▼ */
+  var API = 'https://hoho-rank.pages.dev';
+  /* ▲▲▲ 비어 있으면 랭킹 영역은 보이지 않고, 게임은 예전과 똑같이 동작합니다. ▲▲▲ */
+  var GAME = 'reaction', SIZE = 10;
+  var sec = document.getElementById('mg-rank');
+  if (!API || !sec) { window.mgRank = { start: function () {}, end: function () {} }; window.mgRankGo = function () {}; return; }
+  API = API.replace(/\/+$/, '');
+  var list = document.getElementById('mr-list'), form = document.getElementById('mr-form'), inp = document.getElementById('mr-in'),
+      go = document.getElementById('mr-go'), msg = document.getElementById('mr-msg'), ft = document.getElementById('mr-form-t');
+  var board = [], loaded = false, token = null, lastScore = 0, busy = false;
+  sec.hidden = false;
+
+  var rbtn = document.getElementById('mgv2-rank-btn');
+  function rlabel(t, show) { if (!rbtn) return; if (t) rbtn.textContent = t; if (show !== undefined) rbtn.hidden = !show; }
+  /* 결과 창의 버튼: 게임 아래 랭킹 영역으로 부드럽게 이동(등록 칸이 열려 있으면 입력 칸에 커서) */
+  window.mgRankGo = function () {
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    if (!form.hidden) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 450);
+  };
+  function say(t, retry) {
+    msg.textContent = t || '';
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'mr-retry'; b.textContent = '다시 불러오기'; b.onclick = function () { load(); }; msg.appendChild(b); }
+  }
+  function when(iso) {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso)), m = '', d = '';
+      p.forEach(function (x) { if (x.type === 'month') m = x.value; if (x.type === 'day') d = x.value; });
+      return m + '.' + d;
+    } catch (e) { return ''; }
+  }
+  /* 점수는 밀리초(ms) 그대로. 낮을수록 좋음 */
+  function show(score) { return score + 'ms'; }
+  function render(hi) {
+    list.textContent = '';
+    for (var i = 0; i < SIZE; i++) {
+      var r = board[i], li = document.createElement('li');
+      li.className = (r ? '' : 'e ') + (i < 3 ? 't' + (i + 1) : '') + (hi === i + 1 ? ' me' : '');
+      var a = document.createElement('span'); a.className = 'r'; a.textContent = String(i + 1);
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = r ? r.name : '---';
+      var s = document.createElement('span'); s.className = 's'; s.textContent = r ? show(r.score) : '-';
+      var d = document.createElement('span'); d.className = 'd'; d.textContent = r ? when(r.at) : '';
+      li.appendChild(a); li.appendChild(n); li.appendChild(s); li.appendChild(d);
+      list.appendChild(li);
+    }
+  }
+  render();
+
+  function load() {
+    return fetch(API + '/api/board?game=' + GAME, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw 0; board = j.board || []; loaded = true; render(); if (msg.querySelector('.mr-retry')) say(''); })
+      .catch(function () { say('랭킹을 불러오지 못했어요.', true); });
+  }
+  /* 화면에 가까워질 때 처음 불러온다(페이지를 열 때마다 서버를 부르지 않도록) */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); if (!loaded) load(); } }, { rootMargin: '300px' });
+    io.observe(sec);
+  } else { load(); }
+
+  function fromServer(code) {
+    return ({
+      invalid_name: '닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.',
+      name_not_allowed: '쓸 수 없는 닉네임이에요. 다른 글자로 해 주세요.',
+      not_top10: '그 사이에 다른 기록이 들어와서 10위 밖이 됐어요.',
+      already_used: '이미 등록한 기록이에요.',
+      too_fast: '아직 등록할 수 없어요. 잠시 뒤 다시 눌러 주세요.',
+      bad_token: '게임을 한 번 더 한 뒤 등록해 주세요.',
+      token_expired: '시간이 너무 지났어요. 게임을 한 번 더 해 주세요.'
+    })[code] || '등록하지 못했어요. 잠시 뒤 다시 해 주세요.';
+  }
+  function closeForm() { form.hidden = true; sec.classList.remove('mr-hot'); }
+
+  /* 한글 입력(IME)은 글자를 조립하는 도중에 자음·모음이 잠깐 보이므로, 조립이 끝난 뒤에만 걸러 낸다 */
+  var composing = false;
+  function cleanName(v) { return String(v).normalize('NFC').toUpperCase().replace(/[^가-힣A-Z0-9]/g, '').slice(0, 4); }
+  inp.addEventListener('compositionstart', function () { composing = true; });
+  inp.addEventListener('compositionend', function () { composing = false; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  inp.addEventListener('input', function (e) { if (composing || e.isComposing) return; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var name = cleanName(inp.value);
+    if (name.length < 2 || name.length > 4) { say('닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.'); inp.focus(); return; }
+    if (!token || lastScore < 1) { say('게임을 한 번 더 한 뒤 등록해 주세요.'); closeForm(); return; }
+    busy = true; go.disabled = true; say('등록하는 중...');
+    fetch(API + '/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: GAME, token: token, name: name, score: lastScore }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.j && x.j.ok) {
+          board = x.j.board || board; token = null; closeForm(); render(x.j.rank); rlabel('🏆 랭킹 보기');
+          say('🎉 ' + x.j.rank + '위! ' + x.j.name + ' · ' + show(x.j.score) + ' 등록 완료');
+        } else {
+          var c = x.j && x.j.error; say(fromServer(c));
+          if (c !== 'invalid_name' && c !== 'name_not_allowed') { token = null; closeForm(); load(); }
+        }
+      })
+      .catch(function () { say('서버에 연결하지 못했어요. 다시 눌러 주세요.'); })
+      .then(function () { busy = false; go.disabled = false; });
+  });
+
+  /* 게임 쪽에서 부르는 두 곳 — 시작할 때 "시작 표"를 받고, 끝났을 때 TOP 10 에 드는지 본다. 게임 화면은 건드리지 않는다. */
+  window.mgRank = {
+    start: function () {
+      token = null; lastScore = 0; closeForm(); say(''); rlabel('', false);
+      fetch(API + '/api/start?game=' + GAME, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok) token = j.token; })
+        .catch(function () {});
+    },
+    end: function (ms) {
+      ms = ms | 0;
+      lastScore = ms;
+      if (ms < 100) return;
+      rlabel('🏆 랭킹 보기', true);
+      if (ms > 999) { say('1000ms 이상 기록은 랭킹에 올릴 수 없어요.'); return; }
+      load().then(function () {
+        if (!loaded) return;
+        var tenth = board.length >= SIZE ? board[SIZE - 1].score : 0;
+        if (board.length < SIZE || lastScore < tenth) {
+          if (!token) { say('랭킹 서버에 연결하지 못해서 이번 기록은 등록할 수 없어요.'); return; }
+          ft.textContent = '🎉 ' + show(lastScore) + '! TOP 10 안에 들었어요. 닉네임을 남겨요';
+          form.hidden = false; say(''); rlabel('🏆 랭킹 등록'); sec.classList.remove('mr-hot'); void sec.offsetWidth; sec.classList.add('mr-hot');
+        } else {
+          say(show(lastScore) + ' — 10위(' + show(tenth) + ')보다 더 빨라야 들어갈 수 있어요.');
+        }
+      });
+    }
+  };
+})();
+</script>
+</section>
+<!-- MG_RANK_END -->
 <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 mt-8">
-<div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p id="mg-ver-bottom" class="text-xl font-black text-slate-800">2.0.6</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 페이지를 소개 중심으로 다시 구성했어요. 실제 플레이 화면과 조작법을 위에 모으고, 게임은 예전처럼 아래에서 하도록 했어요. 게임 규칙은 그대로예요.</li><li style="margin:0 0 4px">게임 설명과 자주 묻는 질문은 게임공략 페이지로 옮겨 한곳에서 볼 수 있게 했어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">긴 설명 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">"게임화면" 버튼을 누르면 맨 위가 아니라 게임 위치로 이동해요. 게임이 화면에 보이는 동안에는 버튼이 숨겨집니다.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면을 메인 게임처럼 아래쪽으로 옮겼어요. 위에서 요약과 설명을 먼저 보고, "바로 게임하기"를 누르면 게임으로 바로 내려갑니다. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-11-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">설명문을 현재 화면에 맞게 고쳤어요. 빨간 화면 대신 신호등 불, “성급했습니다!” 대신 “아직이야!” 안내로 바꿨어요.</li><li style="margin:0 0 4px">효과음 켜고 끄기 안내를 설명에 추가했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-16</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">v2 디자인을 적용했어요. 회색 도로 위에 큰 신호등과 출발선이 생겼어요. 신호등 불만 바뀌고 화면 전체는 번쩍이지 않아요.</li><li style="margin:0 0 4px">네모 마스코트가 출발선에서 준비 자세로 기다리다가, 초록불에 누르면 먼지를 일으키며 달려 나가요.</li><li style="margin:0 0 4px">너무 일찍 누르면 "아직이야!"라고 안내해요. 결과는 큰 글자로 ms를 보여주고 한 줄 평가와 최고 기록이 이어져요. 소리 켜고 끄기 버튼을 추가했고, 반응 시간 측정 방식은 그대로예요.</li></ul></div></div>
+<div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p id="mg-ver-bottom" class="text-xl font-black text-slate-800">2.0.7</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면 아래에 "TOP 10 오락실 랭킹" 영역을 추가했어요. 반응 시간(ms)이 짧은 순서이고, 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요. 결과 창의 "랭킹 등록"·"랭킹 보기" 버튼을 누르면 바로 그 영역으로 이동해요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 페이지를 소개 중심으로 다시 구성했어요. 실제 플레이 화면과 조작법을 위에 모으고, 게임은 예전처럼 아래에서 하도록 했어요. 게임 규칙은 그대로예요.</li><li style="margin:0 0 4px">게임 설명과 자주 묻는 질문은 게임공략 페이지로 옮겨 한곳에서 볼 수 있게 했어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">긴 설명 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">"게임화면" 버튼을 누르면 맨 위가 아니라 게임 위치로 이동해요. 게임이 화면에 보이는 동안에는 버튼이 숨겨집니다.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면을 메인 게임처럼 아래쪽으로 옮겼어요. 위에서 요약과 설명을 먼저 보고, "바로 게임하기"를 누르면 게임으로 바로 내려갑니다. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-11-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">설명문을 현재 화면에 맞게 고쳤어요. 빨간 화면 대신 신호등 불, “성급했습니다!” 대신 “아직이야!” 안내로 바꿨어요.</li><li style="margin:0 0 4px">효과음 켜고 끄기 안내를 설명에 추가했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-16</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">v2 디자인을 적용했어요. 회색 도로 위에 큰 신호등과 출발선이 생겼어요. 신호등 불만 바뀌고 화면 전체는 번쩍이지 않아요.</li><li style="margin:0 0 4px">네모 마스코트가 출발선에서 준비 자세로 기다리다가, 초록불에 누르면 먼지를 일으키며 달려 나가요.</li><li style="margin:0 0 4px">너무 일찍 누르면 "아직이야!"라고 안내해요. 결과는 큰 글자로 ms를 보여주고 한 줄 평가와 최고 기록이 이어져요. 소리 켜고 끄기 버튼을 추가했고, 반응 시간 측정 방식은 그대로예요.</li></ul></div></div>
         </div>
 <section style="max-width:56rem;margin:24px auto 0;padding:0 16px">
             <h2 class="font-black text-lg text-slate-800 mb-4">🔗 함께 보면 좋은 페이지</h2>
@@ -816,6 +1001,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
         function rtStart() {
             if (rtState !== 'idle') return;
             rtState = 'waiting';
+            try { if (window.mgRank) mgRank.start(); } catch (e) {}
             const run = document.getElementById('mgv2-run');
             run.classList.remove('go');
             document.getElementById('mgv2-dust').classList.remove('go');
@@ -869,6 +1055,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
                 } else {
                     playSfx('reveal');
                 }
+                try { if (window.mgRank) mgRank.end(elapsed); } catch (e) {}
                 const show = function () {
                     rtEndPanel(isRecord ? '신기록! ' + remark : remark, elapsed + 'ms', '최고 기록 ' + rtBest + 'ms', '다시 하기');
                     if (isRecord) mgv2Burst();
