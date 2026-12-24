@@ -760,7 +760,7 @@ canvas {
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="bg-indigo-600 text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg shadow-indigo-100">러닝 액션</span>
-                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.6</span>
+                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.7</span>
                     <span class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full font-bold text-sm flex items-center gap-1" style="display:none">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span id="view-count-display">-</span>
@@ -1058,6 +1058,13 @@ canvas {
 .hh-btn-dark { background: #374151; box-shadow: none; }
 .hh-btn-dark:hover { background: #4b5563; }
 
+/* [ADD] 2026-12-24 TOP 10 랭킹 버튼 — "다시 시작" 옆에 나란히(화면 높이는 그대로). 랭킹 버튼이 숨겨져 있으면 다시 시작이 전체 너비 */
+.hh-btn-row { display: flex; gap: 8px; width: 100%; max-width: 260px; }
+.hh-btn-row .hh-btn { flex: 1 1 0; min-width: 0; max-width: none; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.hh-btn-rank { background: #f59e0b; color: #1f1300; box-shadow: 0 4px 14px rgba(245,158,11,0.4); }
+.hh-btn-rank:hover { background: #d97706; }
+.hh-btn-rank[hidden] { display: none; }
+
 .hh-btn-reset {
     background: transparent;
     box-shadow: none;
@@ -1314,7 +1321,7 @@ canvas {
 <section class="gp-steps" aria-label="플레이 전 확인"><div><span class="n">CHECK 01</span><p>캐릭터는 저절로 벽을 타고 올라갑니다. ← → 키(모바일은 화면 왼쪽/오른쪽 터치)로 반대편 벽으로 점프하세요.</p></div><div><span class="n">CHECK 02</span><p>공중에서도 다시 누르면 방향을 바꿔 다시 위로 뛰어오릅니다. 떨어지면 게임이 끝나니 높이를 지키세요.</p></div><div><span class="n">CHECK 03</span><p>피버나 황금용 아이템을 먹으면 7초 동안 무적 상태가 되어 장애물을 부수고 코인까지 얻습니다.</p></div></section>
 <section class="gp-sec" id="screenshots">
 <div class="gp-head"><div class="gp-eyebrow">실제 플레이 화면</div><h2>한 판은 이렇게 흘러가요</h2><p>게임 안에서 직접 캡처한 화면입니다. 처음 플레이하기 전에 눈으로 먼저 익혀 두세요.</p></div>
-<div class="gp-shots port"><figure><div class="gp-film"><div class="cap">No.01 · 시작 화면</div><img src="/data/gameplay/hoho-run/01-start.webp" alt="HOHO RUN 시작 화면, BLUE와 RED 캐릭터 선택과 START 버튼" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>시작 화면</b>BLUE(이동 속도)와 RED(버섯 확률) 중 캐릭터를 고르고 ▶ START를 누릅니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.02 · 점프</div><img src="/data/gameplay/hoho-run/03-jump.webp" alt="HOHO RUN에서 반대편 벽으로 점프하는 캐릭터와 잔상" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>점프</b>← →(모바일은 화면 왼쪽·오른쪽 절반)을 누르면 반대편 벽을 향해 점프해요. 벽에 닿으면 다시 붙어서 올라갑니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.03 · 가시와 기둥</div><img src="/data/gameplay/hoho-run/04-spike-pillar.webp" alt="HOHO RUN에서 벽의 가시와 기둥이 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>가시와 기둥</b>50m부터 벽에서 튀어나온 가시가, 300m부터는 점점 길어지는 기둥이 나와요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.04 · 거대 바위</div><img src="/data/gameplay/hoho-run/05-rock.webp" alt="HOHO RUN에서 벽에 붙은 거대 바위가 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>거대 바위</b>1,000m부터는 벽에 붙은 거대 바위가 나와요. 바위는 버섯으로도 막을 수 없으니 피해서 올라가야 합니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.05 · 높은 구간</div><img src="/data/gameplay/hoho-run/06-block-hex.webp" alt="HOHO RUN 고층 구간, 이동 블록과 회전하는 붉은 함정이 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>높은 구간</b>1,500m부터 좌우로 움직이는 이동 블록이, 2,000m부터는 회전하는 함정이 나와요. 높이 갈수록 장애물이 더 촘촘해집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.06 · 버섯</div><img src="/data/gameplay/hoho-run/07-mushroom.webp" alt="HOHO RUN에서 버섯을 먹어 캐릭터가 커진 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>버섯</b>버섯을 먹으면 몸이 커지고 한 번의 충돌을 막아 줘요. 충돌하면 원래 크기로 돌아오고 잠시 무적 시간이 생깁니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.07 · 피버</div><img src="/data/gameplay/hoho-run/08-fever.webp" alt="HOHO RUN 피버 타임 화면, FEVER TIME 표시와 커진 캐릭터" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>피버</b>1,200m부터 위에서 떨어지는 피버 아이템을 먹으면 약 7초 동안 무적이 되고 속도가 크게 빨라져요. 장애물을 부수면서 코인을 얻고 자석 효과도 함께 켜집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.08 · 천사</div><img src="/data/gameplay/hoho-run/09-angel.webp" alt="HOHO RUN에서 천사가 나타나 아이템을 떨어뜨린 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>천사</b>1,000m 이상에서는 가끔 천사가 나타나 버섯·자석·코인 중 하나를 떨어뜨려 줘요. 악마가 나오면 화염구를 던지니 조심하세요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.09 · 게임 종료와 상점</div><img src="/data/gameplay/hoho-run/10-gameover.webp" alt="HOHO RUN 게임 종료 화면, 주행 거리와 업그레이드 상점" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>게임 종료와 상점</b>게임이 끝나면 주행 거리가 나오고, 모은 코인으로 상점에서 능력치를 올리거나 부활 티켓(500코인)을 살 수 있어요.</figcaption></figure></div>
+<div class="gp-shots port"><figure><div class="gp-film"><div class="cap">No.01 · 시작 화면</div><img src="/data/gameplay/hoho-run/01-start.webp" alt="HOHO RUN 시작 화면, BLUE와 RED 캐릭터 선택과 START 버튼" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>시작 화면</b>BLUE(이동 속도)와 RED(버섯 확률) 중 캐릭터를 고르고 ▶ START를 누릅니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.02 · 점프</div><img src="/data/gameplay/hoho-run/03-jump.webp" alt="HOHO RUN에서 반대편 벽으로 점프하는 캐릭터와 잔상" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>점프</b>← →(모바일은 화면 왼쪽·오른쪽 절반)을 누르면 반대편 벽을 향해 점프해요. 벽에 닿으면 다시 붙어서 올라갑니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.03 · 가시와 기둥</div><img src="/data/gameplay/hoho-run/04-spike-pillar.webp" alt="HOHO RUN에서 벽의 가시와 기둥이 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>가시와 기둥</b>50m부터 벽에서 튀어나온 가시가, 300m부터는 점점 길어지는 기둥이 나와요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.04 · 거대 바위</div><img src="/data/gameplay/hoho-run/05-rock.webp" alt="HOHO RUN에서 벽에 붙은 거대 바위가 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>거대 바위</b>1,000m부터는 벽에 붙은 거대 바위가 나와요. 바위는 버섯으로도 막을 수 없으니 피해서 올라가야 합니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.05 · 높은 구간</div><img src="/data/gameplay/hoho-run/06-block-hex.webp" alt="HOHO RUN 고층 구간, 이동 블록과 회전하는 붉은 함정이 나온 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>높은 구간</b>1,500m부터 좌우로 움직이는 이동 블록이, 2,000m부터는 회전하는 함정이 나와요. 높이 갈수록 장애물이 더 촘촘해집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.06 · 버섯</div><img src="/data/gameplay/hoho-run/07-mushroom.webp" alt="HOHO RUN에서 버섯을 먹어 캐릭터가 커진 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>버섯</b>버섯을 먹으면 몸이 커지고 한 번의 충돌을 막아 줘요. 충돌하면 원래 크기로 돌아오고 잠시 무적 시간이 생깁니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.07 · 피버</div><img src="/data/gameplay/hoho-run/08-fever.webp" alt="HOHO RUN 피버 타임 화면, FEVER TIME 표시와 커진 캐릭터" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>피버</b>1,200m부터 위에서 떨어지는 피버 아이템을 먹으면 약 7초 동안 무적이 되고 속도가 크게 빨라져요. 장애물을 부수면서 코인을 얻고 자석 효과도 함께 켜집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.08 · 천사</div><img src="/data/gameplay/hoho-run/09-angel.webp" alt="HOHO RUN에서 천사가 나타나 아이템을 떨어뜨린 화면" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>천사</b>1,000m 이상에서는 가끔 천사가 나타나 버섯·자석·코인 중 하나를 떨어뜨려 줘요. 악마가 나오면 화염구를 던지니 조심하세요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.09 · 게임 종료와 상점</div><img src="/data/gameplay/hoho-run/10-gameover.webp" alt="HOHO RUN 게임 종료 화면, 주행 거리와 업그레이드 상점, 다시 시작과 랭킹 보기 버튼" width="480" height="683" loading="lazy" decoding="async"></div><figcaption><b>게임 종료와 상점</b>게임이 끝나면 주행 거리가 나오고, 모은 코인으로 상점에서 능력치를 올리거나 부활 티켓(500코인)을 살 수 있어요. ‘랭킹 보기’를 누르면 게임 아래 TOP 10 랭킹으로 이동해서 10위 안이면 닉네임을 남길 수 있어요.</figcaption></figure></div>
 </section>
 <section class="gp-sec alt" id="controls">
 <div class="gp-head"><div class="gp-eyebrow">조작법</div><h2>손은 이렇게 움직여요</h2><p>조작은 좌우 두 방향이 전부입니다. 캐릭터는 자동으로 벽을 타고 올라가고, 누르는 순간 점프해요.</p></div>
@@ -1437,7 +1444,10 @@ canvas {
             </div>
         </div>
 
-        <button id="hh-restart-btn" class="hh-btn hh-btn-dark">↺ 다시 시작</button>
+        <div class="hh-btn-row">
+            <button id="hh-restart-btn" class="hh-btn hh-btn-dark">↺ 다시 시작</button>
+            <button id="rk-go-btn" class="hh-btn hh-btn-rank" type="button" hidden onclick="window.mgRankGo&&window.mgRankGo()">🏆 랭킹 보기</button>
+        </div>
         <button id="hh-reset-btn" class="hh-btn hh-btn-reset">🗑 데이터 초기화</button>
     </div>
 
@@ -2188,6 +2198,7 @@ function gameOver(cause) {
     if (window.hpOnGameOver) window.hpOnGameOver('HOHO RUN');
     document.getElementById('hh-final').innerHTML='주행 거리: <b>'+Math.floor(score)+'m</b>';
     document.getElementById('hh-cause').innerText=cause;
+    try { if (window.mgRank) window.mgRank.end(Math.floor(score)); } catch (e) {} /* [ADD] TOP 10 랭킹: 점수 확인 */
     elMagUI.style.display='none';
     updateShop();
 }
@@ -2742,6 +2753,7 @@ btnStart.addEventListener('click', function() {
     snd.bgmStart();     /* BGM 시작 */
     scrStart.style.display = 'none';
     resetGame(false);
+    try { if (window.mgRank) window.mgRank.start(); } catch (e) {} /* [ADD] TOP 10 랭킹: 시작 표 받기 */
     active = true;
     canvas.style.touchAction = 'none';
     if (rafId) cancelAnimationFrame(rafId);
@@ -2755,6 +2767,7 @@ btnRestart.addEventListener('click', function() {
     snd.bgmStart();
     scrOver.style.display = 'none';
     resetGame(false);
+    try { if (window.mgRank) window.mgRank.start(); } catch (e) {} /* [ADD] TOP 10 랭킹: 시작 표 받기 */
     active = true;
     canvas.style.touchAction = 'none';
     if (rafId) cancelAnimationFrame(rafId);
@@ -2768,6 +2781,7 @@ btnRevive.addEventListener('click', function() {
         snd.bgmStart();
         scrOver.style.display = 'none';
         resetGame(true);
+        try { if (window.mgRank) window.mgRank.revive(); } catch (e) {} /* [ADD] 부활로 같은 판을 이어 가는 중 → 랭킹 등록 칸 닫기 */
         active = true;
         canvas.style.touchAction = 'none';
         if (rafId) cancelAnimationFrame(rafId);
@@ -2872,17 +2886,204 @@ if (document.readyState === 'loading') {
 
 
 
+<!-- MG_RANK_START  [ADD] 2026-12-24 HOHO RUN TOP 10 오락실 랭킹 — 게임 화면 안이 아니라 게임 카드 바로 아래에 따로 보여 준다.
+     서버 주소(MG_RANK_API)가 비어 있으면 이 영역은 아예 보이지 않는다(서버를 올리기 전에 이 파일을 먼저 올려도 안전). -->
+<section id="mg-rank" hidden aria-labelledby="mg-rank-h" style="max-width:34.5rem;margin:24px auto 0;padding:0 16px;scroll-margin-top:70px">
+<style>
+#mg-rank .mr-box{background:#0f172a;border:3px solid #1e293b;border-radius:24px;padding:22px 20px 18px;color:#e2e8f0;box-shadow:0 6px 0 #020617;font-family:'Noto Sans KR',sans-serif}
+#mg-rank.mr-hot .mr-box{border-color:#fbbf24;animation:mr-pulse 1.4s ease-in-out 3}
+@keyframes mr-pulse{0%,100%{box-shadow:0 6px 0 #020617,0 0 0 0 rgba(251,191,36,.0)}50%{box-shadow:0 6px 0 #020617,0 0 0 8px rgba(251,191,36,.28)}}
+@media (prefers-reduced-motion:reduce){#mg-rank.mr-hot .mr-box{animation:none}}
+#mg-rank h2{margin:0;font-size:20px;font-weight:900;color:#fde047;letter-spacing:.02em;text-align:center}
+#mg-rank .mr-sub{margin:6px 0 14px;font-size:13px;font-weight:700;color:#94a3b8;text-align:center;line-height:1.6}
+#mg-rank .mr-form{margin:0 0 14px;padding:14px;border-radius:16px;background:#1e293b;text-align:center}
+#mg-rank .mr-form[hidden]{display:none}
+#mg-rank .mr-form p{margin:0 0 10px;font-size:14px;font-weight:800;color:#fef3c7;line-height:1.5}
+#mg-rank .mr-row{display:flex;gap:8px;justify-content:center;align-items:center}
+#mg-rank .mr-in{width:7.4em;padding:8px 6px;border-radius:12px;border:3px solid #fbbf24;background:#0f172a;color:#fde047;font:900 24px/1.2 'Noto Sans KR',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;text-transform:uppercase;outline:none}
+#mg-rank .mr-in:focus-visible{box-shadow:0 0 0 3px rgba(253,224,71,.4)}
+#mg-rank .mr-btn{white-space:nowrap;flex:none;padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:900;cursor:pointer}
+#mg-rank .mr-btn:disabled{opacity:.55;cursor:default}
+#mg-rank .mr-hint{margin:8px 0 0;font-size:12px;font-weight:700;color:#94a3b8}
+#mg-rank ol{list-style:none;margin:0;padding:0}
+#mg-rank li{display:grid;grid-template-columns:2.4em 1fr auto 3.6em;gap:8px;align-items:center;padding:7px 12px;border-radius:12px;font:800 16px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1}
+#mg-rank li+li{margin-top:3px}
+#mg-rank li:nth-child(odd){background:rgba(148,163,184,.08)}
+#mg-rank li .r{color:#64748b;text-align:right}
+#mg-rank li .n{letter-spacing:.08em;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mg-rank li .s{text-align:right;color:#fff;white-space:nowrap}
+#mg-rank li .d{text-align:right;font-size:12px;color:#64748b}
+#mg-rank li.e .n,#mg-rank li.e .s{color:#475569}
+#mg-rank li.t1 .r,#mg-rank li.t1 .n,#mg-rank li.t1 .s{color:#fde047}
+#mg-rank li.t2 .r,#mg-rank li.t2 .n,#mg-rank li.t2 .s{color:#e2e8f0}
+#mg-rank li.t3 .r,#mg-rank li.t3 .n,#mg-rank li.t3 .s{color:#fdba74}
+#mg-rank li.me{background:rgba(251,191,36,.18);outline:2px solid #fbbf24}
+#mg-rank .mr-msg{min-height:1.5em;margin:12px 0 0;font-size:13px;font-weight:800;color:#fde68a;text-align:center;line-height:1.6}
+#mg-rank .mr-retry{margin-left:6px;padding:3px 10px;border:1px solid #475569;border-radius:999px;background:transparent;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer}
+@media (max-width:420px){#mg-rank .mr-in{width:6.4em;font-size:22px}#mg-rank li{grid-template-columns:2em 1fr auto 3.2em;gap:6px;padding:7px 8px;font-size:15px}#mg-rank h2{font-size:18px}}
+</style>
+<div class="mr-box">
+<h2 id="mg-rank-h">🏆 TOP 10 오락실 랭킹</h2>
+<p class="mr-sub">한 판에서 달린 거리(m)가 먼 순서예요. 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요.</p>
+<form id="mr-form" class="mr-form" hidden autocomplete="off">
+<p id="mr-form-t"></p>
+<div class="mr-row"><input id="mr-in" class="mr-in" type="text" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="호야샘" aria-label="닉네임 2~4글자 (한글·영문·숫자)"><button id="mr-go" class="mr-btn" type="submit">등록</button></div>
+<p class="mr-hint">한글·영문·숫자 2~4글자 (예: 호야샘, HOY) · 실명·연락처는 쓰지 마세요</p>
+</form>
+<ol id="mr-list" aria-label="HOHO RUN TOP 10"></ol>
+<p id="mr-msg" class="mr-msg" role="status" aria-live="polite"></p>
+</div>
+<script>
+(function () {
+  'use strict';
+  /* ▼▼▼ 랭킹 서버(Cloudflare)를 올린 뒤 그 주소를 여기에 넣으세요. 예: 'https://hoho-rank.pages.dev' (맨 뒤에 / 없이) ▼▼▼ */
+  var API = 'https://hoho-rank.pages.dev';
+  /* ▲▲▲ 비어 있으면 랭킹 영역은 보이지 않고, 게임은 예전과 똑같이 동작합니다. ▲▲▲ */
+  var GAME = 'run', SIZE = 10;
+  var sec = document.getElementById('mg-rank');
+  if (!API || !sec) { window.mgRank = { start: function () {}, end: function () {} }; window.mgRankGo = function () {}; return; }
+  API = API.replace(/\/+$/, '');
+  var list = document.getElementById('mr-list'), form = document.getElementById('mr-form'), inp = document.getElementById('mr-in'),
+      go = document.getElementById('mr-go'), msg = document.getElementById('mr-msg'), ft = document.getElementById('mr-form-t');
+  var board = [], loaded = false, token = null, lastScore = 0, busy = false, ended = false;
+  sec.hidden = false;
+
+  var rbtn = document.getElementById('rk-go-btn');
+  function rlabel(t, show) { if (!rbtn) return; if (t) rbtn.textContent = t; if (show !== undefined) rbtn.hidden = !show; }
+  /* 결과 창의 버튼: 게임 아래 랭킹 영역으로 부드럽게 이동(등록 칸이 열려 있으면 입력 칸에 커서) */
+  window.mgRankGo = function () {
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    if (!form.hidden) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 450);
+  };
+  function say(t, retry) {
+    msg.textContent = t || '';
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'mr-retry'; b.textContent = '다시 불러오기'; b.onclick = function () { load(); }; msg.appendChild(b); }
+  }
+  function when(iso) {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso)), m = '', d = '';
+      p.forEach(function (x) { if (x.type === 'month') m = x.value; if (x.type === 'day') d = x.value; });
+      return m + '.' + d;
+    } catch (e) { return ''; }
+  }
+  /* 점수 = 오른 거리(m). 높을수록 좋음 */
+  function show(score) { return Number(score).toLocaleString('ko-KR') + 'm'; }
+  function render(hi) {
+    list.textContent = '';
+    for (var i = 0; i < SIZE; i++) {
+      var r = board[i], li = document.createElement('li');
+      li.className = (r ? '' : 'e ') + (i < 3 ? 't' + (i + 1) : '') + (hi === i + 1 ? ' me' : '');
+      var a = document.createElement('span'); a.className = 'r'; a.textContent = String(i + 1);
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = r ? r.name : '---';
+      var s = document.createElement('span'); s.className = 's'; s.textContent = r ? show(r.score) : '-';
+      var d = document.createElement('span'); d.className = 'd'; d.textContent = r ? when(r.at) : '';
+      li.appendChild(a); li.appendChild(n); li.appendChild(s); li.appendChild(d);
+      list.appendChild(li);
+    }
+  }
+  render();
+
+  function load() {
+    return fetch(API + '/api/board?game=' + GAME, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw 0; board = j.board || []; loaded = true; render(); if (msg.querySelector('.mr-retry')) say(''); })
+      .catch(function () { say('랭킹을 불러오지 못했어요.', true); });
+  }
+  /* 화면에 가까워질 때 처음 불러온다(페이지를 열 때마다 서버를 부르지 않도록) */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); if (!loaded) load(); } }, { rootMargin: '300px' });
+    io.observe(sec);
+  } else { load(); }
+
+  function fromServer(code) {
+    return ({
+      invalid_name: '닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.',
+      name_not_allowed: '쓸 수 없는 닉네임이에요. 다른 글자로 해 주세요.',
+      not_top10: '그 사이에 다른 기록이 들어와서 10위 밖이 됐어요.',
+      already_used: '이미 등록한 기록이에요.',
+      too_fast: '아직 등록할 수 없어요. 잠시 뒤 다시 눌러 주세요.',
+      bad_token: '게임을 한 번 더 한 뒤 등록해 주세요.',
+      token_expired: '시간이 너무 지났어요. 게임을 한 번 더 해 주세요.'
+    })[code] || '등록하지 못했어요. 잠시 뒤 다시 해 주세요.';
+  }
+  function closeForm() { form.hidden = true; sec.classList.remove('mr-hot'); }
+
+  /* 한글 입력(IME)은 글자를 조립하는 도중에 자음·모음이 잠깐 보이므로, 조립이 끝난 뒤에만 걸러 낸다 */
+  var composing = false;
+  function cleanName(v) { return String(v).normalize('NFC').toUpperCase().replace(/[^가-힣A-Z0-9]/g, '').slice(0, 4); }
+  inp.addEventListener('compositionstart', function () { composing = true; });
+  inp.addEventListener('compositionend', function () { composing = false; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  inp.addEventListener('input', function (e) { if (composing || e.isComposing) return; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var name = cleanName(inp.value);
+    if (name.length < 2 || name.length > 4) { say('닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.'); inp.focus(); return; }
+    if (!token || lastScore < 1) { say('게임을 한 번 더 한 뒤 등록해 주세요.'); closeForm(); return; }
+    busy = true; go.disabled = true; say('등록하는 중...');
+    fetch(API + '/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: GAME, token: token, name: name, score: lastScore }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.j && x.j.ok) {
+          board = x.j.board || board; token = null; closeForm(); render(x.j.rank); rlabel('🏆 랭킹 보기');
+          say('🎉 ' + x.j.rank + '위! ' + x.j.name + ' · ' + show(x.j.score) + ' 등록 완료');
+        } else {
+          var c = x.j && x.j.error; say(fromServer(c));
+          if (c !== 'invalid_name' && c !== 'name_not_allowed') { token = null; closeForm(); load(); }
+        }
+      })
+      .catch(function () { say('서버에 연결하지 못했어요. 다시 눌러 주세요.'); })
+      .then(function () { busy = false; go.disabled = false; });
+  });
+
+  /* 게임 쪽에서 부르는 두 곳 — 시작할 때 "시작 표"를 받고, 끝났을 때 TOP 10 에 드는지 본다. 게임 화면은 건드리지 않는다. */
+  window.mgRank = {
+    start: function () {
+      token = null; lastScore = 0; ended = false; closeForm(); say(''); rlabel('', false);
+      fetch(API + '/api/start?game=' + GAME, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok) token = j.token; })
+        .catch(function () {});
+    },
+    /* 부활 티켓으로 같은 판을 이어 달릴 때: 시작 표는 그대로 두고, 열려 있던 등록 칸·버튼만 닫는다 */
+    revive: function () { ended = false; closeForm(); say(''); rlabel('', false); },
+    end: function (sc) {
+      if (ended) return; ended = true;   /* 같은 판에서 게임 종료가 두 번 불려도 한 번만 처리 */
+      sc = Math.floor(sc) || 0;
+      lastScore = sc;
+      if (sc < 100) return;
+      rlabel('🏆 랭킹 보기', true);
+      if (sc > 999999) { say('너무 큰 기록은 랭킹에 올릴 수 없어요.'); return; }
+      load().then(function () {
+        if (!loaded) return;
+        var tenth = board.length >= SIZE ? board[SIZE - 1].score : 0;
+        if (board.length < SIZE || lastScore > tenth) {
+          if (!token) { say('랭킹 서버에 연결하지 못해서 이번 기록은 등록할 수 없어요.'); return; }
+          ft.textContent = '🎉 ' + show(lastScore) + '! TOP 10 안에 들었어요. 닉네임을 남겨요';
+          form.hidden = false; say(''); rlabel('🏆 랭킹 등록'); sec.classList.remove('mr-hot'); void sec.offsetWidth; sec.classList.add('mr-hot');
+        } else {
+          say(show(lastScore) + ' — 10위(' + show(tenth) + ')보다 더 멀리 가야 들어갈 수 있어요.');
+        }
+      });
+    }
+  };
+})();
+</script>
+</section>
+<!-- MG_RANK_END -->
+
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm" id="game-info" style="margin-top:2rem">
                 <div id="info" class="p-6 md:p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
 <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">캔버스 2D / 순수 JS</p></div>
-<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.6</p></div>
+<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.7</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-emerald-500">전체 이용가</p></div>
 </div>
 <p class="text-sm text-slate-400 mt-6">hohoplay에서 직접 기획·제작·운영하는 웹게임입니다.</p>
 <section id="game-poster" aria-label="호호런 소개 포스터" style="max-width:640px;margin:28px auto 0;border-radius:20px;overflow:hidden;background:#070b22;border:2px solid #070b22;box-shadow:0 12px 32px rgba(0,0,0,.25)"><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-1.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/01-start.webp" alt="호호런 시작 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/02-climb.webp" alt="벽을 타고 오르며 코인을 먹는 플레이 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/blue.webp" alt="" aria-hidden="true" width="245" height="329" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:31%;height:30%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/red.webp" alt="" aria-hidden="true" width="262" height="319" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:31%;height:30%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">벽을 타고 올라가며 좌우 벽으로 점프해 장애물을 피하는 무료 러닝 게임</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><h2 style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">벽을 타고, 하늘을 달려라!</h2></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-2.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/03-jump.webp" alt="벽에서 벽으로 점프하는 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/04-spike-pillar.webp" alt="가시와 기둥이 나온 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/blue.webp" alt="" aria-hidden="true" width="245" height="329" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:31%;height:30%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/coin.webp" alt="" aria-hidden="true" width="246" height="249" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:31%;height:24%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">← → 키나 화면 좌우 절반을 누르면 점프, 가시와 기둥은 벽에 붙어 있어요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">눌러서 점프, 벽에서 벽으로!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-3.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/05-rock.webp" alt="거대 바위가 굴러오는 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/06-block-hex.webp" alt="이동 블록과 회전 함정이 나온 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:26%;top:7%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/red.webp" alt="" aria-hidden="true" width="262" height="319" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:31%;height:30%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/mushroom.webp" alt="" aria-hidden="true" width="206" height="202" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:31%;height:24%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">높이 오를수록 바위·이동 블록·회전 함정이 하나씩 늘어나요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">높이 갈수록 거칠어져요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-4.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/07-mushroom.webp" alt="버섯을 먹은 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:5%;top:8%;height:42%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/08-fever.webp" alt="피버 타임으로 달리는 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:5%;top:32%;height:42%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/mushroom.webp" alt="" aria-hidden="true" width="206" height="202" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:24%;height:16%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/fever.webp" alt="" aria-hidden="true" width="290" height="333" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:72%;height:20%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">버섯은 충돌 1회를 막아 주고, 피버는 약 7초 무적에 속도 2.5배예요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">피버 타임, 다 부숴라!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-5.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/09-angel.webp" alt="천사가 나타난 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:30%;top:8%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/angel.webp" alt="" aria-hidden="true" width="243" height="273" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:25%;height:20%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/devil.webp" alt="" aria-hidden="true" width="214" height="253" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:25%;height:20%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">1,000m부터 천사와 악마가 나와요, 화염구는 버섯으로도 못 막아요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">악마가 보이면 벽부터 바꿔요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-6.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,48,0.1) 0%,rgba(10,16,48,0.0) 28%,rgba(10,16,48,0.24) 62%,rgba(10,16,48,0.68) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/10-gameover.webp" alt="주행 거리와 업그레이드 상점이 나온 종료 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #5aa8ff;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:34%;top:8%;height:60%;aspect-ratio:480/683;width:auto;"><img src="/data/gameplay/hoho-run/poster/coin.webp" alt="" aria-hidden="true" width="246" height="249" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:25%;height:18%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/blue.webp" alt="" aria-hidden="true" width="245" height="329" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:25%;height:20%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#eaf2ff;text-shadow:0 2px 6px rgba(0,0,0,.9)">모은 코인으로 능력을 올리고, 부활 티켓으로 다시 도전할 수 있어요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#5aa8ff,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95)">코인 모아 더 높이!</p></div></div><div style="position:relative;container-type:inline-size;overflow:hidden;border-top:3px solid #070b22;background:#0b1230"><img src="/data/gameplay/hoho-run/poster/bg-7.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:rgba(10,16,48,.45)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffd84a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호런</div><img src="/data/gameplay/hoho-run/poster/blue.webp" alt="" aria-hidden="true" width="245" height="329" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:3%;height:22%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-run/poster/red.webp" alt="" aria-hidden="true" width="262" height="319" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:3%;height:22%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:2cqw;padding:10cqw 0 9cqw;text-align:center"><!-- POSTER_VIDEO_START: 영상은 이 칸 안에 유튜브 iframe으로 넣기 --><div id="poster-video" style="position:relative;z-index:3;width:70%;aspect-ratio:16/9;border:2px solid #5aa8ff;border-radius:6px;background:#0b1410;box-shadow:0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#eaf2ff;font-size:max(12px,3cqw);font-weight:700">▶ 플레이 영상 준비 중</div><!-- POSTER_VIDEO_END --><p style="margin:0;line-height:1.35;font-size:max(12px,3cqw);font-weight:600;color:#eaf2ff;position:relative;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.9)">로그인 없이 무료로 바로 시작</p><p style="margin:0;line-height:1.25;font-size:max(18px,5.2cqw);font-weight:900;color:#ffd84a;text-shadow:0 3px 8px rgba(0,0,0,.95);position:relative;z-index:3">지금 바로 플레이해 보세요!</p><div style="display:flex;gap:2cqw;flex-wrap:wrap;justify-content:center;position:relative;z-index:3"><a href="#play-game" style="display:inline-block;line-height:1.3;padding:max(9px,1.8cqw) max(18px,4cqw);border-radius:999px;background:#ffd84a;color:#0b1230;font-size:max(13px,3cqw);font-weight:900;text-decoration:none">▶ 게임 시작</a></div></div></div></section>
-<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-14</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 스토어 소개 이미지처럼 세로로 읽는 소개 포스터(카드 7장)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 설명·자주 묻는 질문을 공략 글로 옮겨 겹치는 내용을 없애고, 이 페이지는 소개·플레이 화면·조작법·만든 이유를 보여 주고 게임은 아래에서 하도록 정리했어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">페이지 맨 아래에 HOHO RUN 공략 글로 가는 링크를 달았고, 다른 게임 목록 칸은 없앴어요.</li><li style="margin:0 0 4px">게임 제목 위의 "전체 리스트로 이동" 링크를 없앴어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 제목 줄을 호호타자RPG처럼 왼쪽에는 게임 이름, 오른쪽에는 분류·버전·조회수가 보이게 맞췄어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 화면 좌우 절반을 누르면 점프)을 넣었어요.</li></ul></div>
+<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 "TOP 10 오락실 랭킹"을 추가했어요. 한 판에서 달린 거리(m)가 먼 순서로 10위까지 모두가 함께 보고, 10위 안에 들면 닉네임(한글·영문·숫자 2~4글자)을 남길 수 있어요.</li><li style="margin:0 0 4px">게임 종료 화면의 "다시 시작" 옆에 "랭킹 보기·등록" 버튼을 넣었어요. 누르면 게임 아래 랭킹으로 바로 이동해요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-14</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 스토어 소개 이미지처럼 세로로 읽는 소개 포스터(카드 7장)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 설명·자주 묻는 질문을 공략 글로 옮겨 겹치는 내용을 없애고, 이 페이지는 소개·플레이 화면·조작법·만든 이유를 보여 주고 게임은 아래에서 하도록 정리했어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">페이지 맨 아래에 HOHO RUN 공략 글로 가는 링크를 달았고, 다른 게임 목록 칸은 없앴어요.</li><li style="margin:0 0 4px">게임 제목 위의 "전체 리스트로 이동" 링크를 없앴어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 제목 줄을 호호타자RPG처럼 왼쪽에는 게임 이름, 오른쪽에는 분류·버전·조회수가 보이게 맞췄어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 화면 좌우 절반을 누르면 점프)을 넣었어요.</li></ul></div>
                 </div>
             </div>
             <div id="guide-link" style="margin-top:1.5rem;background:radial-gradient(ellipse at top right,rgba(139,92,246,.35),transparent 55%),#1e1b4b;border-radius:2rem;padding:44px 32px;text-align:center;color:#fff">
