@@ -484,7 +484,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
                 </div>
 <!-- MG_RANK_START  [ADD] 2026-12-24 두더지 잡기 TOP 10 오락실 랭킹 — 게임 화면 안이 아니라 게임 카드 바로 아래에 따로 보여 준다.
      서버 주소(MG_RANK_API)가 비어 있으면 이 영역은 아예 보이지 않는다(서버를 올리기 전에 이 파일을 먼저 올려도 안전). -->
-<section id="mg-rank" hidden aria-labelledby="mg-rank-h" style="max-width:56rem;margin:24px auto 0;padding:0 16px;scroll-margin-top:70px">
+<section id="mg-rank" hidden aria-labelledby="mg-rank-h" style="max-width:38rem;margin:24px auto 0;padding:0 16px;scroll-margin-top:70px">
 <style>
 #mg-rank .mr-box{background:#0f172a;border:3px solid #1e293b;border-radius:24px;padding:22px 20px 18px;color:#e2e8f0;box-shadow:0 6px 0 #020617;font-family:'Noto Sans KR',sans-serif}
 #mg-rank.mr-hot .mr-box{border-color:#fbbf24;animation:mr-pulse 1.4s ease-in-out 3}
@@ -496,7 +496,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 #mg-rank .mr-form[hidden]{display:none}
 #mg-rank .mr-form p{margin:0 0 10px;font-size:14px;font-weight:800;color:#fef3c7;line-height:1.5}
 #mg-rank .mr-row{display:flex;gap:8px;justify-content:center;align-items:center}
-#mg-rank .mr-in{width:5.2em;padding:8px 6px;border-radius:12px;border:3px solid #fbbf24;background:#0f172a;color:#fde047;font:900 26px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;text-align:center;text-transform:uppercase;outline:none}
+#mg-rank .mr-in{width:7.4em;padding:8px 6px;border-radius:12px;border:3px solid #fbbf24;background:#0f172a;color:#fde047;font:900 24px/1.2 'Noto Sans KR',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;text-transform:uppercase;outline:none}
 #mg-rank .mr-in:focus-visible{box-shadow:0 0 0 3px rgba(253,224,71,.4)}
 #mg-rank .mr-btn{padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:900;cursor:pointer}
 #mg-rank .mr-btn:disabled{opacity:.55;cursor:default}
@@ -506,7 +506,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 #mg-rank li+li{margin-top:3px}
 #mg-rank li:nth-child(odd){background:rgba(148,163,184,.08)}
 #mg-rank li .r{color:#64748b;text-align:right}
-#mg-rank li .n{letter-spacing:.18em;color:#e2e8f0}
+#mg-rank li .n{letter-spacing:.08em;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mg-rank li .s{text-align:right;color:#fff}
 #mg-rank li .d{text-align:right;font-size:12px;color:#64748b}
 #mg-rank li.e .n,#mg-rank li.e .s{color:#475569}
@@ -520,11 +520,11 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 </style>
 <div class="mr-box">
 <h2 id="mg-rank-h">🏆 TOP 10 오락실 랭킹</h2>
-<p class="mr-sub">30초 동안 가장 많이 잡은 기록이에요. 10위 안에 들면 이니셜 3글자를 남길 수 있어요.</p>
+<p class="mr-sub">30초 동안 가장 많이 잡은 기록이에요. 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요.</p>
 <form id="mr-form" class="mr-form" hidden autocomplete="off">
 <p id="mr-form-t"></p>
-<div class="mr-row"><input id="mr-in" class="mr-in" type="text" maxlength="3" inputmode="latin" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="AAA" aria-label="이니셜 3글자 (영문 또는 숫자)"><button id="mr-go" class="mr-btn" type="submit">등록</button></div>
-<p class="mr-hint">영문·숫자 3글자 (예: HOY)</p>
+<div class="mr-row"><input id="mr-in" class="mr-in" type="text" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="호야샘" aria-label="닉네임 2~4글자 (한글·영문·숫자)"><button id="mr-go" class="mr-btn" type="submit">등록</button></div>
+<p class="mr-hint">한글·영문·숫자 2~4글자 (예: 호야샘, HOY) · 실명·연락처는 쓰지 마세요</p>
 </form>
 <ol id="mr-list" aria-label="두더지 잡기 TOP 10"></ol>
 <p id="mr-msg" class="mr-msg" role="status" aria-live="polite"></p>
@@ -584,8 +584,8 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 
   function fromServer(code) {
     return ({
-      invalid_name: '이니셜은 영문·숫자 3글자로 입력해 주세요.',
-      name_not_allowed: '쓸 수 없는 이니셜이에요. 다른 글자로 해 주세요.',
+      invalid_name: '닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.',
+      name_not_allowed: '쓸 수 없는 닉네임이에요. 다른 글자로 해 주세요.',
       not_top10: '그 사이에 다른 기록이 들어와서 10위 밖이 됐어요.',
       already_used: '이미 등록한 기록이에요.',
       too_fast: '아직 등록할 수 없어요. 잠시 뒤 다시 눌러 주세요.',
@@ -595,12 +595,17 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
   }
   function closeForm() { form.hidden = true; sec.classList.remove('mr-hot'); }
 
-  inp.addEventListener('input', function () { var v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); if (v !== inp.value) inp.value = v; });
+  /* 한글 입력(IME)은 글자를 조립하는 도중에 자음·모음이 잠깐 보이므로, 조립이 끝난 뒤에만 걸러 낸다 */
+  var composing = false;
+  function cleanName(v) { return String(v).normalize('NFC').toUpperCase().replace(/[^가-힣A-Z0-9]/g, '').slice(0, 4); }
+  inp.addEventListener('compositionstart', function () { composing = true; });
+  inp.addEventListener('compositionend', function () { composing = false; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  inp.addEventListener('input', function (e) { if (composing || e.isComposing) return; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (busy) return;
-    var name = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (name.length !== 3) { say('이니셜은 영문·숫자 3글자로 입력해 주세요.'); inp.focus(); return; }
+    var name = cleanName(inp.value);
+    if (name.length < 2 || name.length > 4) { say('닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.'); inp.focus(); return; }
     if (!token || lastScore < 1) { say('게임을 한 번 더 한 뒤 등록해 주세요.'); closeForm(); return; }
     busy = true; go.disabled = true; say('등록하는 중...');
     fetch(API + '/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: GAME, token: token, name: name, score: lastScore }) })
@@ -635,7 +640,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
         var tenth = board.length >= SIZE ? board[SIZE - 1].score : 0;
         if (board.length < SIZE || lastScore > tenth) {
           if (!token) { say('랭킹 서버에 연결하지 못해서 이번 기록은 등록할 수 없어요.'); return; }
-          ft.textContent = '🎉 ' + lastScore + '점! TOP 10 안에 들었어요. 이니셜 3글자를 남겨요';
+          ft.textContent = '🎉 ' + lastScore + '점! TOP 10 안에 들었어요. 닉네임을 남겨요';
           form.hidden = false; say(''); sec.classList.remove('mr-hot'); void sec.offsetWidth; sec.classList.add('mr-hot');
         } else {
           say(lastScore + '점 — TOP 10에 들려면 ' + (tenth + 1) + '점 이상이 필요해요.');
@@ -648,7 +653,7 @@ main .page-transition>.flex.flex-col>div:nth-child(2){flex-direction:row;flex-wr
 </section>
 <!-- MG_RANK_END -->
 <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 mt-8">
-<div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p id="mg-ver-bottom" class="text-xl font-black text-slate-800">2.0.7</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면 아래에 "TOP 10 오락실 랭킹" 영역을 추가했어요. 10위 안에 들면 이니셜 3글자를 남길 수 있어요. 게임 화면과 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 페이지를 소개 중심으로 다시 구성했어요. 실제 플레이 화면과 조작법을 위에 모으고, 게임은 예전처럼 아래에서 하도록 했어요. 게임 규칙은 그대로예요.</li><li style="margin:0 0 4px">게임 설명과 자주 묻는 질문은 게임공략 페이지로 옮겨 한곳에서 볼 수 있게 했어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">긴 설명 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">"게임화면" 버튼을 누르면 맨 위가 아니라 게임 위치로 이동해요. 게임이 화면에 보이는 동안에는 버튼이 숨겨집니다.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면을 메인 게임처럼 아래쪽으로 옮겼어요. 위에서 요약과 설명을 먼저 보고, "바로 게임하기"를 누르면 게임으로 바로 내려갑니다. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-11-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">설명문의 결과 표시 안내(알림창 → 화면 표시)를 고쳤어요.</li><li style="margin:0 0 4px">효과음 켜고 끄기 안내를 설명에 추가했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-16</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">v2 디자인을 적용했어요. 잔디밭을 비스듬히 내려다보는 화면과 나무 점수 팻말로 바뀌었어요.</li><li style="margin:0 0 4px">마스코트 네모가 응원해요. 연속으로 잡을수록 점점 신나요.</li><li style="margin:0 0 4px">소리 켜고 끄기 버튼을 추가했어요. 설정은 이 기기에 저장돼요.</li><li style="margin:0 0 4px">게임 규칙은 그대로예요.</li></ul></div></div>
+<div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p id="mg-ver-bottom" class="text-xl font-black text-slate-800">2.0.7</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면 아래에 "TOP 10 오락실 랭킹" 영역을 추가했어요. 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요. 게임 화면과 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 페이지를 소개 중심으로 다시 구성했어요. 실제 플레이 화면과 조작법을 위에 모으고, 게임은 예전처럼 아래에서 하도록 했어요. 게임 규칙은 그대로예요.</li><li style="margin:0 0 4px">게임 설명과 자주 묻는 질문은 게임공략 페이지로 옮겨 한곳에서 볼 수 있게 했어요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">긴 설명 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">"게임화면" 버튼을 누르면 맨 위가 아니라 게임 위치로 이동해요. 게임이 화면에 보이는 동안에는 버튼이 숨겨집니다.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-11-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 화면을 메인 게임처럼 아래쪽으로 옮겼어요. 위에서 요약과 설명을 먼저 보고, "바로 게임하기"를 누르면 게임으로 바로 내려갑니다. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-11-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">설명문의 결과 표시 안내(알림창 → 화면 표시)를 고쳤어요.</li><li style="margin:0 0 4px">효과음 켜고 끄기 안내를 설명에 추가했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-16</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">v2 디자인을 적용했어요. 잔디밭을 비스듬히 내려다보는 화면과 나무 점수 팻말로 바뀌었어요.</li><li style="margin:0 0 4px">마스코트 네모가 응원해요. 연속으로 잡을수록 점점 신나요.</li><li style="margin:0 0 4px">소리 켜고 끄기 버튼을 추가했어요. 설정은 이 기기에 저장돼요.</li><li style="margin:0 0 4px">게임 규칙은 그대로예요.</li></ul></div></div>
         </div>
 <section style="max-width:56rem;margin:24px auto 0;padding:0 16px">
             <h2 class="font-black text-lg text-slate-800 mb-4">🔗 함께 보면 좋은 페이지</h2>
