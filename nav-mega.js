@@ -5,7 +5,7 @@
  *  ● 메뉴 항목의 진짜 출처는 그대로 각 페이지 상단 메뉴(index.html 기준, sync_site_nav.py 가 맞춤)다.
  *    이 파일은 그 <a> 링크들을 읽어서 모양만 바꾼다. 그래서 메뉴를 추가·삭제·이름변경해도 이 파일은 안 고쳐도 되고,
  *    CATS 에 없는 새 항목은 "전체 게임" 맨 뒤에 자동으로 나온다. (이 파일이 안 불러와져도 예전 목록 메뉴가 그대로 동작)
- *  ● 불러오는 곳: footer.html (모든 페이지가 쓰는 하단 영역)의 숨은 이미지 onload.
+ *  ● 불러오는 곳: ① [ADD] 2026-12-24 상단 메뉴가 바뀌는 페이지(Tailwind 메뉴)는 <head> 의 NAV_BOOT 블록에서 바로 불러온다(sync_site_nav.py 가 넣고 맞춤) ② footer.html (모든 페이지가 쓰는 하단 영역)의 숨은 이미지 onload — ①이 먼저 실행되면 이쪽은 아래 window.__navMega 검사로 아무 일도 안 한다.
  *  ● [ADD] 2026-12-20 메인 index.html 은 큰 메뉴를 페이지 안(HM_MEGA 블록)에 직접 갖고 있어서(내 컴퓨터에 받아 열어도 보임), 그 페이지에서는 PC 큰 메뉴를 만들지 않는다(html.hm-on). 모바일 햄버거는 그대로 이 파일이 맡는다.
  *  ● 모바일(햄버거 메뉴) 모양은 그대로 두고, [ADD] 2026-12-14 아래 두 가지만 더한다.
  *      ① 햄버거 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤(마우스 휠·터치)이 안 되고, X(닫기)를 눌러야 다시 움직인다.
@@ -469,5 +469,9 @@
     });
     splitTop(topBtns);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  /* [ADD] 2026-12-24 상단 메뉴가 "옛 모양 → 새 모양"으로 바뀌는 깜빡임 방지 — 각 페이지 <head> 의 NAV_BOOT 블록이 html 에 nm-wait 를 달아 두면(그동안 상단 메뉴 칸만 안 보임),
+   *  여기서 모양을 다 바꾼 뒤(성공하든 실패하든) 떼어 준다. NAV_BOOT 블록이 없는 페이지에서는 아무 일도 안 한다. */
+  function release() { try { document.documentElement.classList.remove('nm-wait'); } catch (e) {} }
+  function boot() { try { init(); } finally { release(); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

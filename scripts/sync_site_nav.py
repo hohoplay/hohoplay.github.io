@@ -12,7 +12,10 @@
   ④ 단독 페이지 메뉴 블록(HN_NAV_START~END) — contact/index.html, festival/list.html
   ⑤ footer.html 의 메뉴 그룹별 목록(현재 아이랑 / 플레이하기 / 약관·정책 — PC 칸 + 모바일 접이식)
 
-건드리지 않는 곳: index.html(기준), festival/ 도구 5페이지(sync_festival_nav.py 가 따로 맞춤), festival/detail/, 메뉴가 없는 페이지.
+  ⑥ [ADD] 2026-12-24 상단 메뉴가 "옛 모양 → 새 모양"으로 바뀌는 깜빡임 방지 블록(NAV_BOOT_START~END) — Tailwind 메뉴(②) 페이지의 <head> 에 넣고 맞춤.
+     index.html 은 메뉴 항목은 건드리지 않고 이 블록만 같은 내용으로 맞춘다(없으면 넣고, 다르면 고침).
+
+건드리지 않는 곳: index.html 의 메뉴(기준), festival/ 도구 5페이지(sync_festival_nav.py 가 따로 맞춤), festival/detail/, 메뉴가 없는 페이지.
 이미 같으면 아무것도 바꾸지 않고(커밋 없음), 여러 번 실행해도 결과는 같습니다.
 
 사용법:  python scripts/sync_site_nav.py          (실제로 고침)
@@ -231,6 +234,42 @@ def normalize_header(t):
     return t, 'updated'
 
 
+# ───────────────────────── ⑥ 상단 메뉴 깜빡임 방지(NAV_BOOT) ─────────────────────────
+# [ADD] 2026-12-24 상단 메뉴의 "글씨=링크 + 둥근 화살표 버튼" 모양은 nav-mega.js 가 페이지가 뜬 뒤에 입힌다. 예전엔 이 파일이 footer.html 을 받은 뒤에야
+#   불러와져서, 새로고침하면 옛 모양이 한참 보이다가 바뀌었다. → <head> 에서 바로 불러오고(defer), 그때까지 상단 메뉴 칸만 잠깐 안 보이게 한다.
+#   안 보이게 하는 건 html 의 nm-wait 클래스(자바스크립트가 켤 때만 붙음) — nav-mega.js 가 끝나면 떼고, 못 불러와도 1.5초 뒤 저절로 뗀다.
+#   nav-mega.js 를 고쳐 주소 뒤 ?v= 를 올릴 때는 아래 NAV_BOOT_V 만 바꾸고 이 스크립트를 한 번 돌리면 모든 페이지가 같이 바뀐다.
+NAV_BOOT_V = '20261224c'
+NAV_BOOT_RE = re.compile(r'[ \t]*<!-- NAV_BOOT_START.*?<!-- NAV_BOOT_END -->', re.S)
+
+
+def boot_block(nl):
+    lines = ['<!-- NAV_BOOT_START  [ADD] 2026-12-24 상단 메뉴 깜빡임 방지 — sync_site_nav.py 가 관리(직접 고치지 마세요) -->',
+             '<style>html.nm-wait nav .hidden.md\\:flex>.group{visibility:hidden}</style>',
+             "<script>document.documentElement.classList.add('nm-wait');setTimeout(function(){document.documentElement.classList.remove('nm-wait')},1500)</script>",
+             '<script defer src="/nav-mega.js?v=%s"></script>' % NAV_BOOT_V,
+             '<!-- NAV_BOOT_END -->']
+    return nl.join(lines)
+
+
+def ensure_boot(t, force=False):
+    """Tailwind 상단 메뉴가 있는 페이지(또는 force)의 <head> 안에 NAV_BOOT 블록을 넣거나 맞춘다. (새 텍스트, 상태)"""
+    if not force and ('id="mobile-menu"' not in t or '<div class="hidden md:flex' not in t):
+        return t, 'none'
+    nl = '\r\n' if '\r\n' in t else '\n'
+    new = boot_block(nl)
+    m = NAV_BOOT_RE.search(t)
+    if m:
+        if m.group(0).strip() == new.strip():
+            return t, 'same'
+        return t[:m.start()] + new + t[m.end():], 'updated'
+    i = t.find('</head>')
+    if i < 0:
+        return t, 'none'
+    ls = t.rfind('\n', 0, i) + 1                 # </head> 가 있는 줄의 시작(앞 공백은 그대로 둔다)
+    return t[:ls] + new + nl + t[ls:], 'updated'
+
+
 # ───────────────────────── 실행 ─────────────────────────
 def iter_files():
     for dp, dns, fns in os.walk(ROOT):
@@ -251,7 +290,8 @@ def process(rel, t, groups, idx_html):
                lambda x: sync_inline(x, groups, 'fa-nav-desktop', 'fa-mobile-menu', 'fa-dd-menu', [208, 160, 176, 176]),
                lambda x: sync_tailwind(x, groups, idx_html),
                lambda x: apply_block(x, render_nav(groups)),
-               normalize_header):
+               normalize_header,
+               ensure_boot):
         t, s = fn(t)
         st.append(s)
     st = [s for s in st if s not in ('none', 'nomarker')]
@@ -292,6 +332,17 @@ def main():
             n_same += 1
         else:
             n_none += 1
+    # [ADD] 2026-12-24 index.html 은 메뉴 항목은 기준이라 안 건드리고, NAV_BOOT 블록만 다른 페이지와 같은 내용으로 맞춘다
+    ipath = os.path.join(ROOT, 'index.html')
+    new_idx, st_idx = ensure_boot(idx_html, force=True)
+    if st_idx == 'updated':
+        n_up += 1
+        ups.append('index.html (NAV_BOOT 블록만)')
+        if not dry:
+            with open(ipath, 'w', encoding='utf-8', newline='') as fp:
+                fp.write(new_idx)
+    elif st_idx == 'none':
+        fails.append('index.html (</head> 를 못 찾아 NAV_BOOT 블록을 못 넣음)')
     for r in ups:
         print('  고침:' if not dry else '  고칠 예정:', r)
     print('메뉴 동기화: %d개 %s, %d개 이미 같음, %d개 메뉴 없음/대상 아님' % (n_up, '고침' if not dry else '고칠 예정', n_same, n_none))
