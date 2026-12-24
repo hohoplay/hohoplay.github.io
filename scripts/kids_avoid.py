@@ -47,8 +47,24 @@ def _sentence(t):
     return t if re.search(r"[.!?요다]$", t) else t + "."
 
 
+def _route_closed_days(hours):
+    """add_kids_course_route.py 의 휴관 요일 판독(코스 글 '쉬는 요일' 표가 쓰는 것). 못 읽으면 빈 목록."""
+    try:
+        import add_kids_course_route as _ar  # noqa: PLC0415 — 같은 scripts 폴더. 없거나 실패하면 아래 정규식 결과만 쓴다.
+        days, _ok = _ar.closed_days(hours)
+        return [d for d in _DAYS if d in days]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def closed_days(hours):
     """운영시간 글에서 '○요일 휴관/휴무'로 안내된 요일 글자 목록(예: ['월'])."""
+    # [FIX] 2026-12-25: 코스 글 도입부("월요일에 쉬는 곳이 N곳")와 '쉬는 요일' 표가 서로 다른 판독기를 써서
+    # 개수가 달랐다(부산 부산진구: 도입부 1곳, 표 2곳). "매주 월요일(…), 1월 1일, 설·추석 연휴(…), 선거일 … 휴관"처럼
+    # 휴관일이 길게 이어지는 안내는 아래 정규식이 못 읽는 경우가 있어, 표와 같은 판독기가 읽은 요일을 우선 쓴다.
+    r = _route_closed_days(hours)
+    if r:
+        return r
     h = _MON_OPEN_RE.sub("", hours or "")
     out = []
     for rx in (_CLOSED_RE, _CLOSED2_RE):
