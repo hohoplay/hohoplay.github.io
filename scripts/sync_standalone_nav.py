@@ -45,12 +45,28 @@ def _item_href(line):
     return None
 
 
+class Groups(list):
+    """메뉴 그룹 목록. [(그룹 이름, [(항목 이름, 주소), ...]), ...] + 드롭다운 없이 바로 가는 링크 .links = [(이름, 주소), ...]
+    ([ADD] 2026-12-25 "약관·정책" 드롭다운을 없애고 "호호매거진 · 고객센터"를 상단에 바로 가는 링크로 둠 — index.html 에 data-nav-link 표식을 단 <a>)"""
+    links = ()
+
+
 def parse_index_menu(index_html):
-    """index.html 의 PC 드롭다운 메뉴를 [(그룹 이름, [(항목 이름, 주소), ...]), ...] 로 읽는다."""
+    """index.html 의 PC 드롭다운 메뉴를 [(그룹 이름, [(항목 이름, 주소), ...]), ...] 로 읽는다.
+    드롭다운 뒤에 data-nav-link 표식이 달린 <a> 는 그룹이 아니라 "바로 가는 링크"로 따로 읽어 결과의 .links 에 담는다."""
     s = index_html.index('<div class="hidden md:flex')
     e = index_html.index('<!-- 검색 바로가기', s)
     block = index_html[s:e]
-    groups = []
+    groups = Groups()
+    links = []
+    for lm in re.finditer(r'<a\b[^>]*\bdata-nav-link\b[^>]*>', block):
+        tag = lm.group(0)
+        hm = re.search(r'href="([^"]+)"', tag)
+        tm = re.match(r'([^<>]+)</a>', block[lm.end():])
+        if not hm or not tm:
+            raise ValueError('바로 가는 링크(data-nav-link)를 읽지 못함: ' + tag[:80])
+        links.append((_html.unescape(tm.group(1)).strip(), hm.group(1)))
+    groups.links = tuple(links)
     for part in block.split('<div class="relative group">')[1:]:
         hm = re.search(r'<button[^>]*>([^<]+?)\s*<svg', part)
         if not hm:
@@ -60,13 +76,15 @@ def parse_index_menu(index_html):
             ls = line.strip()
             if not (ls.startswith('<a ') or ls.startswith('<button onclick')):
                 continue
+            if 'data-nav-link' in ls:
+                continue                     # 바로 가는 링크는 그룹 항목이 아니다
             lm = re.search(r'>([^<>]+)</(?:a|button)>\s*$', ls)
             href = _item_href(ls)
             if not lm or not href:
                 raise ValueError('메뉴 항목을 읽지 못함: ' + ls[:80])
             items.append((_html.unescape(lm.group(1)), href))
         groups.append((_html.unescape(hm.group(1)).strip(), items))
-    if len(groups) < 3 or any(not g[1] for g in groups):
+    if len(groups) < 2 or any(not g[1] for g in groups):
         raise ValueError('메뉴 그룹 수가 이상함')
     return groups
 
@@ -74,30 +92,35 @@ def parse_index_menu(index_html):
 A_D = 'display:block;width:100%;box-sizing:border-box;text-align:left;padding:10px 16px;font-size:14px;font-weight:700;color:#475569;text-decoration:none'
 A_M = 'display:block;padding:12px 16px;border-radius:12px;font-weight:700;color:#334155;text-decoration:none'
 A_M2 = 'display:block;padding:12px 16px;border-radius:12px;font-weight:700;color:#94a3b8;font-size:14px;text-decoration:none'
+A_TOP = 'display:block;white-space:nowrap;color:#64748b;font-weight:700;font-size:14px;padding:4px 8px;text-decoration:none;font-family:inherit'
 HOVER = "this.querySelector('.hn-dd').style.opacity='%s';this.querySelector('.hn-dd').style.visibility='%s'"
 CHEV = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>'
 
 
 def render_nav(groups):
     q = lambda t: _html.escape(t, quote=True)
-    last = len(groups) - 1
+    links = list(getattr(groups, 'links', ()))
     desk = ''
     for gi, (name, items) in enumerate(groups):
-        small = gi == last                      # 마지막 그룹(약관·정책)은 연한 글씨 + 오른쪽 정렬
-        width = 176 if (small or len(name) > 8) else 208 if gi == 0 else 160
+        small = False                           # [2026-12-25] "약관·정책" 그룹이 없어져서 연한 글씨·오른쪽 정렬 그룹은 없다
+        width = 176 if (len(name) > 8) else 208 if gi == 0 else 160
         desk += ('<div style="position:relative" onmouseenter="%s" onmouseleave="%s">'
                  '<button type="button" style="color:%s;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;padding:4px 8px;background:none;border:none;cursor:pointer;font-family:inherit">%s %s</button>'
                  '<div class="hn-dd" style="position:absolute;%s:0;top:100%%;margin-top:8px;width:%dpx;background:#fff;border-radius:16px;box-shadow:0 20px 25px -5px rgba(0,0,0,.15);border:1px solid #f1f5f9;padding:8px 0;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:50">%s</div></div>'
                  % (HOVER % ('1', 'visible'), HOVER % ('0', 'hidden'), '#94a3b8' if small else '#64748b', q(name), CHEV,
                     'right' if small else 'left', width,
                     ''.join('<a href="%s" style="%s">%s</a>' % (q(h), A_D, q(l)) for l, h in items)))
+    for l, h in links:                          # 드롭다운 없이 바로 가는 링크(호호매거진·고객센터)
+        desk += '<a href="%s" style="%s">%s</a>' % (q(h), A_TOP, q(l))
     mob = '<div style="padding:16px;display:flex;flex-direction:column;gap:4px">'
     for gi, (name, items) in enumerate(groups):
         if gi:
             mob += '<div style="border-top:1px solid #e2e8f0;margin:8px 0"></div>'
-        if gi != last:
-            mob += '<div style="font-size:12px;font-weight:700;color:#94a3b8;padding:%s">%s</div>' % ('8px 16px 2px' if gi == 0 else '0 16px 2px', q(name))
-        mob += ''.join('<a href="%s" style="%s">%s</a>' % (q(h), A_M2 if gi == last else A_M, q(l)) for l, h in items)
+        mob += '<div style="font-size:12px;font-weight:700;color:#94a3b8;padding:%s">%s</div>' % ('8px 16px 2px' if gi == 0 else '0 16px 2px', q(name))
+        mob += ''.join('<a href="%s" style="%s">%s</a>' % (q(h), A_M, q(l)) for l, h in items)
+    if links:
+        mob += '<div style="border-top:1px solid #e2e8f0;margin:8px 0"></div>'
+        mob += ''.join('<a href="%s" style="%s">%s</a>' % (q(h), A_M, q(l)) for l, h in links)
     mob += '</div>'
     return (
         START + '\n'

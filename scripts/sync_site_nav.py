@@ -28,7 +28,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sync_standalone_nav import parse_index_menu, render_nav, apply_block, START, END  # noqa: E402
+from sync_standalone_nav import parse_index_menu, render_nav, apply_block, START, END, A_TOP  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'.git', 'node_modules', '.github', 'scripts', os.path.join('festival', 'detail')}
@@ -70,7 +70,8 @@ A_M2 = 'display:block;padding:12px 16px;border-radius:12px;font-weight:700;color
 
 
 def render_inline(groups, dd, desk_id, mob_id, widths):
-    last = len(groups) - 1
+    last = -1                                 # [2026-12-25] "약관·정책" 그룹이 없어져서 연한 글씨·라벨 없는 마지막 그룹은 없다
+    links = list(getattr(groups, 'links', ()))   # 드롭다운 없이 바로 가는 링크(호호매거진·고객센터)
     hov = "this.querySelector('.%s').style.opacity='%%s';this.querySelector('.%s').style.visibility='%%s'" % (dd, dd)
     d = '<div id="%s" style="display:none;align-items:center;gap:8px">\n' % desk_id
     for gi, (name, items) in enumerate(groups):
@@ -80,6 +81,8 @@ def render_inline(groups, dd, desk_id, mob_id, widths):
         for l, h in items:
             d += '                            <a href="%s" style="%s">%s</a>\n' % (q(h), A_D, q(l))
         d += '                        </div>\n                    </div>\n'
+    for l, h in links:
+        d += '                    <a href="%s" style="%s">%s</a>\n' % (q(h), A_TOP, q(l))
     d += '                </div>'
     m = '<div id="%s" style="display:none;border-top:1px solid #e2e8f0;box-shadow:0 10px 15px -3px rgba(0,0,0,.1);background:#fff;max-height:calc(100vh - 80px);overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none">\n            <div style="padding:16px;display:flex;flex-direction:column;gap:4px">\n' % mob_id
     for gi, (name, items) in enumerate(groups):
@@ -89,6 +92,10 @@ def render_inline(groups, dd, desk_id, mob_id, widths):
             m += '                <div style="font-size:12px;font-weight:700;color:#94a3b8;padding:%s">%s</div>\n' % ('8px 16px 2px' if gi == 0 else '0 16px 2px', q(name))
         for l, h in items:
             m += '                <a href="%s" style="%s">%s</a>\n' % (q(h), A_M2 if gi == last else A_M, q(l))
+    if links:
+        m += '                <div style="border-top:1px solid #e2e8f0;margin:8px 0"></div>\n'
+        for l, h in links:
+            m += '                <a href="%s" style="%s">%s</a>\n' % (q(h), A_M, q(l))
     m += '            </div>\n        </div>'
     return d, m
 
@@ -124,7 +131,9 @@ def active_labels(seg):
 def sync_tailwind(t, groups, idx_html):
     if 'id="mobile-menu"' not in t or '<div class="hidden md:flex' not in t:
         return t, 'none'
-    last = len(groups) - 1
+    last = -1                                 # [2026-12-25] "약관·정책" 그룹이 없어져서 연한 글씨·라벨 없는 마지막 그룹은 없다
+    links = list(getattr(groups, 'links', ()))
+    link_cls = 'text-slate-600 hover:text-indigo-600 font-bold transition text-sm px-2 py-1'
     # PC: index.html 의 그룹 껍데기(버튼·드롭다운 여는 줄)를 그대로 가져오고 항목만 새로 만든다
     s = idx_html.index('<div class="hidden md:flex')
     ie = div_end(idx_html, s)
@@ -145,6 +154,8 @@ def sync_tailwind(t, groups, idx_html):
                    else 'block w-full text-left px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition')
             items += '                            <a href="%s" class="%s">%s</a>\n' % (q(h), cls, q(l))
         new_d += '                    <div class="relative group">' + head + items + '                        </div>\n                    </div>\n'
+    for l, h in links:                        # 드롭다운 없이 바로 가는 링크(호호매거진·고객센터)
+        new_d += '                    <a href="%s" data-nav-link class="%s">%s</a>\n' % (q(h), link_cls, q(l))
     new_d += '                </div>'
     # 모바일
     ms = t.index('<div id="mobile-menu"')
@@ -169,6 +180,12 @@ def sync_tailwind(t, groups, idx_html):
             else:
                 cls = 'block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition'
             mi += '                <a href="%s" class="%s">%s</a>\n' % (q(h), cls, q(l))
+    if links:
+        mi += '\n                <div class="border-t my-2"></div>\n'
+        for l, h in links:
+            cls = ('block w-full text-left px-4 py-3 rounded-xl font-bold text-indigo-600 bg-indigo-50 transition' if l in mact
+                   else 'block w-full text-left px-4 py-3 rounded-xl font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition')
+            mi += '                <a href="%s" data-nav-link class="%s">%s</a>\n' % (q(h), cls, q(l))
     mi += '            </div>'
     new_m = old_m[:inner_s] + mi + old_m[inner_e:]
     changed = False
@@ -241,7 +258,7 @@ def normalize_header(t):
 #   같은 이유로 벨(bell.js)과 다크모드 버튼(theme.js, 벨 바로 앞에 붙음)도 처음부터 보이게 한다 — 이 블록은 theme.js 가 들어 있는 HP_THEME_HEAD 블록 바로 앞에 둬서
 #   벨 → 메뉴 → 다크모드 버튼이 같은 순간에 자리 잡게 한다(HP_THEME_HEAD 가 없는 페이지는 </head> 앞).
 #   nav-mega.js 를 고쳐 주소 뒤 ?v= 를 올릴 때는 아래 NAV_BOOT_V 만 바꾸고 이 스크립트를 한 번 돌리면 모든 페이지가 같이 바뀐다.
-NAV_BOOT_V = '20261224c'
+NAV_BOOT_V = '20261225a'
 BELL_V = '20261213a'          # bell.js 주소 뒤 ?v= — footer-nav.js 가 늦게 불러오는 주소와 같게 둔다(같은 파일이라 캐시도 같이 씀)
 NAV_BOOT_RE = re.compile(r'[ \t]*<!-- NAV_BOOT_START.*?<!-- NAV_BOOT_END -->', re.S)
 

@@ -10,7 +10,7 @@
  *  ● 모바일(햄버거 메뉴) 모양은 그대로 두고, [ADD] 2026-12-14 아래 두 가지만 더한다.
  *      ① 햄버거 메뉴가 열려 있는 동안 뒤쪽 페이지는 스크롤(마우스 휠·터치)이 안 되고, X(닫기)를 눌러야 다시 움직인다.
  *      ② 메뉴 안쪽·페이지의 스크롤바는 보이지 않게 한다(메뉴 안 목록 스크롤은 휠·터치로 그대로 가능).
- *      ③ 햄버거 메뉴를 "레고식 드릴다운"으로 보여 준다: 1단계(아이랑 / 플레이하기 / 약관·정책) → 누르면 2단계(플레이하기는 분류 칩 + 동그라미 아이콘, 나머지는 작은 글씨 목록), ‹ 로 되돌아감, X 로 닫으면 1단계로 초기화.
+ *      ③ 햄버거 메뉴를 "레고식 드릴다운"으로 보여 준다: 1단계(아이랑 / 플레이하기 + [2026-12-25] 바로 가는 링크 호호매거진·고객센터) → 누르면 2단계(플레이하기는 분류 칩 + 동그라미 아이콘, 나머지는 작은 글씨 목록), ‹ 로 되돌아감, X 로 닫으면 1단계로 초기화.
  *         각 페이지에 들어 있는 원래 메뉴(링크·버튼)는 숨겨 둔 채 그대로 읽어 쓰므로, 메뉴 항목을 고쳐도 이 파일은 안 고쳐도 된다.
  *      ④ [ADD] 2026-12-24 1단계 줄의 글씨와 화살표를 따로: 글씨(아이랑→/festival/, 플레이하기→/game/)를 누르면 그 페이지로 이동, 오른쪽 화살표를 누르면 아래 목록이 열린다. 약관·정책은 줄 전체가 목록 열기.
  *         PC 상단 메뉴도 같은 방식(글씨=이동, 둥근 화살표 버튼=목록 열기, 마우스를 올려도 열림). 화살표는 보라색 원형 버튼으로 눌러야 하는 곳임이 보이게 했다.
@@ -185,7 +185,7 @@
         return sel + '{' + decl + '}';
       }).join('');
     }).join('');
-  /* 1단계 줄의 글씨를 누르면 가는 곳 (약관·정책은 이동할 대표 페이지가 없어서 줄 전체가 목록 열기) */
+  /* 1단계 줄의 글씨를 누르면 가는 곳 (대표 페이지가 없는 묶음은 줄 전체가 목록 열기) */
   var GROUP_LINK = [[/아이랑/, '/festival/'], [/플레이/, '/game/']];
   function groupHref(title) {
     for (var i = 0; i < GROUP_LINK.length; i++) if (GROUP_LINK[i][0].test(title)) return GROUP_LINK[i][1];
@@ -216,7 +216,8 @@
     });
     groups = groups.filter(function (g) { return g.items.length; });
     if (groups.length < 2) return null;
-    groups.forEach(function (g) { if (!g.title) g.title = '약관·정책'; g.sub = !/아이랑|플레이/.test(g.title); });
+    /* [2026-12-25] 라벨 없는 묶음 = 드롭다운 없이 바로 가는 링크(호호매거진·고객센터). 목록을 여는 줄이 아니라 링크 줄로 그대로 보여 준다 */
+    groups.forEach(function (g) { g.direct = !g.title; g.sub = !g.direct && !/아이랑|플레이/.test(g.title); });
     return groups;
   }
 
@@ -247,6 +248,13 @@
       var h = '';
       if (view < 0) {
         groups.forEach(function (g, i) {
+          if (g.direct) {
+            g.items.forEach(function (it, j) {
+              if (it.tag === 'A') h += '<a class="nmm-row" href="' + esc(it.href) + '">' + esc(it.label) + '</a>';
+              else h += '<button type="button" class="nmm-row" data-d="' + i + '-' + j + '">' + esc(it.label) + '</button>';
+            });
+            return;
+          }
           var href = g.sub ? '' : groupHref(g.title);
           if (href) h += '<div class="nmm-rowx"><a class="nmm-rowl" href="' + href + '">' + esc(g.title) + '</a><button type="button" class="nmm-rowa" data-g="' + i + '" aria-label="' + esc(g.title) + ' 목록 열기"><span class="nmm-rowc">' + CHEV_R + '</span></button></div>';
           else h += '<button type="button" class="nmm-row' + (g.sub ? ' sub' : '') + '" data-g="' + i + '">' + esc(g.title) + CHEV_R + '</button>';
@@ -270,11 +278,12 @@
       box.scrollTop = 0;
     }
     box.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-g],[data-back],[data-c],[data-b]') : null;
+      var t = e.target.closest ? e.target.closest('[data-g],[data-back],[data-c],[data-b],[data-d]') : null;
       if (!t) return;
       if (t.hasAttribute('data-g')) { view = +t.getAttribute('data-g'); chip = 0; render(); }
       else if (t.hasAttribute('data-back')) { view = -1; render(); }
       else if (t.hasAttribute('data-c')) { chip = +t.getAttribute('data-c'); render(); box.scrollTop = 0; }
+      else if (t.hasAttribute('data-d')) { var dd = t.getAttribute('data-d').split('-'), di = groups[+dd[0]] && groups[+dd[0]].items[+dd[1]]; if (di && di.el) di.el.click(); }
       else if (t.hasAttribute('data-b')) { var it = groups[view].items[+t.getAttribute('data-b')]; if (it && it.el) it.el.click(); }
     });
     menu.__nmmReset = function () { if (view !== -1 || chip) { view = -1; chip = 0; render(); } };
