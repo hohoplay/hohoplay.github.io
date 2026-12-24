@@ -237,16 +237,20 @@ def normalize_header(t):
 # ───────────────────────── ⑥ 상단 메뉴 깜빡임 방지(NAV_BOOT) ─────────────────────────
 # [ADD] 2026-12-24 상단 메뉴의 "글씨=링크 + 둥근 화살표 버튼" 모양은 nav-mega.js 가 페이지가 뜬 뒤에 입힌다. 예전엔 이 파일이 footer.html 을 받은 뒤에야
 #   불러와져서, 새로고침하면 옛 모양이 한참 보이다가 바뀌었다. → <head> 에서 바로 불러오고(defer), 그때까지 상단 메뉴 칸만 잠깐 안 보이게 한다.
-#   안 보이게 하는 건 html 의 nm-wait 클래스(자바스크립트가 켤 때만 붙음) — nav-mega.js 가 끝나면 떼고, 못 불러와도 1.5초 뒤 저절로 뗀다.
+#   안 보이게 하는 건 html 의 nm-wait 클래스(자바스크립트가 켤 때만 붙음) — nav-mega.js 가 끝나면 떼고, 못 불러와도 3초 뒤 저절로 뗀다.
+#   같은 이유로 벨(bell.js)과 다크모드 버튼(theme.js, 벨 바로 앞에 붙음)도 처음부터 보이게 한다 — 이 블록은 theme.js 가 들어 있는 HP_THEME_HEAD 블록 바로 앞에 둬서
+#   벨 → 메뉴 → 다크모드 버튼이 같은 순간에 자리 잡게 한다(HP_THEME_HEAD 가 없는 페이지는 </head> 앞).
 #   nav-mega.js 를 고쳐 주소 뒤 ?v= 를 올릴 때는 아래 NAV_BOOT_V 만 바꾸고 이 스크립트를 한 번 돌리면 모든 페이지가 같이 바뀐다.
 NAV_BOOT_V = '20261224c'
+BELL_V = '20261213a'          # bell.js 주소 뒤 ?v= — footer-nav.js 가 늦게 불러오는 주소와 같게 둔다(같은 파일이라 캐시도 같이 씀)
 NAV_BOOT_RE = re.compile(r'[ \t]*<!-- NAV_BOOT_START.*?<!-- NAV_BOOT_END -->', re.S)
 
 
 def boot_block(nl):
     lines = ['<!-- NAV_BOOT_START  [ADD] 2026-12-24 상단 메뉴 깜빡임 방지 — sync_site_nav.py 가 관리(직접 고치지 마세요) -->',
              '<style>html.nm-wait nav .hidden.md\\:flex>.group{visibility:hidden}</style>',
-             "<script>document.documentElement.classList.add('nm-wait');setTimeout(function(){document.documentElement.classList.remove('nm-wait')},1500)</script>",
+             "<script>document.documentElement.classList.add('nm-wait');setTimeout(function(){document.documentElement.classList.remove('nm-wait')},3000)</script>",
+             '<script defer src="/bell.js?v=%s"></script>' % BELL_V,
              '<script defer src="/nav-mega.js?v=%s"></script>' % NAV_BOOT_V,
              '<!-- NAV_BOOT_END -->']
     return nl.join(lines)
@@ -263,7 +267,9 @@ def ensure_boot(t, force=False):
         if m.group(0).strip() == new.strip():
             return t, 'same'
         return t[:m.start()] + new + t[m.end():], 'updated'
-    i = t.find('</head>')
+    i = t.find('<!-- HP_THEME_HEAD')
+    if i < 0:
+        i = t.find('</head>')
     if i < 0:
         return t, 'none'
     ls = t.rfind('\n', 0, i) + 1                 # </head> 가 있는 줄의 시작(앞 공백은 그대로 둔다)

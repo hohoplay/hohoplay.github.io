@@ -327,8 +327,8 @@
   var tries = 0;
   (function wait() {
     if (place()) return;
-    if (++tries > 40) { fallback(); return; }                        // 0.25초 × 40 = 10초
-    setTimeout(wait, 250);
+    if (++tries > 60) { fallback(); return; }                        // [FIX] 2026-12-24 처음 1초는 0.05초 간격(벨이 달리자마자 달 버튼도 붙게) × 20 + 0.25초 × 40 = 약 11초
+    setTimeout(wait, tries <= 20 ? 50 : 250);
   })();
   paint();
   if (document.body) syncInline(); else document.addEventListener('DOMContentLoaded', syncInline);
