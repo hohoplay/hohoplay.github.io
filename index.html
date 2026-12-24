@@ -134,6 +134,7 @@
         /* ═══ 검색 바 (배너 아래) ═══ */
         .sb-wrap { position: relative; z-index: 20; margin: 0 0 22px; scroll-margin-top: 96px; }
         .sb-label { display: flex; align-items: center; gap: 6px; margin: 0 6px 10px; font-size: 14px; font-weight: 900; color: #4c1d95; }
+        .sb-label .sb-dia { display: block; flex: none; width: 9px; height: 9px; margin: 0 5px 0 3px; border-radius: 2px; transform: rotate(45deg); background: linear-gradient(135deg, #7c3aed, #ec4899); }
         .sh-box { position: relative; text-align: left; }
         .sh-ring {
             padding: 3px; border-radius: 999px;
@@ -230,7 +231,9 @@
             transition: box-shadow .15s, border-color .15s, transform .15s;
         }
         a.sh-res:hover { box-shadow: 0 8px 24px rgba(79,70,229,.12); border-color: #c7d2fe; transform: translateY(-1px); }
-        .sh-res .ic { font-size: 24px; flex: none; }
+        .sh-res .ic { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+        .sh-res .ic i { display: block; width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg); }
+        .sh-res .ic i.dot { border-radius: 50%; transform: none; width: 11px; height: 11px; }
         .sh-res .bd { flex: 1; min-width: 0; }
         .sh-res .nm { font-weight: 800; font-size: 14px; color: #1e293b; margin-bottom: 2px; }
         .sh-res .sn { font-size: 12px; color: #94a3b8; line-height: 1.55; }
@@ -467,7 +470,7 @@
         window.addEventListener('focus', function() { checkVersion(true); });
     })();
     </script>
-  <meta name="build-version" content="20261224170409_2bab6969">
+  <meta name="build-version" content="20261224171421_fae952c6">
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
@@ -730,7 +733,7 @@
 
         <!-- 검색 바 + 결과 -->
         <section class="sb-wrap" id="sb-wrap" aria-label="호호플레이 검색">
-            <div class="sb-label">🔎 궁금한 점, 호호플레이에서 바로 찾아보세요</div>
+            <div class="sb-label"><i class="sb-dia" aria-hidden="true"></i>궁금한 점, 호호플레이에서 바로 찾아보세요</div>
             <form class="sh-box" id="sh-form" role="search" onsubmit="return shSubmit(event)">
                 <div class="sh-ring">
                     <div class="sh-field">
@@ -1480,11 +1483,15 @@
                 return it.summary || it.genre || '';
             }
 
-            var iconOf = { game: '🎮', fortune: '🔮', site: 'ℹ️', corner: '✨' };
+            // 이모티콘 대신 색이 골고루 섞인 다이아몬드/점 (게임·운세는 다이아몬드, 안내·코너는 점)
+            var SH_COLORS = ['#6366f1', '#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7', '#f97316', '#14b8a6', '#ec4899', '#84cc16'];
+            var shapeOf = { game: '', fortune: '', site: 'dot', corner: 'dot' };
+            var rowNo = 0;
             return head + scored.map(function (s) {
                 var it = s.item;
                 var dest = shDest(it);
-                var inner = '<span class="ic">' + (iconOf[it.type] || '📄') + '</span>'
+                var icColor = SH_COLORS[rowNo++ % SH_COLORS.length];
+                var inner = '<span class="ic" aria-hidden="true"><i class="' + (shapeOf[it.type] || '') + '" style="background:' + icColor + '"></i></span>'
                     + '<div class="bd"><div class="nm">' + shEsc(it.name) + '</div><div class="sn">' + shEsc(snippet(it)) + '</div></div>'
                     + (dest ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2.5" style="flex:none"><path d="M9 18l6-6-6-6"/></svg>' : '');
                 if (!dest) return '<div class="sh-res">' + inner + '</div>';
