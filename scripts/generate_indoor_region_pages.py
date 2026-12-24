@@ -467,7 +467,7 @@ def build_region_sections(region_name, places, grouped):
         faqs.append((f"{short}에서 실내 장소가 가장 많은 곳은 어디인가요?", ", ".join(f"{a} {len(v)}곳" for a, v in area_rank[:3]) + f" 순으로 많아요(지도에 올라 있는 {short} 실내 장소 기준)."))
     if n_mix:
         faqs.append(("'실내+야외' 장소는 비 오는 날 가도 되나요?", "건물 안 전시·체험과 야외 공간을 함께 쓰는 곳이라 비가 와도 실내 시설은 이용할 수 있는 경우가 많아요. 다만 야외 구간은 닫히거나 위험할 수 있으니 방문 전에 확인해 주세요."))
-    faqs.append(("정보는 어디서 가져오고 얼마나 자주 확인하나요?", "한국관광공사 TourAPI(공공데이터포털)와 호호플레이가 직접 정리한 내용을 바탕으로 해요. 요금·운영시간은 바뀔 수 있으니 방문 전 공식 안내로 한 번 더 확인해 주세요."))
+    faqs.append(("정보는 어디서 가져오고 얼마나 자주 확인하나요?", "한국관광공사 TourAPI(공공데이터포털) 등 공개된 안내를 바탕으로 호호플레이가 다시 정리한 내용이에요. 요금·운영시간은 바뀔 수 있으니 방문 전 공식 안내로 한 번 더 확인해 주세요."))
     html6 = "".join(f'<div style="{_S_BOX}"><p style="margin:0 0 4px;font-weight:800;color:#1e293b;font-size:14px">Q. {esc(q)}</p><p style="margin:0;color:#475569;font-size:14px;line-height:1.7">{esc(a)}</p></div>' for q, a in faqs)
     secs.append(("ik-faq", "자주 묻는 질문", html6))
 
@@ -680,7 +680,7 @@ def build_index_guide(grouped):
         ("실내 장소가 가장 많은 지역은 어디인가요?",
          f"{top3_txt} 순으로 많아요. 반대로 {low_txt}는 장소가 적어 이웃 지역과 함께 보는 편이 좋아요."),
         ("정보는 어디서 가져오고 얼마나 자주 확인하나요?",
-         "한국관광공사 TourAPI(공공데이터포털)와 호호플레이가 직접 정리한 내용을 바탕으로 하고, 하루 최대 3회 자동으로 확인해 바뀐 내용이 있을 때 업데이트해요. 요금·운영시간은 바뀔 수 있으니 방문 전 공식 안내로 한 번 더 확인해 주세요."),
+         "한국관광공사 TourAPI(공공데이터포털) 등 공개된 안내를 바탕으로 호호플레이가 다시 정리한 내용이고, 하루 최대 3회 자동으로 확인해 바뀐 내용이 있을 때 업데이트해요. 요금·운영시간은 바뀔 수 있으니 방문 전 공식 안내로 한 번 더 확인해 주세요."),
     ]
     faq_html = "".join(
         f'<div style="margin:0 0 10px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px">'
