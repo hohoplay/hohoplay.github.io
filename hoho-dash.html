@@ -738,7 +738,7 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg" style="background:#4f46e5;">러닝 액션</span>
-                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.12</span>
+                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.13</span>
                     <span class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full font-bold text-sm flex items-center gap-1" style="display:none">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span id="view-count-display">-</span>
@@ -1254,6 +1254,49 @@
             cursor: pointer; /* [FIX 2026-12-14] 다시하기/시작 버튼처럼 눌러야 하는 곳임을 표시 */
         }
 
+
+        /* [ADD] 2026-12-25 TOP 10 랭킹 버튼 — 게임오버 화면의 "다시하기" 옆에 나란히 */
+        #rk-go-btn {
+            display: inline-block;
+            font-family: inherit;
+            font-size: 11px;
+            color: #ffcc44;
+            background: transparent;
+            border: 1.5px solid #ffcc44;
+            border-radius: 30px;
+            padding: 7px 14px;
+            text-shadow: 2px 2px 0 #000;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #rk-go-btn[hidden] { display: none; }
+        #rk-go-btn:hover { background: rgba(255, 204, 68, 0.15); }
+
+        /* [ADD] 2026-12-25 게임오버(시스템 업그레이드) 화면을 정사각형 안에 다 들어오게 압축.
+           게임 시작 안내(만든 곳·게임 방법 보기)는 게임오버에서 숨기고 간격만 줄임 — 업그레이드 UI·규칙은 그대로.
+           (아주 좁은 화면에서만 예전처럼 높이가 늘어남) */
+        #overlay.gameover .dd-made,
+        #overlay.gameover .hp-howto { display: none !important; }
+        #overlay.gameover .overlay-content { padding-top: 8px; padding-bottom: 8px; }
+        #overlay.gameover #overlayTitle { margin-bottom: 4px; }
+        #overlay.gameover .divider { margin: 7px auto; }
+        #overlay.gameover .msg { margin-bottom: 4px; line-height: 1.7; }
+        #overlay.gameover #reset-btn-wrap { margin-top: 0 !important; margin-bottom: 2px !important; }
+        #overlay.gameover #upgrade-panel { margin: 2px 0; }
+        #overlay.gameover .upg-header { margin-bottom: 4px; padding-bottom: 3px; }
+        #overlay.gameover .upg-card { padding: 3px 6px; margin-bottom: 3px; }
+        /* 카드 오른쪽: 막대·Lv/효과는 왼쪽 두 줄, 강화 버튼은 그 오른쪽 — 카드 높이를 낮춤(내용·동작 그대로) */
+        #overlay.gameover .upg-card-right {
+            display: grid;
+            grid-template-columns: auto auto;
+            grid-template-areas: "bars btn" "meta btn";
+            column-gap: 8px; row-gap: 2px; align-items: center; justify-items: end;
+        }
+        #overlay.gameover .upg-bars { grid-area: bars; }
+        #overlay.gameover .upg-meta { grid-area: meta; }
+        #overlay.gameover .upg-btn  { grid-area: btn; }
+        #overlay.gameover .cta, #overlay.gameover #rk-go-btn { padding-top: 6px; padding-bottom: 6px; }
+
         @keyframes pulse {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.3; }
@@ -1350,7 +1393,7 @@
 <section class="gp-steps" aria-label="플레이 전 확인"><div><span class="n">CHECK 01</span><p>점프는 PC에서는 Space 또는 Enter, 마우스 클릭이고 모바일에서는 화면 터치입니다. 공중에서 한 번 더 누르면 2단 점프예요.</p></div><div><span class="n">CHECK 02</span><p>🌈 무지개 아이템을 먹으면 피버가 시작되어 장애물을 부수며 달립니다. 피버 중에는 코인이 나오지 않으니 생존에 집중하세요.</p></div><div><span class="n">CHECK 03</span><p>🛡 방패는 한 번의 충돌을 막아 주지만, 방패 없이 장애물에 닿으면 바로 게임이 끝납니다.</p></div></section>
 <section class="gp-sec" id="screenshots">
 <div class="gp-head"><div class="gp-eyebrow">실제 플레이 화면</div><h2>한 판은 이렇게 흘러가요</h2><p>게임 안에서 직접 캡처한 화면입니다. 처음 플레이하기 전에 눈으로 먼저 익혀 두세요.</p></div>
-<div class="gp-shots"><figure><div class="gp-film"><div class="cap">No.01 · 시작 화면</div><img src="/data/gameplay/hoho-dash/01-title.webp" alt="hohoDash 시작 화면, PRESS START 버튼" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>시작 화면</b>‘PRESS START’를 누르거나 Space·Enter, 화면 클릭(모바일은 탭)으로 시작해요. 조작은 점프 하나뿐입니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.02 · 점프</div><img src="/data/gameplay/hoho-dash/03-jump.webp" alt="hohoDash에서 캐릭터가 점프한 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>점프</b>바닥에서 누르면 점프하고, 공중에서 한 번 더 누르면 2단 점프를 해요. 2단 점프는 첫 점프보다 조금 낮습니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.03 · 코인</div><img src="/data/gameplay/hoho-dash/04-coins.webp" alt="hohoDash에서 공중에 아치 모양으로 놓인 코인" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>코인</b>공중에 떠 있는 코인은 점프로 먹어요. 모은 코인은 게임이 끝난 뒤 상점에서 능력치를 올리는 데 쓰입니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.04 · 스테이지 알림</div><img src="/data/gameplay/hoho-dash/05-stage.webp" alt="hohoDash에서 STAGE 2 NETWORK 알림이 뜬 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>스테이지 알림</b>점수가 100, 400, 800, 1,300에 닿으면 화면에 STAGE 알림(NETWORK 등)이 나타나요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.05 · 방패</div><img src="/data/gameplay/hoho-dash/06-shield.webp" alt="hohoDash에서 방패 아이템을 먹어 SHIELD ONLINE 문구가 뜬 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>방패</b>방패(SHIELD)는 한 번의 충돌을 막아 줘요. 부딪힌 장애물은 부서지고 방패는 사라집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.06 · 거인 모드</div><img src="/data/gameplay/hoho-dash/07-giant.webp" alt="hohoDash 거인 모드, MEGA MODE ACTIVATED 문구와 GIANT 남은 시간 막대" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>거인 모드</b>거인(MEGA MODE)이 되면 캐릭터가 커지고 일정 시간 장애물을 부수며 지나가요. 위쪽 막대로 남은 시간을 볼 수 있습니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.07 · 피버</div><img src="/data/gameplay/hoho-dash/08-fever.webp" alt="hohoDash 피버 모드, 무지개빛 화면과 FEVER 남은 시간 막대" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>피버</b>무지개 아이템을 먹으면 바로 피버가 시작돼요. 속도가 2배가 되고 장애물을 부수며 달립니다. 기본 지속 시간은 7초예요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.08 · 후반 구간</div><img src="/data/gameplay/hoho-dash/09-late.webp" alt="hohoDash 후반 구간, 여러 종류의 장애물이 나오는 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>후반 구간</b>점수가 오를수록 더 크고 복잡한 장애물이 나와요. 1,500점 이상에서는 모든 종류가 무작위로 나옵니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.09 · 게임 종료와 상점</div><img src="/data/gameplay/hoho-dash/10-gameover.webp" alt="hohoDash 게임 종료 화면, CONNECTION LOST와 시스템 업그레이드 상점" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>게임 종료와 상점</b>장애물에 부딪히면 ‘CONNECTION LOST’가 떠요. 같은 화면에서 모은 코인으로 코인·자석·거인·피버를 강화할 수 있습니다.</figcaption></figure></div>
+<div class="gp-shots"><figure><div class="gp-film"><div class="cap">No.01 · 시작 화면</div><img src="/data/gameplay/hoho-dash/01-title.webp" alt="hohoDash 시작 화면, PRESS START 버튼" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>시작 화면</b>‘PRESS START’를 누르거나 Space·Enter, 화면 클릭(모바일은 탭)으로 시작해요. 조작은 점프 하나뿐입니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.02 · 점프</div><img src="/data/gameplay/hoho-dash/03-jump.webp" alt="hohoDash에서 캐릭터가 점프한 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>점프</b>바닥에서 누르면 점프하고, 공중에서 한 번 더 누르면 2단 점프를 해요. 2단 점프는 첫 점프보다 조금 낮습니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.03 · 코인</div><img src="/data/gameplay/hoho-dash/04-coins.webp" alt="hohoDash에서 공중에 아치 모양으로 놓인 코인" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>코인</b>공중에 떠 있는 코인은 점프로 먹어요. 모은 코인은 게임이 끝난 뒤 상점에서 능력치를 올리는 데 쓰입니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.04 · 스테이지 알림</div><img src="/data/gameplay/hoho-dash/05-stage.webp" alt="hohoDash에서 STAGE 2 NETWORK 알림이 뜬 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>스테이지 알림</b>점수가 100, 400, 800, 1,300에 닿으면 화면에 STAGE 알림(NETWORK 등)이 나타나요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.05 · 방패</div><img src="/data/gameplay/hoho-dash/06-shield.webp" alt="hohoDash에서 방패 아이템을 먹어 SHIELD ONLINE 문구가 뜬 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>방패</b>방패(SHIELD)는 한 번의 충돌을 막아 줘요. 부딪힌 장애물은 부서지고 방패는 사라집니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.06 · 거인 모드</div><img src="/data/gameplay/hoho-dash/07-giant.webp" alt="hohoDash 거인 모드, MEGA MODE ACTIVATED 문구와 GIANT 남은 시간 막대" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>거인 모드</b>거인(MEGA MODE)이 되면 캐릭터가 커지고 일정 시간 장애물을 부수며 지나가요. 위쪽 막대로 남은 시간을 볼 수 있습니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.07 · 피버</div><img src="/data/gameplay/hoho-dash/08-fever.webp" alt="hohoDash 피버 모드, 무지개빛 화면과 FEVER 남은 시간 막대" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>피버</b>무지개 아이템을 먹으면 바로 피버가 시작돼요. 속도가 2배가 되고 장애물을 부수며 달립니다. 기본 지속 시간은 7초예요.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.08 · 후반 구간</div><img src="/data/gameplay/hoho-dash/09-late.webp" alt="hohoDash 후반 구간, 여러 종류의 장애물이 나오는 화면" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>후반 구간</b>점수가 오를수록 더 크고 복잡한 장애물이 나와요. 1,500점 이상에서는 모든 종류가 무작위로 나옵니다.</figcaption></figure><figure><div class="gp-film"><div class="cap">No.09 · 게임 종료와 상점</div><img src="/data/gameplay/hoho-dash/10-gameover.webp" alt="hohoDash 게임 종료 화면, CONNECTION LOST와 시스템 업그레이드 상점, 다시하기와 랭킹 보기 버튼" width="500" height="501" loading="lazy" decoding="async"></div><figcaption><b>게임 종료와 상점</b>장애물에 부딪히면 ‘CONNECTION LOST’가 떠요. 같은 화면에서 모은 코인으로 코인·자석·거인·피버를 강화할 수 있습니다. ‘랭킹 보기’를 누르면 게임 아래 TOP 10 랭킹으로 이동해서 10위 안이면 닉네임을 남길 수 있어요.</figcaption></figure></div>
 </section>
 <section class="gp-sec alt" id="controls">
 <div class="gp-head"><div class="gp-eyebrow">조작법</div><h2>손은 이렇게 움직여요</h2><p>조작은 점프 하나입니다. 어떤 방법으로 눌러도 같은 점프예요.</p></div>
@@ -1472,7 +1515,7 @@
             <p id="hoho-dash-slogan" style="font-family:'Press Start 2P',monospace;font-size:7px;color:#cc88ff;letter-spacing:2px;text-shadow:0 0 8px rgba(204,136,255,0.7),2px 2px 0 #000;margin:0 0 8px 0;line-height:1.8;">RUN. HACK. BREAK THE SYSTEM.</p>
             <div class="divider"></div>
             <p id="overlayMessage" class="msg">Run. Collect Data. Break the System.</p>
-            <p style="font-family:'Noto Sans KR',sans-serif; font-size:8px; color:#554466; margin:4px 0 0;">이 게임은 호호플레이에서 제작함</p>
+            <p class="dd-made" style="font-family:'Noto Sans KR',sans-serif; font-size:8px; color:#554466; margin:4px 0 0;">이 게임은 호호플레이에서 제작함</p>
 <div class="hp-howto" style="margin:12px auto 0;max-width:92%;text-align:center;font-size:9px;line-height:1.55;color:#bba8dd;font-weight:600;text-shadow:none;letter-spacing:0;font-family:'Noto Sans KR',sans-serif;">점프 하나: <b>Space·Enter·클릭·탭</b><br><button type="button" class="hp-ht-btn" style="font-size:9px;padding:4px 10px;">📖 게임 방법 보기</button></div>
 
             <div id="reset-btn-wrap" style="display:none; text-align:right; margin-top:-4px; margin-bottom:6px;">
@@ -1571,6 +1614,7 @@
             <div class="divider" id="divider2" style="display:none"></div>
             <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
                 <div class="cta" id="ctaText">▶ PRESS START</div>
+                <button id="rk-go-btn" type="button" hidden onclick="this.blur();window.mgRankGo&&window.mgRankGo()">🏆 랭킹 보기</button>
                 <button id="g9-share-btn" onclick="g9ShareResult()" style="
                     display:none;
                     padding:7px 16px;
@@ -1583,7 +1627,7 @@
                     cursor:pointer;
                     letter-spacing:1px;
                     transition:all 0.2s;
-                ">📲 SHARE RESULT</button>
+                ">📲 SHARE</button>
             </div>
         </div>
     </div>
@@ -3814,6 +3858,7 @@
         // [FIX] DISTANCE / DATA COIN을 줄바꿈 없이 한 줄로 표시
         overlayMessage.innerText = `DISTANCE ${score}   💎 DATA COIN ${Math.floor(savedCoins + totalCoins)}`;
         document.getElementById('ctaText').innerText = '▶ 다시하기';
+        try { if (window.mgRank) window.mgRank.end(score); } catch (e) {} /* [ADD] TOP 10 랭킹: 점수 확인 */
         var _sl = document.getElementById('hoho-dash-slogan');
         if (_sl) _sl.style.display = 'none';
         overlay.classList.remove('hidden');
@@ -3857,6 +3902,7 @@
         initGame();
         hideUpgradePanel();
         gameState = 'PLAYING';
+        try { if (window.mgRank) window.mgRank.start(); } catch (e) {} /* [ADD] TOP 10 랭킹: 시작 표 받기 */
         gameWrapperEl.style.touchAction = 'none';
         overlay.style.touchAction = 'none';
         overlayTitle.innerHTML = 'hoho<br>Dash';
@@ -4441,12 +4487,199 @@
 
 
 
+<!-- MG_RANK_START  [ADD] 2026-12-24 HOHO DASH TOP 10 오락실 랭킹 — 게임 화면 안이 아니라 게임 카드 바로 아래에 따로 보여 준다.
+     서버 주소(MG_RANK_API)가 비어 있으면 이 영역은 아예 보이지 않는다(서버를 올리기 전에 이 파일을 먼저 올려도 안전). -->
+<section id="mg-rank" hidden aria-labelledby="mg-rank-h" style="max-width:34.5rem;margin:24px auto 0;padding:0 16px;scroll-margin-top:70px">
+<style>
+#mg-rank .mr-box{background:#0f172a;border:3px solid #1e293b;border-radius:24px;padding:22px 20px 18px;color:#e2e8f0;box-shadow:0 6px 0 #020617;font-family:'Noto Sans KR',sans-serif}
+#mg-rank.mr-hot .mr-box{border-color:#fbbf24;animation:mr-pulse 1.4s ease-in-out 3}
+@keyframes mr-pulse{0%,100%{box-shadow:0 6px 0 #020617,0 0 0 0 rgba(251,191,36,.0)}50%{box-shadow:0 6px 0 #020617,0 0 0 8px rgba(251,191,36,.28)}}
+@media (prefers-reduced-motion:reduce){#mg-rank.mr-hot .mr-box{animation:none}}
+#mg-rank h2{margin:0;font-size:20px;font-weight:900;color:#fde047;letter-spacing:.02em;text-align:center}
+#mg-rank .mr-sub{margin:6px 0 14px;font-size:13px;font-weight:700;color:#94a3b8;text-align:center;line-height:1.6}
+#mg-rank .mr-form{margin:0 0 14px;padding:14px;border-radius:16px;background:#1e293b;text-align:center}
+#mg-rank .mr-form[hidden]{display:none}
+#mg-rank .mr-form p{margin:0 0 10px;font-size:14px;font-weight:800;color:#fef3c7;line-height:1.5}
+#mg-rank .mr-row{display:flex;gap:8px;justify-content:center;align-items:center}
+#mg-rank .mr-in{width:7.4em;padding:8px 6px;border-radius:12px;border:3px solid #fbbf24;background:#0f172a;color:#fde047;font:900 24px/1.2 'Noto Sans KR',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;text-transform:uppercase;outline:none}
+#mg-rank .mr-in:focus-visible{box-shadow:0 0 0 3px rgba(253,224,71,.4)}
+#mg-rank .mr-btn{white-space:nowrap;flex:none;padding:12px 20px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:900;cursor:pointer}
+#mg-rank .mr-btn:disabled{opacity:.55;cursor:default}
+#mg-rank .mr-hint{margin:8px 0 0;font-size:12px;font-weight:700;color:#94a3b8}
+#mg-rank ol{list-style:none;margin:0;padding:0}
+#mg-rank li{display:grid;grid-template-columns:2.4em 1fr auto 3.6em;gap:8px;align-items:center;padding:7px 12px;border-radius:12px;font:800 16px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1}
+#mg-rank li+li{margin-top:3px}
+#mg-rank li:nth-child(odd){background:rgba(148,163,184,.08)}
+#mg-rank li .r{color:#64748b;text-align:right}
+#mg-rank li .n{letter-spacing:.08em;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mg-rank li .s{text-align:right;color:#fff;white-space:nowrap}
+#mg-rank li .d{text-align:right;font-size:12px;color:#64748b}
+#mg-rank li.e .n,#mg-rank li.e .s{color:#475569}
+#mg-rank li.t1 .r,#mg-rank li.t1 .n,#mg-rank li.t1 .s{color:#fde047}
+#mg-rank li.t2 .r,#mg-rank li.t2 .n,#mg-rank li.t2 .s{color:#e2e8f0}
+#mg-rank li.t3 .r,#mg-rank li.t3 .n,#mg-rank li.t3 .s{color:#fdba74}
+#mg-rank li.me{background:rgba(251,191,36,.18);outline:2px solid #fbbf24}
+#mg-rank .mr-msg{min-height:1.5em;margin:12px 0 0;font-size:13px;font-weight:800;color:#fde68a;text-align:center;line-height:1.6}
+#mg-rank .mr-retry{margin-left:6px;padding:3px 10px;border:1px solid #475569;border-radius:999px;background:transparent;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer}
+@media (max-width:420px){#mg-rank .mr-in{width:6.4em;font-size:22px}#mg-rank li{grid-template-columns:2em 1fr auto 3.2em;gap:6px;padding:7px 8px;font-size:15px}#mg-rank h2{font-size:18px}}
+</style>
+<div class="mr-box">
+<h2 id="mg-rank-h">🏆 TOP 10 오락실 랭킹</h2>
+<p class="mr-sub">한 판에서 달린 거리(DISTANCE)가 먼 순서예요. 10위 안에 들면 닉네임(한글·영문·숫자 4글자 이내)을 남길 수 있어요.</p>
+<form id="mr-form" class="mr-form" hidden autocomplete="off">
+<p id="mr-form-t"></p>
+<div class="mr-row"><input id="mr-in" class="mr-in" type="text" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="호야샘" aria-label="닉네임 2~4글자 (한글·영문·숫자)"><button id="mr-go" class="mr-btn" type="submit">등록</button></div>
+<p class="mr-hint">한글·영문·숫자 2~4글자 (예: 호야샘, HOY) · 실명·연락처는 쓰지 마세요</p>
+</form>
+<ol id="mr-list" aria-label="HOHO DASH TOP 10"></ol>
+<p id="mr-msg" class="mr-msg" role="status" aria-live="polite"></p>
+</div>
+<script>
+(function () {
+  'use strict';
+  /* ▼▼▼ 랭킹 서버(Cloudflare)를 올린 뒤 그 주소를 여기에 넣으세요. 예: 'https://hoho-rank.pages.dev' (맨 뒤에 / 없이) ▼▼▼ */
+  var API = 'https://hoho-rank.pages.dev';
+  /* ▲▲▲ 비어 있으면 랭킹 영역은 보이지 않고, 게임은 예전과 똑같이 동작합니다. ▲▲▲ */
+  var GAME = 'dash', SIZE = 10;
+  var sec = document.getElementById('mg-rank');
+  if (!API || !sec) { window.mgRank = { start: function () {}, end: function () {} }; window.mgRankGo = function () {}; return; }
+  API = API.replace(/\/+$/, '');
+  var list = document.getElementById('mr-list'), form = document.getElementById('mr-form'), inp = document.getElementById('mr-in'),
+      go = document.getElementById('mr-go'), msg = document.getElementById('mr-msg'), ft = document.getElementById('mr-form-t');
+  var board = [], loaded = false, token = null, lastScore = 0, busy = false, ended = false;
+  sec.hidden = false;
+
+  var rbtn = document.getElementById('rk-go-btn');
+  function rlabel(t, show) { if (!rbtn) return; if (t) rbtn.textContent = t; if (show !== undefined) rbtn.hidden = !show; }
+  /* 결과 창의 버튼: 게임 아래 랭킹 영역으로 부드럽게 이동(등록 칸이 열려 있으면 입력 칸에 커서) */
+  window.mgRankGo = function () {
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    if (!form.hidden) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 450);
+  };
+  function say(t, retry) {
+    msg.textContent = t || '';
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'mr-retry'; b.textContent = '다시 불러오기'; b.onclick = function () { load(); }; msg.appendChild(b); }
+  }
+  function when(iso) {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso)), m = '', d = '';
+      p.forEach(function (x) { if (x.type === 'month') m = x.value; if (x.type === 'day') d = x.value; });
+      return m + '.' + d;
+    } catch (e) { return ''; }
+  }
+  /* 점수 = 오른 거리(m). 높을수록 좋음 */
+  function show(score) { return Number(score).toLocaleString('ko-KR') + 'm'; }
+  function render(hi) {
+    list.textContent = '';
+    for (var i = 0; i < SIZE; i++) {
+      var r = board[i], li = document.createElement('li');
+      li.className = (r ? '' : 'e ') + (i < 3 ? 't' + (i + 1) : '') + (hi === i + 1 ? ' me' : '');
+      var a = document.createElement('span'); a.className = 'r'; a.textContent = String(i + 1);
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = r ? r.name : '---';
+      var s = document.createElement('span'); s.className = 's'; s.textContent = r ? show(r.score) : '-';
+      var d = document.createElement('span'); d.className = 'd'; d.textContent = r ? when(r.at) : '';
+      li.appendChild(a); li.appendChild(n); li.appendChild(s); li.appendChild(d);
+      list.appendChild(li);
+    }
+  }
+  render();
+
+  function load() {
+    return fetch(API + '/api/board?game=' + GAME, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw 0; board = j.board || []; loaded = true; render(); if (msg.querySelector('.mr-retry')) say(''); })
+      .catch(function () { say('랭킹을 불러오지 못했어요.', true); });
+  }
+  /* 화면에 가까워질 때 처음 불러온다(페이지를 열 때마다 서버를 부르지 않도록) */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); if (!loaded) load(); } }, { rootMargin: '300px' });
+    io.observe(sec);
+  } else { load(); }
+
+  function fromServer(code) {
+    return ({
+      invalid_name: '닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.',
+      name_not_allowed: '쓸 수 없는 닉네임이에요. 다른 글자로 해 주세요.',
+      not_top10: '그 사이에 다른 기록이 들어와서 10위 밖이 됐어요.',
+      already_used: '이미 등록한 기록이에요.',
+      too_fast: '아직 등록할 수 없어요. 잠시 뒤 다시 눌러 주세요.',
+      bad_token: '게임을 한 번 더 한 뒤 등록해 주세요.',
+      token_expired: '시간이 너무 지났어요. 게임을 한 번 더 해 주세요.'
+    })[code] || '등록하지 못했어요. 잠시 뒤 다시 해 주세요.';
+  }
+  function closeForm() { form.hidden = true; sec.classList.remove('mr-hot'); }
+
+  /* 한글 입력(IME)은 글자를 조립하는 도중에 자음·모음이 잠깐 보이므로, 조립이 끝난 뒤에만 걸러 낸다 */
+  var composing = false;
+  function cleanName(v) { return String(v).normalize('NFC').toUpperCase().replace(/[^가-힣A-Z0-9]/g, '').slice(0, 4); }
+  inp.addEventListener('compositionstart', function () { composing = true; });
+  inp.addEventListener('compositionend', function () { composing = false; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  inp.addEventListener('input', function (e) { if (composing || e.isComposing) return; var v = cleanName(inp.value); if (v !== inp.value) inp.value = v; });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var name = cleanName(inp.value);
+    if (name.length < 2 || name.length > 4) { say('닉네임은 한글·영문·숫자 2~4글자로 입력해 주세요.'); inp.focus(); return; }
+    if (!token || lastScore < 1) { say('게임을 한 번 더 한 뒤 등록해 주세요.'); closeForm(); return; }
+    busy = true; go.disabled = true; say('등록하는 중...');
+    fetch(API + '/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: GAME, token: token, name: name, score: lastScore }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.j && x.j.ok) {
+          board = x.j.board || board; token = null; closeForm(); render(x.j.rank); rlabel('🏆 랭킹 보기');
+          say('🎉 ' + x.j.rank + '위! ' + x.j.name + ' · ' + show(x.j.score) + ' 등록 완료');
+        } else {
+          var c = x.j && x.j.error; say(fromServer(c));
+          if (c !== 'invalid_name' && c !== 'name_not_allowed') { token = null; closeForm(); load(); }
+        }
+      })
+      .catch(function () { say('서버에 연결하지 못했어요. 다시 눌러 주세요.'); })
+      .then(function () { busy = false; go.disabled = false; });
+  });
+
+  /* 게임 쪽에서 부르는 두 곳 — 시작할 때 "시작 표"를 받고, 끝났을 때 TOP 10 에 드는지 본다. 게임 화면은 건드리지 않는다. */
+  window.mgRank = {
+    start: function () {
+      token = null; lastScore = 0; ended = false; closeForm(); say(''); rlabel('', false);
+      fetch(API + '/api/start?game=' + GAME, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok) token = j.token; })
+        .catch(function () {});
+    },
+    /* 부활 티켓으로 같은 판을 이어 달릴 때: 시작 표는 그대로 두고, 열려 있던 등록 칸·버튼만 닫는다 */
+    revive: function () { ended = false; closeForm(); say(''); rlabel('', false); },
+    end: function (sc) {
+      if (ended) return; ended = true;   /* 같은 판에서 게임 종료가 두 번 불려도 한 번만 처리 */
+      sc = Math.floor(sc) || 0;
+      lastScore = sc;
+      if (sc < 100) return;
+      rlabel('🏆 랭킹 보기', true);
+      if (sc > 999999) { say('너무 큰 기록은 랭킹에 올릴 수 없어요.'); return; }
+      load().then(function () {
+        if (!loaded) return;
+        var tenth = board.length >= SIZE ? board[SIZE - 1].score : 0;
+        if (board.length < SIZE || lastScore > tenth) {
+          if (!token) { say('랭킹 서버에 연결하지 못해서 이번 기록은 등록할 수 없어요.'); return; }
+          ft.textContent = '🎉 ' + show(lastScore) + '! TOP 10 안에 들었어요. 닉네임을 남겨요';
+          form.hidden = false; say(''); rlabel('🏆 랭킹 등록'); sec.classList.remove('mr-hot'); void sec.offsetWidth; sec.classList.add('mr-hot');
+        } else {
+          say(show(lastScore) + ' — 10위(' + show(tenth) + ')보다 더 멀리 가야 들어갈 수 있어요.');
+        }
+      });
+    }
+  };
+})();
+</script>
+</section>
+<!-- MG_RANK_END -->
+
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm" id="game-info" style="margin-top:2rem">
                 <div id="info" class="p-6 md:p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
 <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div>
-<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.12</p></div>
+<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.13</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-emerald-500">전체 이용가</p></div>
 </div>
 <p class="text-sm text-slate-400 mt-6">hohoplay에서 직접 기획·제작·운영하는 웹게임입니다.</p>
@@ -4522,7 +4755,7 @@
   btn.addEventListener('click',open);
 })();
 </script>
-<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.12 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.11 · 2026-12-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 아래쪽에 게임 소개 포스터를 넣었어요. 실제 플레이 화면과 함께 점프·2단 점프, 코인, 방패·거인, 무지개 피버, 코인 강화를 한눈에 볼 수 있어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">포스터의 플레이 영상은 화면에서 벗어나면 자동으로 멈추고 다시 보이면 이어서 재생돼요. 영상을 누르면 크게 볼 수 있어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.10 · 2026-12-14</p>
+<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.13 · 2026-12-25</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 "TOP 10 오락실 랭킹"을 추가했어요. 한 판에서 달린 거리(DISTANCE)가 먼 순서로 10위까지 모두가 함께 보고, 10위 안에 들면 닉네임(한글·영문·숫자 2~4글자)을 남길 수 있어요.</li><li style="margin:0 0 4px">게임 종료 화면의 "다시하기" 옆에 "랭킹 보기·등록" 버튼을 넣었어요. 누르면 게임 아래 랭킹으로 바로 이동해요.</li><li style="margin:0 0 4px">게임 종료(시스템 업그레이드) 화면이 정사각형 게임 화면 안에 다 들어오도록 간격을 줄였어요. 그래서 이 화면에서 게임 화면이 아래로 길어지던 현상이 없어졌어요(아주 좁은 화면 제외). 이 화면에서는 "만든 곳" 문구와 "게임 방법 보기" 버튼을 숨겼고, 공유 버튼 글자는 "SHARE"로 줄였어요. 게임 규칙과 업그레이드는 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.12 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.11 · 2026-12-17</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 아래쪽에 게임 소개 포스터를 넣었어요. 실제 플레이 화면과 함께 점프·2단 점프, 코인, 방패·거인, 무지개 피버, 코인 강화를 한눈에 볼 수 있어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">포스터의 플레이 영상은 화면에서 벗어나면 자동으로 멈추고 다시 보이면 이어서 재생돼요. 영상을 누르면 크게 볼 수 있어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.10 · 2026-12-14</p>
 <ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc">
 <li style="margin:0 0 4px">게임오버 화면(시스템 업그레이드)에서 화면 아무 곳이나 눌러도 게임이 바로 시작되던 문제를 고쳤어요. 이제 "▶ 다시하기" 버튼을 눌렀을 때만 다시 시작돼요. 게임 규칙은 그대로예요.</li>
 </ul>
