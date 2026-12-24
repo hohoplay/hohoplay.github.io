@@ -369,9 +369,27 @@ _DATE_ONLY_PARA_RE = re.compile(
 )
 
 
+# [ADD] 2026-12-25: 매거진 글 맨 위에는 날짜 줄 말고도 "HOHO PLAY · 2026.12.14", "작성: 호호매거진 ·
+# 최초 발행 … · 수정 …", "📅 수정일 2026.12.14 · 지도 데이터 기준일 … (요금·운영시간은 …)",
+# "📌 결론 먼저" 같은 작성·수정·기준일 안내 문단이 붙어 있다. 이런 문단이 검색 결과·목록의 설명 문구
+# 맨 앞에 나오면 정작 글의 핵심 결과가 뒤로 밀려서, 설명 문구를 만들 때는 이런 안내 문단을 건너뛰고
+# 본문 첫 문단(핵심 결과)부터 쓴다. 글 화면에는 아무 영향이 없다(설명 문구·목록 미리보기에만 적용).
+_META_PARA_RES = (
+    re.compile(r"^\W*HOHO\s*PLAY\s*[·ㆍ・|]\s*\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*일?\W*$", re.I),
+    re.compile(r"^\W*(?:작성|글쓴이|작성자)\s*[:：]"),
+    re.compile(r"^\W*(?:최종\s*)?(?:수정일?|업데이트|최초\s*발행)\s*[:：]?\s*\d{4}"),
+    re.compile(r"^\W*(?:자료|데이터|지도\s*데이터|행사\s*일정)\s*기준일?\s*[:：]?\s*\d{4}"),
+    re.compile(r"^\W*(?:📌\s*)?(?:결론\s*먼저|한\s*줄\s*요약|핵심\s*요약|요약|이\s*글의\s*기준)\W*$"),
+)
+
+
+def _is_meta_para(p):
+    return any(r.match(p) for r in _META_PARA_RES)
+
+
 def summary_text(content, title=""):
     paras = [_clean_text(m) for m in _PARA_RE.findall(content or "")]
-    paras = [p for p in paras if not _DATE_ONLY_PARA_RE.match(p)]
+    paras = [p for p in paras if not _DATE_ONLY_PARA_RE.match(p) and not _is_meta_para(p)]
     text = " ".join(p for p in paras if p)
     if len(text) < 40:
         text = _clean_text(content)

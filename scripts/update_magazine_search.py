@@ -62,15 +62,36 @@ ID_PREFIX = "magazine-"
 EXCERPT_LEN = 200
 
 
-def excerpt_from_body(content):
-    """글 본문(HTML)에서 검색에 쓸 짧은 순수 텍스트만 뽑아낸다."""
-    if not content:
-        return ""
-    text = content
+# [ADD] 2026-12-25: 글 맨 위의 "HOHO PLAY · 날짜", "작성: … · 수정 …", "📅 수정일 … · 기준일 …",
+# "📌 결론 먼저" 같은 작성·수정·기준일 안내 문단은 검색 문구에 넣지 않는다. 이 문단이 맨 앞에 섞이면
+# 검색 결과의 설명이 수정일로 시작하고, "수정"·"기준" 같은 단어로도 글이 잡힌다.
+# (generate_community_posts.py 의 _META_PARA_RES 와 같은 규칙 — 두 스크립트는 서로 import 하지 않아 따로 둔다.)
+_PARA_RE = re.compile(r"<p\b[^>]*>(.*?)</p>", re.I | re.S)
+_META_PARA_RES = (
+    re.compile(r"^\W*HOHO\s*PLAY\s*[·ㆍ・|]\s*\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*일?\W*$", re.I),
+    re.compile(r"^\W*(?:작성|글쓴이|작성자)\s*[:：]"),
+    re.compile(r"^\W*(?:최종\s*)?(?:수정일?|업데이트|최초\s*발행)\s*[:：]?\s*\d{4}"),
+    re.compile(r"^\W*(?:자료|데이터|지도\s*데이터|행사\s*일정)\s*기준일?\s*[:：]?\s*\d{4}"),
+    re.compile(r"^\W*(?:📌\s*)?(?:결론\s*먼저|한\s*줄\s*요약|핵심\s*요약|요약|이\s*글의\s*기준)\W*$"),
+)
+
+
+def _plain(text):
     text = re.sub(r"<[^>]+>", " ", text)       # HTML 태그 제거
     text = re.sub(r"[#>*_`~]", " ", text)       # 혹시 남은 마크다운 기호 제거
     text = re.sub(r"&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;", " ", text)  # 흔한 HTML 엔티티 정리
-    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def excerpt_from_body(content):
+    """글 본문(HTML)에서 검색에 쓸 짧은 순수 텍스트만 뽑아낸다. 작성·수정·기준일 안내 문단은 건너뛴다."""
+    if not content:
+        return ""
+    paras = [_plain(m) for m in _PARA_RE.findall(content)]
+    paras = [q for q in paras if q and not any(r.match(q) for r in _META_PARA_RES)]
+    text = " ".join(paras)
+    if len(text) < 40:                          # <p> 없는 평문 글 등은 예전처럼 전체에서 뽑는다
+        text = _plain(content)
     return text[:EXCERPT_LEN]
 
 
@@ -109,6 +130,18 @@ def fetch_magazine_posts():
     return full_posts
 
 
+def _summary_line(excerpt):
+    """검색 결과에 보일 한두 줄 설명 — 글 본문 첫 문장들(핵심 결과)을 90자 안으로. 없으면 예전 문구."""
+    if not excerpt:
+        return "호호 매거진에 올라온 글이다."
+    t = excerpt.strip()
+    if len(t) <= 90:
+        return t
+    cut = t[:90]
+    k = max(cut.rfind(". "), cut.rfind("다. "), cut.rfind("요. "))
+    return (cut[:k + 2].strip() if k >= 40 else cut.rstrip() + "…")
+
+
 def build_magazine_entries(posts):
     entries = []
     for p in posts:
@@ -124,7 +157,7 @@ def build_magazine_entries(posts):
             "name": title,
             "genre": "매거진",
             "url": "/blog/magazine/%s.html" % post_id,
-            "summary": "호호 매거진에 올라온 글이다.",
+            "summary": _summary_line(excerpt),
             "searchText": search_text,
         })
     return entries
