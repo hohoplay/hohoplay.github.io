@@ -30,7 +30,7 @@ PSY = os.path.join(ROOT, 'psy')
 SITE = 'https://hohoplaylab.com'
 VERSION = '1.0.0'
 UPDATED = '2026-12-26'
-ENGINE_V = '20261226d'
+ENGINE_V = '20261226e'
 
 e = lambda s: html.escape(s, quote=True)
 DOT = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7', '#f97316', '#14b8a6', '#ef4444', '#84cc16']
@@ -132,7 +132,54 @@ a.psy-card{text-decoration:none}
 .psy-rel a:hover{border-color:#818cf8;background:#eef2ff}
 .psy-rel .n{font-size:14px;font-weight:900;color:#1e293b}
 .psy-rel .d{font-size:11.5px;font-weight:600;color:#64748b}
-@media(max-width:480px){.psy-rel{grid-template-columns:1fr}}"""
+@media(max-width:480px){.psy-rel{grid-template-columns:1fr}}
+/* 목록: 탭 + 테두리 없는 카드, 폭에 따라 2·4·5열 */
+.psy-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px auto 6px}
+.psy-tab{border:0;cursor:pointer;font-family:inherit;padding:10px 18px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:13.5px;font-weight:800;transition:.15s}
+.psy-tab:hover{background:#273449;color:#e2e8f0}
+.psy-tab b{color:#fbbf24;font-weight:900;margin-left:4px}
+.psy-tab.on{background:#4f46e5;color:#fff}
+.psy-tab.on b{color:#fde68a}
+.psy-tab:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px}
+.psy-tabdesc{font-size:12px;color:#94a3b8;margin:10px 0 14px;text-align:center}
+.psy-grid{max-width:none;gap:10px}
+.psy-card{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;padding:13px 12px 12px;min-height:86px;border:0;background:#1e293b}
+.psy-card:hover,.psy-card:focus-visible{border:0;background:#2b3a55}
+.psy-card.done{border:0;background:#172033}
+.psy-top{display:flex;align-items:center;gap:7px;width:100%;padding-right:30px;box-sizing:border-box}
+.psy-card .psy-tag{margin-left:2px;padding:1px 6px}
+.psy-card .psy-chk{position:absolute;top:12px;right:11px}
+.psy-card .psy-name{flex:0 0 auto;width:100%;font-size:13.5px}
+@media(min-width:560px){.psy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){
+.psy-wide{width:min(900px,calc(100vw - 48px));position:relative;left:50%;transform:translateX(-50%)}
+.psy-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+/* 목록 화면: 어두운 큰 사각형 없이 페이지 배경 위에 바로 (다크 모드는 theme.js 가 자동으로 어둡게 바꿔요) */
+.psy-hub{background:transparent;color:#1e293b;padding:8px 0;overflow:visible;border-radius:0}
+.psy-hub .psy-card{background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.12)}
+.psy-hub .psy-card:hover,.psy-hub .psy-card:focus-visible{background:#eef2ff;box-shadow:0 2px 8px rgba(79,70,229,.18)}
+.psy-hub .psy-card.done{background:#f1f5f9;box-shadow:none}
+.psy-hub .psy-name{color:#1e293b}
+.psy-hub .psy-card.done .psy-name{color:#64748b}
+.psy-hub .psy-no{color:#94a3b8}
+.psy-hub .psy-chk{color:#059669}
+.psy-hub .psy-tag{color:#4338ca;background:#e0e7ff}
+.psy-hub .psy-tab{background:#e2e8f0;color:#475569}
+.psy-hub .psy-tab:hover{background:#cbd5e1;color:#1e293b}
+.psy-hub .psy-tab b{color:#d97706}
+.psy-hub .psy-tab.on{background:#4f46e5;color:#fff}
+.psy-hub .psy-tab.on b{color:#fde68a}
+.psy-hub .psy-tabdesc,.psy-hub .q-sum,.psy-hub .psy-note,.psy-hub .psy-reset{color:#64748b}
+html.hp-dark body .psy-hub .psy-card:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;box-shadow:none}
+html.hp-dark body .psy-hub .psy-card:hover:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-card:focus-visible:not([data-hp-stage]):not([data-hp-stage] *){background:#2b3a55!important}
+html.hp-dark body .psy-hub .psy-card.done:not([data-hp-stage]):not([data-hp-stage] *){background:#172033!important}
+html.hp-dark body .psy-hub .psy-card.done .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#94a3b8!important}
+html.hp-dark body .psy-hub .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#f1f5f9!important}
+html.hp-dark body .psy-hub .psy-tab:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;color:#cbd5e1!important}
+html.hp-dark body .psy-hub .psy-tab.on:not([data-hp-stage]):not([data-hp-stage] *){background:#4f46e5!important;color:#fff!important}
+html.hp-dark body .psy-hub .psy-tag:not([data-hp-stage]):not([data-hp-stage] *){background:#312e81!important;color:#a5b4fc!important}
+html.hp-dark body .psy-hub .psy-tabdesc:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .q-sum:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-note:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-reset:not([data-hp-stage]):not([data-hp-stage] *){color:#94a3b8!important}"""
 
 # ───────────────────────── 공통 조각 ─────────────────────────
 def split_hub(s):
@@ -191,7 +238,7 @@ def stage_single(t, no, total):
 def stage_multi(t, no, total):
     return '''<div class="quiz-stage">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;font-weight:700">
-                <a href="/psy/" class="psy-back">← 전체 목록</a><span style="color:#94a3b8">여러 문항 테스트 %(no)02d / %(total)d</span>
+                <a href="/psy/#multi" class="psy-back">← 전체 목록</a><span style="color:#94a3b8">여러 문항 테스트 %(no)02d / %(total)d</span>
             </div>
             <h1 class="psy-h1">%(title)s</h1>
             <div id="p-load">
@@ -315,27 +362,35 @@ def build_test_page(kind, i, t, singles, multis, head0, share, tail0):
 def hub_cards(singles, multis):
     def card(p, no, t, tag):
         return ('<a class="psy-card" data-id="%s" href="%s" aria-label="%s 심리테스트 하기">'
-                '<i class="psy-dia" style="background:%s"></i><span class="psy-no">%02d</span>'
-                '<span class="psy-name">%s%s</span><span class="psy-chk" aria-hidden="true"></span></a>') % (
-                    p, url(p), e(t['title']), DOT[(no - 1) % len(DOT)], no, e(t['title']),
-                    ('<em class="psy-tag">%s</em>' % tag) if tag else '')
+                '<span class="psy-top"><i class="psy-dia" style="background:%s"></i><span class="psy-no">%02d</span>%s</span>'
+                '<span class="psy-name">%s</span><span class="psy-chk" aria-hidden="true"></span></a>') % (
+                    p, url(p), e(t['title']), DOT[(no - 1) % len(DOT)], no,
+                    ('<em class="psy-tag">%s</em>' % tag) if tag else '', e(t['title']))
     c1 = ''.join(card(pid('q', i), i + 1, t, '') for i, t in enumerate(singles))
     c2 = ''.join(card(pid('m', i), i + 1, t, '%d문항' % len(t['qs'])) for i, t in enumerate(multis))
     return c1, c2
 
 def hub_stage(singles, multis):
     c1, c2 = hub_cards(singles, multis)
-    return '''<div class="quiz-stage">
+    return '''<div class="quiz-stage psy-wide psy-hub">
             <div id="p-start" class="text-center py-8">
                 <div class="psy-hero" aria-hidden="true"><i style="background:#6366f1"></i><i style="background:#ec4899"></i><i style="background:#f59e0b"></i></div>
                 <h1 style="font-size:1.8rem;font-weight:900;margin-bottom:10px">심리테스트</h1>
-                <p style="color:#94a3b8;margin-bottom:6px;line-height:1.7">마음 가는 대로 골라 보세요. 정답은 없어요.<br>한 문제 테스트는 내가 고른 선택의 풀이가 먼저 나오고, 여러 문항 테스트는 끝까지 풀면 내 유형이 나와요.</p>
+                <p style="color:#64748b;margin-bottom:6px;line-height:1.7">마음 가는 대로 골라 보세요. 정답은 없어요.<br>한 문제 테스트는 내가 고른 선택의 풀이가 먼저 나오고, 여러 문항 테스트는 끝까지 풀면 내 유형이 나와요.</p>
                 <div class="psy-go-wrap"><button type="button" class="q-go" id="p-go" onclick="psyRandomStart()">아무 테스트나 시작하기</button></div>
-                <div class="psy-sub" style="margin-top:22px">한 문제로 보는 테스트 <b>%(n1)d</b>개 · 고르면 바로 풀이</div>
-                <div class="psy-grid" id="p-list">%(c1)s</div>
-                <div class="psy-sub" style="margin-top:22px">여러 문항 테스트 <b>%(n2)d</b>개 · 끝까지 풀면 결과</div>
-                <div class="psy-grid" id="p-list2">%(c2)s</div>
-                <p class="q-sum" id="p-sum" style="margin-top:12px">전체 %(n)d개</p>
+                <div class="psy-tabs" role="tablist" aria-label="테스트 종류">
+                    <button type="button" class="psy-tab on" id="p-tab1" role="tab" aria-selected="true" aria-controls="p-panel1" onclick="psyTab(1)">한 문제로 보는 테스트<b>%(n1)d</b></button>
+                    <button type="button" class="psy-tab" id="p-tab2" role="tab" aria-selected="false" aria-controls="p-panel2" onclick="psyTab(2)">여러 문항 테스트<b>%(n2)d</b></button>
+                </div>
+                <div id="p-panel1" role="tabpanel" aria-labelledby="p-tab1">
+                    <p class="psy-tabdesc">질문 하나에 보기를 고르면 바로 풀이가 나와요</p>
+                    <div class="psy-grid" id="p-list">%(c1)s</div>
+                </div>
+                <div id="p-panel2" role="tabpanel" aria-labelledby="p-tab2" class="hidden">
+                    <p class="psy-tabdesc">문항을 끝까지 풀면 내 유형이 나와요</p>
+                    <div class="psy-grid" id="p-list2">%(c2)s</div>
+                </div>
+                <p class="q-sum" id="p-sum" style="margin-top:14px">전체 %(n)d개</p>
                 <button type="button" class="psy-reset" onclick="psyResetDone()">해 본 표시 지우기</button>
                 <p class="psy-note">재미로 가볍게 즐기는 테스트예요. 의학적·심리학적 진단이나 검사가 아니고, 정답도 없어요.<br>푼 기록은 이 브라우저에만 저장돼요.</p>
             </div>
