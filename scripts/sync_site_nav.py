@@ -259,7 +259,7 @@ def normalize_header(t):
 #   벨 → 메뉴 → 다크모드 버튼이 같은 순간에 자리 잡게 한다(HP_THEME_HEAD 가 없는 페이지는 </head> 앞).
 #   nav-mega.js 를 고쳐 주소 뒤 ?v= 를 올릴 때는 아래 NAV_BOOT_V 만 바꾸고 이 스크립트를 한 번 돌리면 모든 페이지가 같이 바뀐다.
 NAV_BOOT_V = '20261226a'
-BELL_V = '20261213a'          # bell.js 주소 뒤 ?v= — footer-nav.js 가 늦게 불러오는 주소와 같게 둔다(같은 파일이라 캐시도 같이 씀)
+BELL_V = '20261226a'          # bell.js 주소 뒤 ?v= — footer-nav.js 가 늦게 불러오는 주소와 같게 둔다(같은 파일이라 캐시도 같이 씀)
 NAV_BOOT_RE = re.compile(r'[ \t]*<!-- NAV_BOOT_START.*?<!-- NAV_BOOT_END -->', re.S)
 
 
