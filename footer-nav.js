@@ -8,7 +8,7 @@
   try {
     if (!window.__hpbell && !document.getElementById('hpbell-js')) {
       var b = document.createElement('script');
-      b.id = 'hpbell-js'; b.src = '/bell.js?v=20261213a'; b.async = true;
+      b.id = 'hpbell-js'; b.src = '/bell.js?v=20261226a'; b.async = true;
       document.body.appendChild(b);
     }
   } catch (e) {}

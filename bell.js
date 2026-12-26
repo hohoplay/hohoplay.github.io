@@ -88,7 +88,7 @@
 
   var panel = document.createElement('div');
   panel.className = 'hpb-panel'; panel.hidden = true;
-  panel.innerHTML = '<div class="hpb-head"><b>🔔 최신 소식</b><a href="/blog/">전체 글 보기 →</a></div><div class="hpb-empty">불러오는 중...</div>';
+  panel.innerHTML = '<div class="hpb-head"><b>🔔 최신 소식</b></div><div class="hpb-empty">불러오는 중...</div>';
   document.body.appendChild(panel);
 
   var latest = '';
