@@ -217,7 +217,16 @@
   /* ───── 공개 함수 ───── */
   window.psyNext = function () { go(pickNextId(CFG.id)); };
   window.psyRandomStart = function () { go(pickNextId('')); };
-  window.psyBackToList = function () { location.href = BASE; };
+  window.psyBackToList = function () { location.href = BASE + (CFG.id && CFG.id.charAt(0) === 'm' ? '#multi' : ''); };
+  /* 허브 탭: 1 = 한 문제 테스트, 2 = 여러 문항 테스트 (두 목록 모두 HTML 에 들어 있고 하나만 보임) */
+  window.psyTab = function (n, keep) {
+    for (var k = 1; k <= 2; k++) {
+      var pn = $('p-panel' + k), tb = $('p-tab' + k);
+      if (pn) pn.classList.toggle('hidden', k !== n);
+      if (tb) { tb.classList.toggle('on', k === n); tb.setAttribute('aria-selected', k === n ? 'true' : 'false'); }
+    }
+    if (!keep && window.history && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.search + (n === 2 ? '#multi' : '')); } catch (e) {} }
+  };
   window.psyPrev = mPrev;
   window.psyRestart = function () { if (mcur) startMulti(mcur); else if (cur) startTest(cur); scrollToStage(); };
   window.psyResetDone = function () { done = {}; saveDone(); markHub(); };
@@ -250,7 +259,7 @@
   /* ───── 시작 ───── */
   function init() {
     loadDone();
-    if (MODE === 'hub') { markHub(); return; }
+    if (MODE === 'hub') { markHub(); if ($('p-tab1')) psyTab(location.hash === '#multi' ? 2 : 1, true); return; }
     var id = CFG.id || '', idx = Number(id.slice(1)) - 1;
     var single = id.charAt(0) === 'q';
     var files = single ? ['psy-tests.csv'] : ['psy-multi.csv', 'psy-multi-result.csv'];

@@ -141,6 +141,53 @@ a.psy-card{text-decoration:none}
 .psy-rel .n{font-size:14px;font-weight:900;color:#1e293b}
 .psy-rel .d{font-size:11.5px;font-weight:600;color:#64748b}
 @media(max-width:480px){.psy-rel{grid-template-columns:1fr}}
+/* 목록: 탭 + 테두리 없는 카드, 폭에 따라 2·4·5열 */
+.psy-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px auto 6px}
+.psy-tab{border:0;cursor:pointer;font-family:inherit;padding:10px 18px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:13.5px;font-weight:800;transition:.15s}
+.psy-tab:hover{background:#273449;color:#e2e8f0}
+.psy-tab b{color:#fbbf24;font-weight:900;margin-left:4px}
+.psy-tab.on{background:#4f46e5;color:#fff}
+.psy-tab.on b{color:#fde68a}
+.psy-tab:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px}
+.psy-tabdesc{font-size:12px;color:#94a3b8;margin:10px 0 14px;text-align:center}
+.psy-grid{max-width:none;gap:10px}
+.psy-card{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;padding:13px 12px 12px;min-height:86px;border:0;background:#1e293b}
+.psy-card:hover,.psy-card:focus-visible{border:0;background:#2b3a55}
+.psy-card.done{border:0;background:#172033}
+.psy-top{display:flex;align-items:center;gap:7px;width:100%;padding-right:30px;box-sizing:border-box}
+.psy-card .psy-tag{margin-left:2px;padding:1px 6px}
+.psy-card .psy-chk{position:absolute;top:12px;right:11px}
+.psy-card .psy-name{flex:0 0 auto;width:100%;font-size:13.5px}
+@media(min-width:560px){.psy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){
+.psy-wide{width:min(900px,calc(100vw - 48px));position:relative;left:50%;transform:translateX(-50%)}
+.psy-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+/* 목록 화면: 어두운 큰 사각형 없이 페이지 배경 위에 바로 (다크 모드는 theme.js 가 자동으로 어둡게 바꿔요) */
+.psy-hub{background:transparent;color:#1e293b;padding:8px 0;overflow:visible;border-radius:0}
+.psy-hub .psy-card{background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.12)}
+.psy-hub .psy-card:hover,.psy-hub .psy-card:focus-visible{background:#eef2ff;box-shadow:0 2px 8px rgba(79,70,229,.18)}
+.psy-hub .psy-card.done{background:#f1f5f9;box-shadow:none}
+.psy-hub .psy-name{color:#1e293b}
+.psy-hub .psy-card.done .psy-name{color:#64748b}
+.psy-hub .psy-no{color:#94a3b8}
+.psy-hub .psy-chk{color:#059669}
+.psy-hub .psy-tag{color:#4338ca;background:#e0e7ff}
+.psy-hub .psy-tab{background:#e2e8f0;color:#475569}
+.psy-hub .psy-tab:hover{background:#cbd5e1;color:#1e293b}
+.psy-hub .psy-tab b{color:#d97706}
+.psy-hub .psy-tab.on{background:#4f46e5;color:#fff}
+.psy-hub .psy-tab.on b{color:#fde68a}
+.psy-hub .psy-tabdesc,.psy-hub .q-sum,.psy-hub .psy-note,.psy-hub .psy-reset{color:#64748b}
+html.hp-dark body .psy-hub .psy-card:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;box-shadow:none}
+html.hp-dark body .psy-hub .psy-card:hover:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-card:focus-visible:not([data-hp-stage]):not([data-hp-stage] *){background:#2b3a55!important}
+html.hp-dark body .psy-hub .psy-card.done:not([data-hp-stage]):not([data-hp-stage] *){background:#172033!important}
+html.hp-dark body .psy-hub .psy-card.done .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#94a3b8!important}
+html.hp-dark body .psy-hub .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#f1f5f9!important}
+html.hp-dark body .psy-hub .psy-tab:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;color:#cbd5e1!important}
+html.hp-dark body .psy-hub .psy-tab.on:not([data-hp-stage]):not([data-hp-stage] *){background:#4f46e5!important;color:#fff!important}
+html.hp-dark body .psy-hub .psy-tag:not([data-hp-stage]):not([data-hp-stage] *){background:#312e81!important;color:#a5b4fc!important}
+html.hp-dark body .psy-hub .psy-tabdesc:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .q-sum:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-note:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-reset:not([data-hp-stage]):not([data-hp-stage] *){color:#94a3b8!important}
 </style>
 <script type="application/ld+json" id="psy-ld">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://hohoplaylab.com/"}, {"@type": "ListItem", "position": 2, "name": "심리테스트", "item": "https://hohoplaylab.com/psy/"}, {"@type": "ListItem", "position": 3, "name": "여행 가방 싸기", "item": "https://hohoplaylab.com/psy/q10/"}]}</script>
 </head>
@@ -378,7 +425,7 @@ a.psy-card{text-decoration:none}
             }
         </script>
         <script>window.PSY_CFG = { mode: 'test', id: 'q10', base: '/psy/', nq: 20, nm: 20 };</script>
-        <script src="/psy/psy-engine.js?v=20261226d"></script>
+        <script src="/psy/psy-engine.js?v=20261226e"></script>
     </main>
 
     <section style="max-width:56rem;margin:0 auto;padding:0 16px 24px">
