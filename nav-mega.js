@@ -24,7 +24,7 @@
   /* 분류 — 왼쪽 목록. h = 메뉴 링크 주소(앞쪽 / 와 쿼리 제외), 순서 = 오른쪽 격자 순서 */
   var MAIN = ['hoya-typing-rpg.html', 'hoya-proverb-typing.html', 'hoho-cherry-blossom-typing.html', 'hoho-typing-fps.html', 'hoho-racing.html', 'hoho-run.html', 'hoho-tile-match.html', 'jelly-pop-7.html', 'hoho-dash.html', 'word-puzzle-dungeon.html'];
   var MINI = ['mgame1.html', 'mgame2.html', 'mgame3.html', 'mgame4.html', 'mgame5.html', 'mgame6.html', 'mgame7.html', 'mgame8.html', 'mgame9.html', 'mgame10.html'];
-  var PLAY = ['fortune/', 'vote/', 'quiz/'];
+  var PLAY = ['fortune/', 'vote/', 'quiz/', 'psy/'];
   var CATS = [
     { n: '전체 게임', all: true },
     { n: '⌨️ 타자 게임', h: ['hoya-typing-rpg.html', 'hoya-proverb-typing.html', 'hoho-cherry-blossom-typing.html', 'hoho-typing-fps.html'] },
@@ -35,7 +35,7 @@
   ];
   var ORDER = MAIN.concat(MINI, PLAY);
   /* 사진이 없는 항목의 대체 이모지 + 색 */
-  var EMO = { 'fortune/': ['🔮', '#7c3aed'], 'vote/': ['🗳️', '#0ea5e9'], 'quiz/': ['🧠', '#f59e0b'] };
+  var EMO = { 'fortune/': ['🔮', '#7c3aed'], 'vote/': ['🗳️', '#0ea5e9'], 'quiz/': ['🧠', '#f59e0b'], 'psy/': ['💭', '#ec4899'] };
 
   var CSS = '' +
     '.nm-panel{width:min(880px,calc(100vw - 32px))!important;padding:0!important;max-height:calc(100vh - 100px)!important;overflow:hidden!important;border-radius:20px!important;box-shadow:0 24px 48px -12px rgba(15,23,42,.28)!important;z-index:60!important}' +
