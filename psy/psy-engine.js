@@ -1,4 +1,4 @@
-/* HOHO PLAY 심리테스트 엔진 (v20261226b)
+/* HOHO PLAY 심리테스트 엔진 (v20261226c)
  * 데이터는 같은 폴더의 CSV 파일 3개입니다. (엑셀·메모장에서 바로 고칠 수 있어요)
  *
  * 1) psy-tests.csv — 질문 1개 + 보기 4개 테스트 (보기마다 풀이가 나옴)
@@ -282,27 +282,25 @@
   window.psyResetDone = resetDone;
 
   function get(url) {
-    return fetch(url + '?v=20261226b', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); });
+    return fetch(url + '?v=20261226c', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); });
   }
   function init() {
     loadDone();
     var cfg = window.PSY_CFG || {};
     var base = cfg.base || '/psy/';
-    Promise.all([
-      get(base + 'psy-tests.csv'),
-      get(base + 'psy-multi.csv').catch(function () { return ''; }),
-      get(base + 'psy-multi-result.csv').catch(function () { return ''; })
-    ]).then(function (v) {
-      tests = toTests(parseCSV(v[0]));
-      if (v[1] && v[2]) multis = toMultis(parseCSV(v[1]), parseCSV(v[2]));
-      if (!tests.length && !multis.length) throw new Error('empty');
+    var missing = [];
+    function safe(name) { return get(base + name).catch(function () { missing.push(name); return ''; }); }
+    Promise.all([safe('psy-tests.csv'), safe('psy-multi.csv'), safe('psy-multi-result.csv')]).then(function (v) {
+      try { if (v[0]) tests = toTests(parseCSV(v[0])); } catch (e) { missing.push('psy-tests.csv'); }
+      try { if (v[1] && v[2]) multis = toMultis(parseCSV(v[1]), parseCSV(v[2])); } catch (e) { missing.push('psy-multi.csv'); }
       renderList();
-      var go = $('p-go'); if (go) go.disabled = false;
+      // 한쪽 파일만 못 불러온 경우, 그 목록 자리에 어떤 파일이 문제인지 알려 줘요(운영자 확인용)
+      var msg = function (names) { return '<p style="grid-column:1/-1;color:#fca5a5;font-size:13px;text-align:center;line-height:1.6">테스트를 불러오지 못했어요. 잠시 후 새로고침해 주세요.<br><span style="font-size:11px;color:#94a3b8">(' + names + ' 파일 확인)</span></p>'; };
+      if (!tests.length) $('p-list').innerHTML = msg('psy-tests.csv');
+      if (!multis.length && $('p-list2')) $('p-list2').innerHTML = msg('psy-multi.csv · psy-multi-result.csv');
+      var go = $('p-go'); if (go) go.disabled = !(tests.length || multis.length);
       var qs = new URLSearchParams(location.search).get('t');
       if (qs && byId(qs)) startAny(qs);
-    }).catch(function () {
-      var l = $('p-list');
-      if (l) l.innerHTML = '<p style="grid-column:1/-1;color:#fca5a5;font-size:13px;text-align:center">테스트를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
     });
   }
   init();
