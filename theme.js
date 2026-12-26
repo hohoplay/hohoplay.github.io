@@ -18,6 +18,7 @@
     /^\/(fortune|dream)\//,                                         // 운세
     /^\/(game|vote)\/(index\.html)?$/,                              // 게임 목록·투표
     /^\/quiz\/([a-z]+\/)?(index\.html)?$/,                          // 상식테스트(허브 /quiz/ 와 주제별 /quiz/general/ 등)
+    /^\/psy\/([a-z0-9]+\/)?(index\.html)?$/,                                           // 심리테스트
     /^\/(mgame\d+|hoya-typing-rpg|hoho-typing-fps|hoho-tile-match|word-puzzle-dungeon|jelly-pop-7|hoya-proverb-typing|hoho-run|hoho-racing|hoho-dash|hoho-cherry-blossom-typing)\.html$/   // 게임 페이지
   ];
   var ok = false;
