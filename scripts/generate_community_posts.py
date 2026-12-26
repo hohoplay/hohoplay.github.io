@@ -66,6 +66,14 @@ CATEGORIES = ["공지사항", "업데이트", "게임소개", "호호 매거진"
 # 시점에 카테고리만 보고 자동으로 noindex를 넣어서, 매번 수동으로 찾아 고칠 필요가 없게 한다.
 NOINDEX_CATEGORIES = {"공지사항", "업데이트"}
 
+# [ADD] 2026-12-26: 공지사항·업데이트 글에서 지울 댓글 칸(💬 댓글 박스)과 댓글 스크립트(loadComments·submitComment 및 맨 아래 호출)
+_COMMENT_BOX_RE = re.compile(
+    r'[ \t]*<div style="padding:20px;background:#fff;border:1px solid #f1f5f9;border-radius:20px;margin-top:24px">\s*'
+    r'<div[^>]*>💬 댓글</div>.*?<div id="cmt-list"[^>]*>\s*<div[^>]*>[^<]*</div>\s*</div>\s*</div>[ \t]*\n?',
+    re.S,
+)
+_COMMENT_JS_RE = re.compile(r'[ \t]*async function loadComments\(\).*?\n {8}loadComments\(\);[ \t]*\n', re.S)
+
 # [ADD] 2026-09-21: 매거진 카테고리 전체 글 목록을, ?board=magazine 같은
 # 쿼리스트링이 아니라 실제 정적 파일이 있는 주소로도 제공하기 위해 추가.
 # 이 슬러그는 한 번 정해지면 이후 매거진 글이 계속 늘어나도 파일 안의 목록
@@ -799,6 +807,24 @@ def render_post_html(template, post, magazine_titles=None, post_lanes=None):
                 file=sys.stderr,
             )
     else:
+        # [ADD] 2026-12-26: 공지사항·업데이트 글에서는 댓글 칸(입력창·목록)과 댓글 불러오기/등록 스크립트를
+        # 뺀다(대표님 요청). 공유 버튼은 그대로 둔다. 템플릿은 건드리지 않고 생성 시점에만 지운다.
+        # 못 찾으면 조용히 넘어가지 않고 로그를 남긴다.
+        if post.get("category") in NOINDEX_CATEGORIES:
+            html_out, box_removed = _COMMENT_BOX_RE.subn("", html_out)
+            html_out, js_removed = _COMMENT_JS_RE.subn("", html_out)
+            if box_removed != 1 or js_removed != 1:
+                print(
+                    f"⚠️ {post['id']}: 댓글 칸 제거가 완전하지 않습니다 (칸 {box_removed}곳, 스크립트 {js_removed}곳 제거 — 템플릿 확인 필요).",
+                    file=sys.stderr,
+                )
+            # [ADD] 2026-12-26: 공지사항·업데이트 글 머리의 조회수("👁 숫자")는 화면에서만 숨긴다.
+            # 조회수 집계(Worker 호출)는 그대로 두므로 숫자는 계속 쌓인다.
+            _vc_old = '<span id="page-view-count" style="display:inline-flex;'
+            if html_out.count(_vc_old) == 1:
+                html_out = html_out.replace(_vc_old, '<span id="page-view-count" style="display:none;')
+            else:
+                print(f"⚠️ {post['id']}: 조회수 표시를 숨기지 못했습니다 (템플릿 확인 필요).", file=sys.stderr)
         html_out = re.sub(r'[ \t]*<!-- HH_SOCIAL_(?:START\b[^>]*|END) -->[ \t]*\n?', "", html_out)
 
     # [ADD] 2026-10-06: 공지사항/업데이트 글은 생성 시점에 canonical 태그 바로 다음 줄에
