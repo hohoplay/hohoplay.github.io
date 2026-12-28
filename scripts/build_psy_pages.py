@@ -3,8 +3,8 @@
 """
 build_psy_pages.py — 심리테스트 정적 페이지를 CSV에서 한 번에 만들어 줍니다.
 
-  psy/psy-tests.csv         한 문제 테스트 (20개)  → psy/q01/ ~ psy/q20/
-  psy/psy-multi.csv         여러 문항 테스트 (20개) → psy/m01/ ~ psy/m20/
+  psy/psy-tests.csv         한 문제 테스트 (처음 20개, 이후 매주 1개씩 늘어남) → psy/q01/ ~
+  psy/psy-multi.csv         여러 문항 테스트 (처음 20개, 이후 매주 1개씩 늘어남) → psy/m01/ ~
   psy/psy-multi-result.csv  여러 문항 결과 유형
 
 하는 일
@@ -28,8 +28,8 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PSY = os.path.join(ROOT, 'psy')
 SITE = 'https://hohoplaylab.com'
-VERSION = '1.0.0'
-UPDATED = '2026-12-26'
+VERSION = '1.1.0'
+UPDATED = '2026-12-28'
 ENGINE_V = '20261226e'
 
 e = lambda s: html.escape(s, quote=True)
@@ -46,22 +46,25 @@ def load():
         if not r.get('title') or not r.get('question'):
             continue
         opts = [(r['o%d' % n].strip(), r['t%d' % n].strip()) for n in range(1, 5) if (r.get('o%d' % n) or '').strip()]
-        singles.append({'title': r['title'].strip(), 'question': r['question'].strip(), 'opts': opts})
+        descs = [(r.get('d%d' % n) or '').strip() for n in range(1, 5) if (r.get('o%d' % n) or '').strip()]
+        singles.append({'title': r['title'].strip(), 'question': r['question'].strip(), 'opts': opts, 'descs': descs})
     order, M = [], {}
     for r in read_csv('psy-multi.csv'):
         tid = r['tid']
         if tid not in M:
-            M[tid] = {'title': r['title'].strip(), 'intro': r['intro'].strip(), 'qs': [], 'types': {}}
+            M[tid] = {'title': r['title'].strip(), 'intro': r['intro'].strip(), 'qs': [], 'types': {}, 'tdesc': {}}
             order.append(tid)
         M[tid]['qs'].append((int(r['no'] or 0), r['question'].strip()))
     for r in read_csv('psy-multi-result.csv'):
         if r['tid'] in M:
             M[r['tid']]['types'][r['type'].strip().upper()] = r['name'].strip()
+            M[r['tid']]['tdesc'][r['type'].strip().upper()] = (r.get('desc') or '').strip()
     multis = []
     for tid in order:
         m = M[tid]
         m['qs'] = [q for _, q in sorted(m['qs'])]
         m['names'] = [m['types'][k] for k in ('A', 'B', 'C') if k in m['types']]
+        m['descs'] = [m['tdesc'].get(k, '') for k in ('A', 'B', 'C') if k in m['types']]
         multis.append(m)
     return singles, multis
 
@@ -124,6 +127,9 @@ a.psy-card{text-decoration:none}
 .psy-list a:hover{text-decoration:underline}
 .psy-list .sub{display:block;font-size:12.5px;color:#64748b;margin-top:1px}
 .psy-ol{margin:8px 0 4px;padding-left:22px;font-size:14.5px;line-height:1.85;color:#475569}
+.psy-shot{margin:12px 0 6px;max-width:440px;pointer-events:none;user-select:none}
+.psy-shot-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;font-weight:700;color:#94a3b8}
+.psy-shot-n{font-size:12px;color:#94a3b8;margin:12px 0 0;text-align:center;font-weight:700}
 .psy-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .psy-chips span{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#eef2ff;border:1px solid #e0e7ff;font-size:13px;font-weight:800;color:#3730a3}
 .psy-chips i{display:block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg)}
@@ -278,6 +284,33 @@ def related(kind, i, singles, multis):
         out.append(('이런 테스트도 있어요', pid(other_kind, k), other[k]['title']))
     return out
 
+def shot_html(kind, i, t, singles, multis):
+    """실제 결과 화면(psy-res 카드)을 그대로 쓴 정적 HTML 미리보기 — 글자는 이미지가 아니라 HTML."""
+    if kind == 'q':
+        o, tp = t['opts'][0]
+        d = (t.get('descs') or [''])[0]
+        rest = len(t['opts']) - 1
+        lead = '보기를 고르면 이런 화면이 나와요. 아래는 ①번 보기를 골랐을 때의 예시예요.'
+        h = ('<div class="quiz-stage psy-shot" role="img" aria-label="결과 화면 예시">'
+             '<div class="psy-shot-h"><span>한 문제 테스트</span><span>결과 예시</span></div>'
+             '<div class="psy-res mine"><div class="psy-res-h"><span class="psy-res-badge">내가 고른 선택</span><b>① %s</b></div>'
+             '<p class="psy-res-o">“%s”</p><p class="psy-res-d">%s</p></div>'
+             '<p class="psy-shot-n">나머지 %d개 선택의 풀이도 이어서 볼 수 있어요</p></div>') % (e(tp), e(o), e(d), rest)
+        return h, lead
+    n = len(t['qs'])
+    a = (n + 1) // 2; r = n - a; b = (r + 1) // 2; c = r - b
+    cnts = [a, b, c][:len(t['names'])]
+    rows = ''.join('<div class="psy-dist-row"><span class="psy-dist-n">%s</span><span class="psy-dist-bar"><i style="width:%d%%;background:%s"></i></span><span class="psy-dist-v">%d/%d</span></div>'
+                   % (e(nm), round(cnts[k] / n * 100), DOT[k % len(DOT)], cnts[k], n) for k, nm in enumerate(t['names']))
+    d = (t.get('descs') or [''])[0]
+    lead = '마지막 문항까지 풀면 이런 화면이 나와요. 아래는 첫 번째 유형이 나온 경우의 예시예요.'
+    h = ('<div class="quiz-stage psy-shot" role="img" aria-label="결과 화면 예시">'
+         '<div class="psy-shot-h"><span>여러 문항 테스트</span><span>결과 예시</span></div>'
+         '<div class="psy-res mine"><div class="psy-res-h"><span class="psy-res-badge">나의 결과</span><b>%s</b></div><p class="psy-res-d">%s</p></div>'
+         '<div class="psy-dist" aria-label="내 선택 분포 예시">%s</div>'
+         '<p class="psy-shot-n">유형별로 몇 번 골랐는지도 함께 볼 수 있어요</p></div>') % (e(t['names'][0]), e(d), rows)
+    return h, lead
+
 def page_text(kind, i, t, singles, multis):
     total = len(singles) + len(multis)
     title = t['title']
@@ -299,6 +332,7 @@ def page_text(kind, i, t, singles, multis):
         kind_label = '여러 문항 테스트'
         faq1 = ('Q. 결과는 어떻게 정해지나요?', '문항마다 보기 3개가 각각 A·B·C 유형에 연결되어 있고, 끝까지 풀었을 때 가장 많이 고른 유형이 내 결과예요. 두 유형이 같은 횟수라면 나중에 고른 쪽 유형을 보여 줘요.')
         desc = '『%s』 심리테스트 — %d개 문항을 끝까지 풀면 %s 중 내 유형이 나와요. %s 로그인 없이 바로 해 볼 수 있어요.' % (title, n, '·'.join(names), t['intro'])
+    shot, shot_lead = shot_html(kind, i, t, singles, multis)
     chips = '<div class="psy-chips">%s</div>' % ''.join('<span><i style="background:%s"></i>%s</span>' % (DOT[k % len(DOT)], e(nm)) for k, nm in enumerate(names))
     rel = ''.join('<a href="%s"><span class="n">%s</span><span class="d">%s</span></a>' % (url(p), e(tt), e(lbl)) for lbl, p, tt in related(kind, i, singles, multis))
     faq_items = [faq1,
@@ -313,6 +347,9 @@ def page_text(kind, i, t, singles, multis):
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:22px">이렇게 진행돼요</h2>
 <p %(P)s>%(how)s</p>
 %(listing)s
+<h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:22px">이런 결과 화면이 나와요</h2>
+<p %(P)s>%(shot_lead)s</p>
+%(shot)s
 <h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:22px">결과 유형 미리보기</h2>
 <p %(P)s>풀이에서 만나게 될 유형 이름이에요. 어떤 설명이 붙어 있는지는 직접 해 보고 확인해 보세요.</p>
 %(chips)s
@@ -327,7 +364,7 @@ def page_text(kind, i, t, singles, multis):
 <div class="space-y-4">%(faq)s</div>
 </div>
 <div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">%(ver)s</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v%(ver)s · %(upd)s</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">『%(title)s』 테스트 페이지를 새로 열었어요. %(kind)s이고, 로그인 없이 바로 해 볼 수 있어요.</li></ul></div></div>
-</div>''' % {'P': P, 'lead': e(lead), 'how': e(how), 'listing': listing, 'chips': chips, 'rel': rel, 'total': total, 'faq': faq,
+</div>''' % {'P': P, 'lead': e(lead), 'how': e(how), 'listing': listing, 'chips': chips, 'shot': shot, 'shot_lead': e(shot_lead), 'rel': rel, 'total': total, 'faq': faq,
              'ver': VERSION, 'upd': UPDATED, 'title': e(title), 'kind': kind_label}
     return desc, body
 
@@ -434,6 +471,9 @@ def build_hub(singles, multis, hub):
     main = re.sub(r'<div class="r"><span class="g">전체 목록</span>.*?</div></div>', lambda m: toc, main, count=1, flags=re.S) if 'href="#hp-all"' in main else \
         main.replace('<div class="r"><span class="g">공략·FAQ</span>', toc + '<div class="r"><span class="g">공략·FAQ</span>', 1)
     main = main.replace('id="hp-s5" style="margin-top:0px"', 'id="hp-s5" style="margin-top:30px"')
+    # 소개 문단의 개수는 테스트가 늘어도 맞도록 매번 다시 쓴다
+    main = re.sub(r'테스트는 모두 \d+개예요\. 한 문제 테스트 \d+개는 질문 1개에 보기 4개, 여러 문항 테스트 \d+개는 (\d+)~(\d+)문항에',
+                  lambda m: '테스트는 모두 %d개예요. 한 문제 테스트 %d개는 질문 1개에 보기 4개, 여러 문항 테스트 %d개는 %d~%d문항에' % (total, len(singles), len(multis), qmin, qmax), main, count=1)
     cfg = "window.PSY_CFG = { mode: 'hub', base: '/psy/', nq: %d, nm: %d };" % (len(singles), len(multis))
     main = re.sub(r"window\.PSY_CFG = \{[^}]*\};", lambda m: cfg, main)
     main = re.sub(r'/psy/psy-engine\.js\?v=\d+[a-z]?', '/psy/psy-engine.js?v=' + ENGINE_V, main)
