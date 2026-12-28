@@ -1841,7 +1841,7 @@ def style():
 body{font-family:'Noto Sans KR',sans-serif;background:#f8f9ff;color:#333;padding:16px}
 .wrap{max-width:720px;margin:auto}
 .hero{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:18px;padding:36px 24px;text-align:center;margin-bottom:22px}
-.hero h1{font-size:26px;margin-bottom:8px}
+.hero h2{font-size:26px;margin-bottom:8px}
 .hero p{opacity:.85;font-size:15px}
 .card{background:#fff;border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
 .card p{font-size:15px;line-height:1.85;color:#444}
@@ -2374,6 +2374,159 @@ def _first_sent(t):
     return parts[0].strip()
 
 
+# ══════════════════════════════════════════════════════════════════
+# 🃏 오늘의 명언 × 타로 카드 (2026-12-28)
+#  명언 카테고리(인생·성장·도전·인내·관계)에 어울리는 메이저 아르카나를 코드가 고른다(같은 명언은 늘 같은 카드).
+#  카드 이름은 호호플레이 타로 해설 페이지로, 하단 버튼은 '오늘의 한 장' 도구로 연결한다. 주소가 바뀌면 아래 두 줄만 고친다.
+# ══════════════════════════════════════════════════════════════════
+TAROT_CARDS_URL = "https://hohoplaylab.com/fortune/tarot-cards/"   # 타로 카드 78장 해설(해석 탭)
+TAROT_TODAY_URL = "https://hohoplaylab.com/fortune/"               # '오늘의 한 장' 뽑기 — 정확한 주소를 알려 주시면 이 줄만 바꾸세요
+
+# 번호: (번호, 한글 이름, 영문 이름, 키워드, 그림 설명, 명언과 이어지는 문장)
+_TAROT = {
+    0:  ("0",   "바보",           "The Fool",          "새로운 출발",
+         "작은 짐을 멘 인물이 절벽 끝에서 하늘을 보며 첫걸음을 내딛는 모습",
+         "이 명언이 가리키는 방향은 결과를 전부 계산하기 전에 먼저 한 걸음을 내딛는 가벼운 용기와 닿아 있습니다."),
+    1:  ("1",   "마법사",         "The Magician",      "의지와 실행",
+         "탁자 위에 네 가지 도구를 펼쳐 놓고 한 손은 하늘, 한 손은 땅을 가리키는 모습",
+         "이 명언이 가리키는 방향은 이미 가진 것을 모아 실제 행동으로 옮기는 힘과 같습니다."),
+    3:  ("3",   "여황제",         "The Empress",       "돌봄과 풍요",
+         "풍성한 자연 속에 편안히 앉아 있는 인물의 모습",
+         "이 명언이 가리키는 방향은 관계와 삶을 정성껏 가꾸고 돌보는 따뜻한 힘과 닿아 있습니다."),
+    6:  ("6",   "연인",           "The Lovers",        "선택과 관계",
+         "두 사람이 서로를 마주 보고 그 위에서 천사가 지켜보는 모습",
+         "이 명언이 가리키는 방향은 마음이 향하는 쪽을 솔직하게 고르고 관계를 맺어 가는 일과 같습니다."),
+    7:  ("7",   "전차",           "The Chariot",       "의지와 전진",
+         "서로 다른 두 마리 스핑크스를 이끌고 앞으로 나아가는 전차 위의 인물",
+         "이 명언이 가리키는 방향은 서로 다른 힘을 하나의 방향으로 모아 나아가는 추진력과 닿아 있습니다."),
+    8:  ("8",   "힘",             "Strength",          "부드러운 용기",
+         "사자를 힘으로 누르지 않고 부드럽게 어루만지는 여인의 모습",
+         "이 명언이 가리키는 방향은 거친 감정을 억누르지 않고 부드럽게 다스리며 계속 나아가는 내면의 힘과 같습니다."),
+    9:  ("9",   "은둔자",         "The Hermit",        "성찰과 지혜",
+         "산 위에서 등불을 들고 길을 비추는 노인의 모습",
+         "이 명언이 가리키는 방향은 혼자 있는 시간에 얻은 통찰을 등불 삼아 자기 길을 찾는 일과 닿아 있습니다."),
+    10: ("10",  "운명의 수레바퀴", "Wheel of Fortune",  "변화와 순환",
+         "하늘과 땅 사이에서 쉬지 않고 돌아가는 커다란 수레바퀴",
+         "이 명언이 가리키는 방향은 오르내림이 돌고 돈다는 흐름을 받아들이고 때를 기다리는 태도와 같습니다."),
+    12: ("12",  "매달린 사람",    "The Hanged Man",    "멈춤과 관점 전환",
+         "거꾸로 매달려 있으면서도 평온한 얼굴을 한 인물의 모습",
+         "이 명언이 가리키는 방향은 잠시 멈추고 관점을 바꿔 보며 기다리는 인내와 닿아 있습니다."),
+    14: ("14",  "절제",           "Temperance",        "균형과 조율",
+         "두 개의 잔 사이로 물을 옮겨 따르는 천사의 모습",
+         "이 명언이 가리키는 방향은 서두르지 않고 균형을 맞춰 가는 꾸준한 조율과 같습니다."),
+    17: ("17",  "별",             "The Star",          "희망과 회복",
+         "밤하늘의 별 아래에서 물을 길어 땅과 연못에 붓는 인물의 모습",
+         "이 명언이 가리키는 방향은 힘든 시간 뒤에도 다시 희망을 길어 올리는 회복과 닿아 있습니다."),
+    19: ("19",  "태양",           "The Sun",           "기쁨과 성취",
+         "커다란 태양 아래에서 말을 타고 환하게 웃는 아이의 모습",
+         "이 명언이 가리키는 방향은 스스로 걸어온 길을 긍정하고 밝은 쪽으로 나아가는 마음과 같습니다."),
+    21: ("21",  "세계",           "The World",         "완성과 다음 단계",
+         "화환 안에서 춤추는 인물과 그 둘레의 네 존재",
+         "이 명언이 가리키는 방향은 한 과정을 마무리하고 다음 단계로 이어 가는 완성의 흐름과 같습니다."),
+}
+_TAROT_BY_CAT = {
+    "인생": [10, 21, 9, 14, 17],
+    "성장": [0, 1, 17, 19, 9],
+    "도전": [7, 1, 0, 8],
+    "인내": [8, 12, 14, 9],
+    "관계": [6, 14, 3, 19],
+}
+_RAINBOW = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#6366f1", "#a855f7"]
+
+
+def _mk(i):
+    """이모티콘 대신 쓰는 무지개색 ●/◆ 아이콘."""
+    return (f'<span style="color:{_RAINBOW[i % len(_RAINBOW)]};font-size:0.9em;margin-right:6px">'
+            f'{"●" if i % 2 == 0 else "◆"}</span>')
+
+
+def _quote_section_h2(idx, text):
+    return (f'<h2 style="font-size:16px;font-weight:700;color:#4c1d95;margin:1.8rem 0 .8rem;line-height:1.6">'
+            f'{_mk(idx)}{text}</h2>')
+
+
+def pick_tarot_for_quote(quote_text, category):
+    """명언 → 어울리는 메이저 아르카나 한 장. 같은 명언은 항상 같은 카드."""
+    import zlib
+    pool = _TAROT_BY_CAT.get(str(category), _TAROT_BY_CAT["인생"])
+    key = pool[zlib.crc32(str(quote_text).encode("utf-8")) % len(pool)]
+    return _TAROT[key]
+
+
+def tarot_block_html(quote_text, category, author_ko, unsure):
+    num, kr, en, kw, pic, connect = pick_tarot_for_quote(quote_text, category)
+    link = (f'<a href="{TAROT_CARDS_URL}" target="_blank" rel="noopener" '
+            f'style="color:#6d28d9;font-weight:800;text-decoration:underline">{num}번 {kr} ({en})</a>')
+    return (
+        '<div style="margin:0 0 1.2rem;padding:14px 16px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;'
+        'font-size:14px;line-height:2.0;color:#374151;word-break:keep-all">'
+        f'<p style="margin:0 0 .6rem;font-size:15px">메이저 아르카나 {link}</p>'
+        f'<p style="margin:0 0 .6rem">카드의 키워드는 \'{kw}\'입니다. 그림에는 {pic}이 담겨 있습니다.</p>'
+        f'<p style="margin:0 0 .6rem">{connect}</p>'
+        '<p style="margin:0;font-size:12px;color:#6b7280">타로는 미래를 확정하는 도구가 아니라 생각을 정리하는 도구입니다. '
+        '카드와 명언의 연결은 재미로 참고하는 해석입니다.</p></div>')
+
+
+def tarot_cta_html():
+    return (
+        '<div style="max-width:660px;margin:1.4em auto;background:linear-gradient(135deg,#faf5ff,#f3e8ff);'
+        'border:1px solid #e9d5ff;border-radius:16px;padding:16px 20px;font-family:\'Noto Serif KR\',Georgia,serif">'
+        f'<p style="margin:0 0 .5em;font-size:16px;font-weight:700;color:#4c1d95">{_mk(6)}오늘의 한 장 뽑아 보기</p>'
+        '<p style="margin:0 0 .9em;font-size:14px;line-height:1.9;color:#374151;word-break:keep-all">'
+        '오늘의 명언에서 어울리는 카드를 봤다면, 이번에는 직접 한 장을 골라 보세요. '
+        '부채꼴로 펼쳐진 카드에서 마음이 가는 한 장을 고르면 오늘의 메시지를 확인할 수 있습니다.</p>'
+        f'<a href="{TAROT_TODAY_URL}" target="_blank" rel="noopener" '
+        'style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-size:14px;font-weight:700;'
+        'padding:10px 20px;border-radius:12px">오늘의 한 장 뽑으러 가기</a>'
+        f'<a href="{TAROT_CARDS_URL}" target="_blank" rel="noopener" '
+        'style="display:inline-block;margin-left:8px;color:#6d28d9;font-size:13px;font-weight:700;text-decoration:underline">'
+        '타로 카드 78장 해설 보기</a></div>')
+
+
+def _en_study_chunks(q_en):
+    """영어 명언을 의미 단위로 쪼갠다(쉼표·접속어 기준). CSV의 en_chunks 열이 있으면 그것을 우선 사용."""
+    import re as _r
+    t = str(q_en or "").strip()
+    if not t or t == "nan":
+        return []
+    parts = _r.split(r"(?<=[,;:])\s+|\s+(?=(?:but|and|that|because|when|if|than|while|which|so)\b)", t)
+    parts = [x.strip(" ,;:") for x in parts if x and x.strip(" ,;:")]
+    return parts if len(parts) >= 2 else []
+
+
+def en_study_html(quote_en, en_note, en_chunks_csv=""):
+    q = str(quote_en or "").strip()
+    if not q or q == "nan":
+        return ""
+    rows = []
+    if en_chunks_csv:
+        for it in [x.strip() for x in en_chunks_csv.split("|") if "=" in x]:
+            a, b = it.split("=", 1)
+            rows.append((a.strip(), b.strip()))
+    else:
+        rows = [(c, "") for c in _en_study_chunks(q)]
+    chunk_html = ""
+    if rows:
+        lis = "".join(
+            f'<li style="margin:0 0 4px"><b style="color:#4c1d95">{a}</b>' + (f' — {b}' if b else '') + '</li>'
+            for a, b in rows)
+        chunk_html = ('<p style="font-size:12px;font-weight:700;color:#7c3aed;margin:.8rem 0 4px">문장 쪼개어 읽기</p>'
+                      f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.9;color:#374151">{lis}</ul>')
+    voc = ""
+    if en_note:
+        items = [x.strip() for x in en_note.split("|") if "=" in x]
+        lis = "".join(
+            f'<li style="margin:0 0 4px"><b style="color:#4c1d95">{x.split("=",1)[0].strip()}</b>'
+            f' — {x.split("=",1)[1].strip()}</li>' for x in items)
+        if lis:
+            voc = ('<p style="font-size:12px;font-weight:700;color:#7c3aed;margin:.8rem 0 4px">핵심 단어와 표현</p>'
+                   f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.9;color:#374151">{lis}</ul>')
+    return ('<div style="margin:0 0 1.2rem;padding:14px 16px;background:#faf8ff;border-left:3px solid #c4b5fd;'
+            'border-radius:0 8px 8px 0;word-break:keep-all">'
+            f'<p style="font-size:15px;font-weight:700;color:#1f2937;line-height:1.7;margin:0">{q}</p>'
+            f'{chunk_html}{voc}</div>')
+
+
 def build_quote_post(today_str):
     """실존 명언 기반 정보성 스토리텔링 포스트 — 1,000자 이상, 출처·의미·배경·적용 포함"""
     (quote, quote_en, author_ko, author_en, birth, profession, meaning, background, apply_, category,
@@ -2517,6 +2670,19 @@ def build_quote_post(today_str):
     _faq_items = [(_q1_var, _a1), (_q2_var, _a2), (_q3_var, _a3)]
     faq_html = ""   # [2026-12-28] 자주 묻는 질문 삭제
 
+    # ── [2026-12-28] 영어로 읽기 · 타로 카드 · 인물 이야기 ──
+    _en_chunks_csv = ""
+    try:
+        _kst0 = now_kst()
+        _row0 = fortune_quotes.iloc[(_kst0.month * 100 + _kst0.day) % len(fortune_quotes)]
+        _v0 = _row0.get("en_chunks", "")
+        _en_chunks_csv = "" if str(_v0) == "nan" else str(_v0).strip()
+    except Exception:
+        _en_chunks_csv = ""
+    en_study = en_study_html(quote_en, en_note, _en_chunks_csv)
+    tarot_html = tarot_block_html(quote, category, author_ko, unsure)
+    bio_p = f"<p>{bio}</p>" if bio else ""
+
     content = f"""{style()}
 <style>
 .qc-page {{
@@ -2571,7 +2737,7 @@ def build_quote_post(today_str):
 
     <!-- 헤더 -->
     <div class="qc-date">{today_str} · {category}</div>
-    <h1 class="qc-title">📖 오늘의 명언</h1>
+    <h2 class="qc-title">📖 오늘의 명언</h2>
     <p class="qc-sub">{author_ko}{("의 말로 전해지는 한 줄" if unsure else (("이" if (ord(author_ko[-1]) - 0xAC00) % 28 != 0 else "가") + " 오늘 당신에게 건네는 한 줄"))}</p>
     <div class="qc-rule">&middot; &middot; &middot;</div>
 
@@ -2593,8 +2759,7 @@ def build_quote_post(today_str):
         <span style="font-size:16px;font-weight:700;color:#4c1d95">{author_ko}</span>
         <span style="font-size:12px;color:#9d8bc7;margin-left:8px">{author_en} · {birth}</span>
       </p>
-      <p style="font-size:13px;color:#6b7280;margin:0 0 0.6rem">{profession}</p>
-      {bio_html}
+      <p style="font-size:13px;color:#6b7280;margin:0">{profession}</p>
     </div>
 
     <!-- 명언 원문 — 1번만 -->
@@ -2603,7 +2768,6 @@ def build_quote_post(today_str):
                 line-height:1.9;margin:0 0 8px">
         ❝ {quote} ❞
       </p>
-      <p style="font-size:12px;color:#9ca3af;line-height:1.6;margin:0">{quote_en}</p>
     </div>
     {unsure_html}
 
@@ -2611,9 +2775,16 @@ def build_quote_post(today_str):
 
     <!-- 본문 — 하나의 흐름 -->
     <div class="qc-body">
+      {_quote_section_h2(0, "이 말의 뜻")}
       <p>{meaning}</p>
+      {_quote_section_h2(1, "영어로 읽어 보기")}
+      {en_study}
+      {_quote_section_h2(2, "명언과 어울리는 타로 카드")}
+      {tarot_html}
+      {_quote_section_h2(3, author_ko + " 이야기")}
+      {bio_p}
       <p>{context_txt}</p>
-      {en_html}
+      {_quote_section_h2(4, "오늘 적용해 보기")}
       <p>{apply_}</p>
       <p>{emotion}</p>
       <p>{comfort}</p>
@@ -2638,6 +2809,8 @@ def build_quote_post(today_str):
   </div>
 
   <!-- 관련 콘텐츠 링크 -->
+  {tarot_cta_html()}
+
   {related_content_links("오늘의명언")}
 
   {comment_prompt("quote")}
@@ -3436,7 +3609,7 @@ def build_zodiac_post(z, today_str):
     content = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h1>{z['emoji']} {z['kr']} 오늘의 운세</h1>
+    <h2>{z['emoji']} {z['kr']} 오늘의 운세</h2>
     <p>{today_sync} · {z['date']}</p>
     <div style="margin-top:10px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700">
@@ -3827,7 +4000,7 @@ def build_chinese_post(c, today_str):
     content = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#f59e0b,#92400e)">
-    <h1>{c['emoji']} {c['kr']} 오늘의 운세</h1>
+    <h2>{c['emoji']} {c['kr']} 오늘의 운세</h2>
     <p>{today_sync} · {', '.join(map(str, c['years']))}</p>
     <div style="margin-top:10px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700">
@@ -4769,7 +4942,7 @@ def build_zodiac_weekly_post(today_str, combine=False):
         content_html = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h1>📅 {z['emoji']} {z['kr']} 주간운세</h1>
+    <h2>📅 {z['emoji']} {z['kr']} 주간운세</h2>
     <p>{week_range} · {z['date']}</p>
     <div style="margin-top:8px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:3px 12px;border-radius:20px;font-size:12px">{signal}</div>
@@ -4840,7 +5013,7 @@ def build_zodiac_weekly_post(today_str, combine=False):
         content_c = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h1>📅 12별자리 주간운세</h1>
+    <h2>📅 12별자리 주간운세</h2>
     <p>{week_range} · {week_label}</p>
   </div>
 
@@ -5197,7 +5370,7 @@ def build_chinese_monthly_post(today_str, combine=False):
         content_html = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)">
-    <h1>🌙 {c['emoji']} {c['kr']} 월간운세</h1>
+    <h2>🌙 {c['emoji']} {c['kr']} 월간운세</h2>
     <p>{month_str}</p>
     <div style="margin-top:8px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:3px 12px;border-radius:20px;font-size:12px">{headline[:25]}</div>
@@ -5305,7 +5478,7 @@ def build_chinese_monthly_post(today_str, combine=False):
         content_c = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)">
-    <h1>🌙 12띠 월간운세</h1>
+    <h2>🌙 12띠 월간운세</h2>
     <p>{month_str}</p>
   </div>
 
@@ -5732,7 +5905,7 @@ def build_omnibus_post(today_str: str) -> tuple:
         return f"""
   <div class="novel-page" id="{card_id}">
     <div class="novel-date">{today_str} · {season}</div>
-    <h1 class="novel-title">🌙 별과띠가만나는시간</h1>
+    <h2 class="novel-title">🌙 별과띠가만나는시간</h2>
     <p class="novel-subtitle">오늘 하늘이 당신에게 건네는 이야기</p>
     <h2 class="novel-part">{part_label} · {part_name}</h2>
     <div class="novel-rule">&middot; &middot; &middot;</div>
@@ -6234,7 +6407,7 @@ def build_omnibus_weekly_post(today_str: str) -> tuple:
 <div class="wrap">
   <div class="novel-page">
     <div class="novel-date">{week_range} · {week_label} · {season}</div>
-    <h1 class="novel-title">🌙 별과띠가만나는시간 · 이번 주 TOP5</h1>
+    <h2 class="novel-title">🌙 별과띠가만나는시간 · 이번 주 TOP5</h2>
     <p class="novel-subtitle">이번 주 내 별자리와 내 띠, 두 기운이 가장 잘 어우러지는 조합</p>
     <div class="novel-rule">&middot; &middot; &middot;</div>
     <p class="novel-opening">{opening}</p>
@@ -6361,7 +6534,7 @@ def _story_card(card_id, icon_title, subtitle, part_label, part_name, today_str,
     return f"""
   <div class="novel-page" id="{card_id}">
     <div class="novel-date">{today_str} · {season}</div>
-    <h1 class="novel-title">{icon_title}</h1>
+    <h2 class="novel-title">{icon_title}</h2>
     <p class="novel-subtitle">{subtitle}</p>
     <h2 class="novel-part">{part_label} · {part_name}</h2>
     <div class="novel-rule">&middot; &middot; &middot;</div>
