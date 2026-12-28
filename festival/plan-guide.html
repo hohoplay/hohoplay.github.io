@@ -361,6 +361,136 @@ function toggleMenu() {
   </div>
   <p class="gd-src">참고한 자료: 장소 정보(요금·운영시간)는 호호플레이가 고른 곳을 공개된 안내로 확인해 정리했고, 대표 사진은 한국관광공사 TourAPI(공공데이터포털)를 이용해요. 일정표의 시간과 거리는 운영시간과 지도 좌표(직선거리)로 계산한 대략치예요. 샘플은 2026.11 기준이에요.</p>
 </article>
+
+  <!-- 공유 · 댓글 (룰렛·월드컵과 같은 형식, 사이트 공용 댓글 서버 game_id=festival-plan-guide) -->
+  <style>
+    .hx-share { margin: 26px 0 16px; padding: 16px; background: #f1f5f9; border-radius: 16px; text-align: center; }
+    .hx-share .st { font-size: 13px; font-weight: 700; color: #64748b; margin-bottom: 10px; }
+    .hx-share .sr { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .hx-sb { width: 42px; height: 42px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; }
+    .hx-sb.fb { background: #1877f2; font-size: 18px; } .hx-sb.x { background: #000; } .hx-sb.kk { background: #fee500; color: #3c1e1e; font-size: 18px; }
+    .hx-sb.nv { background: #03c75a; } .hx-sb.bd { background: #00c73c; font-size: 12px; } .hx-sb.ln { background: #06c755; font-size: 12px; }
+    .hx-cmt { margin: 0 0 16px; padding: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; scroll-margin-top: 12px; }
+    .hx-cmt h2 { margin: 0 0 4px; font-size: 16px; font-weight: 900; color: #1e293b; }
+    .hx-cmt .cs { margin: 0 0 14px; font-size: 12px; color: #94a3b8; }
+    .hx-cmt .cf { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .hx-cmt input, .hx-cmt textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 16px; font-family: inherit; background: #fff; color: #1e293b; outline: none; }
+    .hx-cmt textarea { resize: vertical; }
+    .hx-cmt .cr { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+    .hx-cmt .cst { font-size: 12px; color: #94a3b8; }
+    .hx-cmt .cbtn { padding: 9px 20px; border: 0; border-radius: 10px; background: #15803d; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .hx-cmt .cbtn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .hx-cmt .cl { display: flex; flex-direction: column; gap: 10px; }
+    .hx-cmt .ci { padding: 12px 14px; background: #f8fafc; border-radius: 12px; }
+    .hx-cmt .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .hx-cmt .cn { font-weight: 800; font-size: 13px; color: #334155; } .hx-cmt .ct { font-size: 11px; color: #94a3b8; }
+    .hx-cmt .cc { font-size: 14px; color: #475569; line-height: 1.6; word-break: break-word; white-space: pre-wrap; }
+    .hx-cmt .ce { text-align: center; color: #94a3b8; font-size: 13px; padding: 20px 0; }
+    html.hp-dark .hx-share { background: #1e293b; } html.hp-dark .hx-share .st { color: #94a3b8; }
+    html.hp-dark .hx-cmt { background: #111a2e; border-color: #2c3a58; } html.hp-dark .hx-cmt h2 { color: #e2e8f0; }
+    html.hp-dark .hx-cmt input, html.hp-dark .hx-cmt textarea { background: #0b1120; border-color: #2c3a58; color: #e2e8f0; }
+    html.hp-dark .hx-cmt .ci { background: #0b1120; } html.hp-dark .hx-cmt .cn { color: #e2e8f0; } html.hp-dark .hx-cmt .cc { color: #cbd5e1; }
+  </style>
+  <section class="hx-share" aria-label="공유하기">
+    <div class="st">🔗 이 페이지 공유하기</div>
+    <div class="sr">
+      <button type="button" class="hx-sb fb" data-sns="facebook" aria-label="페이스북 공유">f</button>
+      <button type="button" class="hx-sb x" data-sns="x" aria-label="X 공유">X</button>
+      <button type="button" class="hx-sb kk" data-sns="kakaot" aria-label="카카오톡 공유">💬</button>
+      <button type="button" class="hx-sb nv" data-sns="naver" aria-label="네이버 공유">N</button>
+      <button type="button" class="hx-sb bd" data-sns="band" aria-label="밴드 공유">밴드</button>
+      <button type="button" class="hx-sb ln" data-sns="line" aria-label="라인 공유">라인</button>
+    </div>
+  </section>
+  <section class="hx-cmt" id="hxCmtCard" aria-label="댓글">
+    <h2>💬 댓글</h2>
+    <p class="cs">일정표를 써 보신 후기나 있었으면 하는 기능을 남겨 주세요. 광고·욕설·개인정보가 담긴 글은 삭제될 수 있어요.</p>
+    <div class="cf">
+      <input id="hxCmtNick" type="text" placeholder="닉네임" maxlength="20" autocomplete="nickname">
+      <textarea id="hxCmtContent" placeholder="댓글을 남겨보세요 (최대 300자)" maxlength="300" rows="3"></textarea>
+      <div class="cr"><span class="cst" id="hxCmtStatus" role="status"></span><button type="button" class="cbtn" id="hxCmtSubmit">등록</button></div>
+    </div>
+    <div class="cl" id="hxCmtList"><div class="ce">댓글을 불러오는 중...</div></div>
+  </section>
+  <script>
+  (function () {
+    'use strict';
+    var API = 'https://old-rain-16f7.lyh0929mm.workers.dev/comments';
+    var GID = 'festival-plan-guide';
+    function $(id) { return document.getElementById(id); }
+    function snsShare(type) {
+      var pageUrl = window.location.href, shareUrl = encodeURIComponent(pageUrl), title = document.title, shareTitle = encodeURIComponent(title);
+      if (type === 'kakaot') {
+        var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile && navigator.share) { navigator.share({ title: title, url: pageUrl }).catch(function () {}); return; }
+        window.prompt('아래 링크를 선택해서 복사한 뒤 카카오톡에 붙여넣어 공유해주세요', pageUrl);
+        return;
+      }
+      var map = {
+        facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + shareUrl,
+        x: 'https://twitter.com/intent/tweet?text=' + shareTitle + '&url=' + shareUrl,
+        naver: 'https://share.naver.com/web/shareView.nhn?url=' + shareUrl + '&title=' + shareTitle,
+        band: 'https://band.us/plugin/share?body=' + encodeURIComponent(title + '\n' + pageUrl) + '&route=' + shareUrl,
+        line: 'https://social-plugins.line.me/lineit/share?url=' + shareUrl + '&text=' + shareTitle
+      };
+      if (map[type]) window.open(map[type], '_blank');
+    }
+    var sbs = document.querySelectorAll('.hx-share [data-sns]');
+    for (var i = 0; i < sbs.length; i++) sbs[i].addEventListener('click', function () { snsShare(this.getAttribute('data-sns')); });
+    function fmtTime(ts) {
+      var diff = Date.now() - ts, min = Math.floor(diff / 60000);
+      if (min < 1) return '방금 전'; if (min < 60) return min + '분 전';
+      var hr = Math.floor(min / 60); if (hr < 24) return hr + '시간 전';
+      var day = Math.floor(hr / 24); if (day < 7) return day + '일 전';
+      return new Date(ts).toLocaleDateString('ko-KR');
+    }
+    function msg(text, color) { var d = document.createElement('div'); d.className = 'ce'; d.textContent = text; if (color) d.style.color = color; return d; }
+    var loaded = false;
+    function load() {
+      loaded = true;
+      var box = $('hxCmtList');
+      fetch(API + '?game_id=' + encodeURIComponent(GID))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          box.innerHTML = '';
+          var list = data && data.comments ? data.comments : [];
+          if (!list.length) { box.appendChild(msg('아직 댓글이 없어요. 첫 댓글을 남겨보세요!')); return; }
+          list.forEach(function (c) {
+            var item = document.createElement('div'); item.className = 'ci';
+            var h = document.createElement('div'); h.className = 'ch';
+            var n = document.createElement('span'); n.className = 'cn'; n.textContent = c.nickname;
+            var t = document.createElement('span'); t.className = 'ct'; t.textContent = fmtTime(c.created_at);
+            h.appendChild(n); h.appendChild(t);
+            var body = document.createElement('div'); body.className = 'cc'; body.textContent = c.content;
+            item.appendChild(h); item.appendChild(body); box.appendChild(item);
+          });
+        })
+        .catch(function () { box.innerHTML = ''; box.appendChild(msg('댓글을 불러오지 못했어요.', '#f87171')); });
+    }
+    var card = $('hxCmtCard');
+    if (card && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting && !loaded) { io.disconnect(); load(); } }, { rootMargin: '300px' });
+      io.observe(card);
+    } else { load(); }
+    try { var nk = localStorage.getItem('hp_cmt_nick'); if (nk) $('hxCmtNick').value = nk; } catch (e) {}
+    $('hxCmtSubmit').addEventListener('click', function () {
+      var nickEl = $('hxCmtNick'), contentEl = $('hxCmtContent'), st = $('hxCmtStatus'), btn = this;
+      var nickname = nickEl.value.trim(), content = contentEl.value.trim();
+      if (!nickname || !content) { st.textContent = '닉네임과 댓글을 모두 입력해주세요'; st.style.color = '#f87171'; return; }
+      btn.disabled = true; st.textContent = '등록 중...'; st.style.color = '#94a3b8';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: GID, nickname: nickname, content: content }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) { st.textContent = (res.d && res.d.error) || '등록에 실패했어요'; st.style.color = '#f87171'; btn.disabled = false; return; }
+          try { localStorage.setItem('hp_cmt_nick', nickname); } catch (e) {}
+          contentEl.value = ''; st.textContent = '등록됐어요!'; st.style.color = '#22c55e';
+          load();
+          setTimeout(function () { st.textContent = ''; btn.disabled = false; }, 30000);
+        })
+        .catch(function () { st.textContent = '네트워크 오류가 발생했어요'; st.style.color = '#f87171'; btn.disabled = false; });
+    });
+  })();
+  </script>
 </div>
 
 <div id="site-footer"><nav aria-label="사이트 정보" style="padding:24px 16px;text-align:center;font-size:13px;line-height:2;color:#64748b"><a href="/about/" style="color:#475569;text-decoration:none">호호플레이 소개</a> · <a href="/privacy/" style="color:#475569;text-decoration:none">개인정보처리방침</a> · <a href="/terms/" style="color:#475569;text-decoration:none">이용약관</a> · <a href="/copyright/" style="color:#475569;text-decoration:none">저작권·콘텐츠 정책</a> · <a href="/contact/" style="color:#475569;text-decoration:none">문의하기</a></nav></div>
