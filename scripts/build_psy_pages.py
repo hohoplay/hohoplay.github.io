@@ -312,7 +312,6 @@ def page_text(kind, i, t, singles, multis):
         listing = ('<h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:22px">이 테스트의 질문과 보기</h2>'
                    '<p class="text-slate-600 text-base leading-relaxed font-medium">질문: %s</p><ol class="psy-ol">%s</ol>') % (e(t['question']), ''.join('<li>%s</li>' % e(o) for o, _ in t['opts']))
         kind_label = '한 문제 테스트'
-        faq1 = ('Q. 결과는 어떻게 나오나요?', '보기를 하나 고르면 내가 고른 선택의 풀이가 가장 먼저 나오고, 나머지 %d개 보기의 풀이도 이어서 볼 수 있어요. 같은 상황에서 다른 선택을 한 사람은 어떻게 읽히는지 비교해 보세요.' % (len(t['opts']) - 1))
         desc = '『%s』 심리테스트 — %s 보기를 고르면 내 선택의 풀이가 먼저 나오고 나머지 선택의 풀이도 이어서 볼 수 있어요. 로그인 없이 약 30초.' % (title, t['question'])
     else:
         names = t['names']
@@ -321,15 +320,10 @@ def page_text(kind, i, t, singles, multis):
         how = '문항마다 보기 3개 중 하나를 고르면 바로 다음 문항으로 넘어가요. 잘못 눌렀다면 “이전 문항”으로 돌아가 다시 고를 수 있어요. 마지막 문항까지 풀면 가장 많이 고른 유형이 내 결과로 나오고(같은 횟수라면 나중에 고른 쪽 유형), 다른 유형의 풀이도 이어서 볼 수 있어요.'
         listing = ('<h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:22px">이 테스트의 문항 (%d개)</h2><ol class="psy-ol">%s</ol>') % (n, ''.join('<li>%s</li>' % e(q) for q in t['qs']))
         kind_label = '여러 문항 테스트'
-        faq1 = ('Q. 결과는 어떻게 정해지나요?', '문항마다 보기 3개가 각각 A·B·C 유형에 연결되어 있고, 끝까지 풀었을 때 가장 많이 고른 유형이 내 결과예요. 두 유형이 같은 횟수라면 나중에 고른 쪽 유형을 보여 줘요.')
         desc = '『%s』 심리테스트 — %d개 문항을 끝까지 풀면 %s 중 내 유형이 나와요. %s 로그인 없이 바로 해 볼 수 있어요.' % (title, n, '·'.join(names), t['intro'])
     shot, shot_lead = shot_html(kind, i, t, singles, multis)
     chips = '<div class="psy-chips">%s</div>' % ''.join('<span><i style="background:%s"></i>%s</span>' % (DOT[k % len(DOT)], e(nm)) for k, nm in enumerate(names))
     rel = ''.join('<a href="%s"><span class="n">%s</span><span class="d">%s</span></a>' % (url(p), e(tt), e(lbl)) for lbl, p, tt in related(kind, i, singles, multis))
-    faq_items = [faq1,
-                 ('Q. 결과가 정확한가요?', '재미로 보는 가벼운 풀이예요. 의학적·심리학적 진단이나 검사가 아니라서 참고용으로만 즐겨 주세요.'),
-                 ('Q. 내 선택이 저장되나요?', '고른 보기와 결과는 서버로 보내지 않아요. 어떤 테스트를 해 봤는지만 이 브라우저(localStorage)에 저장돼요.')]
-    faq = ''.join('<div class="p-5 bg-slate-50 rounded-2xl border border-slate-100"><h3 class="font-black text-slate-800 mb-1" style="font-size:1rem">%s</h3><p class="text-slate-600">%s</p></div>' % (e(q), e(a)) for q, a in faq_items)
     P = 'class="text-slate-600 text-base md:text-lg leading-relaxed font-medium"'
     body = '''<div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 mt-8" style="color:#1e293b">
 <div id="p-desc" class="p-10" style="scroll-margin-top:70px;">
@@ -351,11 +345,11 @@ def page_text(kind, i, t, singles, multis):
 <p style="margin-top:14px;font-size:13.5px"><a href="/psy/" style="color:#4f46e5;font-weight:800;text-decoration:underline">심리테스트 전체 %(total)d개 목록 보기 →</a></p>
 </div>
 <div id="p-tips" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;">
-<h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:0">자주 묻는 질문 (FAQ)</h2>
-<div class="space-y-4">%(faq)s</div>
+<h2 class="hp-sec font-black text-lg text-slate-800 mb-3" style="margin-top:0">궁금한 점이 있나요?</h2>
+<p class="text-slate-600 text-base leading-relaxed font-medium">자주 묻는 질문은 고객센터 <a href="/blog/#faq-vote-psy" style="font-weight:800;color:#4f46e5;text-decoration:underline">FAQ · 자주 묻는 질문</a>에 한국어·English·中文·日本語로 모아 두었어요.</p>
 </div>
 <div id="game-info" class="p-10" style="scroll-margin-top:70px;border-top:1px solid #f1f5f9;"><h3 class="font-black text-lg text-slate-800 mb-4">시스템 정보</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">순수 자바스크립트</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">%(ver)s</p></div><div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-indigo-500">전체 이용가</p></div></div><div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v%(ver)s · %(upd)s</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">『%(title)s』 테스트 페이지를 새로 열었어요. %(kind)s이고, 로그인 없이 바로 해 볼 수 있어요.</li></ul></div></div>
-</div>''' % {'P': P, 'lead': e(lead), 'how': e(how), 'listing': listing, 'chips': chips, 'shot': shot, 'shot_lead': e(shot_lead), 'rel': rel, 'total': total, 'faq': faq,
+</div>''' % {'P': P, 'lead': e(lead), 'how': e(how), 'listing': listing, 'chips': chips, 'shot': shot, 'shot_lead': e(shot_lead), 'rel': rel, 'total': total,
              'ver': VERSION, 'upd': UPDATED, 'title': e(title), 'kind': kind_label}
     return desc, body
 
