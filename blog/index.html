@@ -364,6 +364,16 @@
                     <div class="text-center mb-10">
                         <h1 class="text-4xl font-black mb-4">FAQ · 자주 묻는 질문</h1>
                         <p class="text-slate-500 text-lg">HOHO PLAY 이용 중 자주 묻는 질문을 메뉴별로 모았습니다.</p>
+                        <div id="cs-faq-searchbox" class="mt-6 text-left" style="max-width:36rem;margin-left:auto;margin-right:auto">
+                            <div style="position:relative">
+                                <i aria-hidden="true" style="position:absolute;left:20px;top:50%;margin-top:-5px;width:10px;height:10px;background:#6366f1;transform:rotate(45deg);border-radius:2px"></i>
+                                <input id="cs-faq-search" type="text" autocomplete="off" aria-label="자주 묻는 질문 검색" placeholder="궁금한 내용을 검색해 보세요 · Search · 搜索 · 検索" oninput="csFaqSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';csFaqSearch('')}" class="w-full rounded-2xl border border-slate-200 bg-white text-slate-800 font-bold text-base outline-none shadow-sm" style="padding:14px 44px 14px 44px;font-size:16px">
+                                <button id="cs-faq-clear" type="button" aria-label="검색어 지우기" onclick="var i=document.getElementById('cs-faq-search');i.value='';csFaqSearch('');i.focus()" style="display:none;position:absolute;right:10px;top:50%;margin-top:-14px;width:28px;height:28px;border:0;border-radius:999px;background:#eef2ff;color:#4f46e5;font-weight:900;font-size:14px;line-height:28px;cursor:pointer">×</button>
+                            </div>
+                            <p style="margin:8px 4px 0;font-size:12px;color:#94a3b8;font-weight:700">예: 로그인 · 일정표 · 룰렛 · 투표 · 심리테스트 · roulette · login</p>
+                            <p id="cs-faq-count" aria-live="polite" style="display:none;margin:10px 4px 0;font-size:13px;font-weight:800;color:#4f46e5"></p>
+                            <div id="cs-faq-empty" style="display:none;margin:14px 0 0;padding:18px;border:1px dashed #cbd5e1;border-radius:16px;text-align:center;font-size:14px;line-height:1.7;color:#64748b;font-weight:600">검색 결과가 없어요. 다른 단어로 검색하거나 <a href="/contact/" class="text-indigo-600 underline">문의 페이지</a>로 물어봐 주세요.<br><span style="font-size:12px;color:#94a3b8">No results found. Try another word or <a href="/contact/" class="text-indigo-600 underline">contact us</a>.</span></div>
+                        </div>
                     </div>
                     <style>.hp-qs{display:block;font-weight:600;font-size:13px;color:#64748b;margin-top:6px;line-height:1.55}.hp-lt{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.04em;color:#4f46e5;background:#eef2ff;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}.hp-al{margin:10px 0 0;padding-top:10px;border-top:1px dashed #e2e8f0;font-size:14px}.hp-sec-sub{margin:-14px 0 20px;font-size:13px;font-weight:700;color:#94a3b8}.hp-faq-note{margin:0 0 24px;font-size:12px;color:#94a3b8}</style><div class="faq-bar" style="position:sticky;top:56px;z-index:10;background:#fff;border-bottom:1px solid #f1f5f9;margin:0 0 32px;padding:12px 0"><div class="faq-bar-in" style="display:flex;gap:8px;overflow-x:auto"><a href="#faq-game" data-faq-tab="faq-game" onclick="return faqGo('faq-game')" class="faq-tab active px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🎮 게임 · 미니게임</a><a href="#faq-vote" data-faq-tab="faq-vote" onclick="return faqGo('faq-vote')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🗳️ 익명투표 · 상식테스트 · 심리테스트</a><a href="#faq-fortune" data-faq-tab="faq-fortune" onclick="return faqGo('faq-fortune')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🔮 운세</a><a href="#faq-map" data-faq-tab="faq-map" onclick="return faqGo('faq-map')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🗺️ 아이랑 나들이 지도</a><a href="#faq-tools" data-faq-tab="faq-tools" onclick="return faqGo('faq-tools')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🧰 나들이 도구모음</a><a href="#faq-info" data-faq-tab="faq-info" onclick="return faqGo('faq-info')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">📖 게임공략 · 꿈해몽 사전</a><a href="#faq-community" data-faq-tab="faq-community" onclick="return faqGo('faq-community')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">💬 고객센터 · 호호 매거진</a><a href="#faq-support" data-faq-tab="faq-support" onclick="return faqGo('faq-support')" class="faq-tab px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition" style="text-decoration:none;flex:none;white-space:nowrap">🤝 문의 · 제휴 · 정책</a></div></div>
                     <p class="hp-faq-note">🌐 한국어 · English · 中文 · 日本語 — 번역은 참고용이며 한국어 원문이 우선합니다. / Translations are for reference; the Korean text prevails.</p><style>#cs-toc{margin:0 0 28px;padding:14px 18px;border:1px solid #e2e8f0;border-radius:16px;background:#fafbff}#cs-toc .t{font-weight:900;font-size:13px;color:#4338ca;margin:0 0 8px}#cs-toc .r{margin:0 0 8px}#cs-toc .r:last-child{margin:0}#cs-toc .g{display:block;font-size:12px;font-weight:800;color:#64748b;margin:0 0 4px}#cs-toc .c{display:flex;flex-wrap:wrap;gap:6px}#cs-toc a{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #c7d2fe;background:#fff;color:#4338ca;font-size:12.5px;font-weight:700;line-height:1.4;text-decoration:none;word-break:keep-all}#cs-toc a:hover{background:#eef2ff}</style><div id="cs-toc"><p class="t">📌 이 페이지 바로가기</p><div class="r"><span class="g">🎮 놀거리</span><div class="c"><a href="#faq-game" onclick="return faqGo('faq-game')">게임 · 미니게임</a><a href="#faq-vote-vote" onclick="return faqGo('faq-vote-vote')">익명투표</a><a href="#faq-vote-quiz" onclick="return faqGo('faq-vote-quiz')">상식테스트</a><a href="#faq-vote-psy" onclick="return faqGo('faq-vote-psy')">심리테스트</a><a href="#faq-fortune" onclick="return faqGo('faq-fortune')">운세</a></div></div><div class="r"><span class="g">🗺️ 아이랑 나들이</span><div class="c"><a href="#faq-map" onclick="return faqGo('faq-map')">나들이 지도</a><a href="#faq-tools" onclick="return faqGo('faq-tools')">도구모음 공통</a><a href="#faq-tools-worldcup" onclick="return faqGo('faq-tools-worldcup')">나들이 월드컵</a><a href="#faq-tools-camp" onclick="return faqGo('faq-tools-camp')">캠핑장 월드컵</a><a href="#faq-tools-roulette" onclick="return faqGo('faq-tools-roulette')">룰렛</a><a href="#faq-tools-pick" onclick="return faqGo('faq-tools-pick')">오늘 어디 갈까?</a><a href="#faq-tools-poster" onclick="return faqGo('faq-tools-poster')">축제 포스터</a><a href="#faq-tools-plan" onclick="return faqGo('faq-tools-plan')">일정표 만들기</a><a href="#faq-tools-course" onclick="return faqGo('faq-tools-course')">코스 추천 안내</a></div></div><div class="r"><span class="g">📖 정보 · 고객센터</span><div class="c"><a href="#faq-info" onclick="return faqGo('faq-info')">게임공략 · 꿈해몽 사전</a><a href="#faq-community" onclick="return faqGo('faq-community')">고객센터 · 호호 매거진</a><a href="#faq-support" onclick="return faqGo('faq-support')">문의 · 제휴 · 정책</a></div></div></div><div class="faq-sec mb-12">
@@ -1918,6 +1928,48 @@
                     }
                 } else { tabs[i].classList.remove('active'); }
             }
+        }
+        function csFaqSearch(raw) {
+            var box = document.getElementById('cs-faq');
+            if (!box) return;
+            var q = String(raw || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            var toks = q ? q.split(' ') : [];
+            var on = toks.length > 0;
+            var ds = box.querySelectorAll('details');
+            var shown = 0, i, j;
+            for (i = 0; i < ds.length; i++) {
+                var d = ds[i];
+                if (d.__t === undefined) {
+                    var ctx = '', sc = d.closest('.faq-sec'), pv = d.parentElement ? d.parentElement.previousElementSibling : null;
+                    if (pv && pv.tagName === 'H3') ctx = ' ' + pv.textContent;
+                    else if (sc && sc.querySelector('h2')) ctx = ' ' + sc.querySelector('h2').textContent;
+                    d.__t = (d.textContent + ctx).toLowerCase().replace(/\s+/g, ' ');
+                }
+                var ok = true;
+                for (j = 0; j < toks.length; j++) { if (d.__t.indexOf(toks[j]) < 0) { ok = false; break; } }
+                d.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            }
+            function anyShown(el) {
+                var x = el.querySelectorAll('details');
+                for (var k = 0; k < x.length; k++) { if (x[k].style.display !== 'none') return true; }
+                return false;
+            }
+            var secs = box.querySelectorAll('.faq-sec');
+            for (i = 0; i < secs.length; i++) secs[i].style.display = (!on || anyShown(secs[i])) ? '' : 'none';
+            var hs = box.querySelectorAll('h3[id^="faq-"]');
+            for (i = 0; i < hs.length; i++) {
+                var nx = hs[i].nextElementSibling;
+                hs[i].style.display = (!on || (nx && anyShown(nx))) ? '' : 'none';
+            }
+            var hide = box.querySelectorAll('.faq-bar, #cs-toc, .faq-sec > .flex.flex-wrap');
+            for (i = 0; i < hide.length; i++) hide[i].style.display = on ? 'none' : '';
+            var note = box.querySelector('.hp-faq-note');
+            if (note) note.style.display = on ? 'none' : '';
+            var cnt = document.getElementById('cs-faq-count'), emp = document.getElementById('cs-faq-empty'), clr = document.getElementById('cs-faq-clear');
+            if (cnt) { cnt.style.display = (on && shown) ? 'block' : 'none'; cnt.textContent = shown + '개의 질문을 찾았어요 · ' + shown + ' result' + (shown === 1 ? '' : 's'); }
+            if (emp) emp.style.display = (on && !shown) ? 'block' : 'none';
+            if (clr) clr.style.display = on ? 'block' : 'none';
         }
         function faqGo(id) {
             var el = document.getElementById(id);
