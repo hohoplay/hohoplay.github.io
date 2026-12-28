@@ -7,10 +7,11 @@ create_knowledge.py — '운세상식' 카테고리 정보성 글 자동 생성/
 
 [v9.5 방식 — 2026-11 개편]
   · Gemini는 JSON(내용)만 만들고, 코드가 HTML을 조립합니다.
-    구조: 도입 → 📌한줄요약 → 📍나만의 포인트 → 📚목차(앵커) → 본문 H2 4~5개(각 📝간단 정리)
-          → ✅한 번에 정리 → 표(0~3) → 이 글의 판단 → 🛠실전 팁 → FAQ 5개 → 참고할 수 있는 공식 자료 → 💬마무리 질문 → 해시태그
+    구조: 도입 → 한줄요약 → 나만의 포인트 → 목차(앵커) → 본문 H2 4~5개
+          → 한 번에 정리 → 표(0~3) → 이 글의 판단 → 실전 팁 → 참고할 수 있는 공식 자료 → 마무리 질문 → 해시태그
+          [2026-12-28] 간단 정리·자주 묻는 질문(FAQ) 삭제, 이모티콘 대신 ●◆ 무지개색 점 아이콘 사용(SEO 프롬프트 v10.37)
   · 분량: 박스류·해시태그를 뺀 본문 공백 제외 2,000자 이상 (섹션만 1,300자 이상), 못 채우면 발행하지 않음
-  · 글 유형 5종 로테이션(직전 3개와 다른 유형), 직전 10개 글의 제목·H2·FAQ·첫 문장과 중복 방지
+  · 글 유형 5종 로테이션(직전 3개와 다른 유형), 직전 10개 글의 제목·H2·첫 문장과 중복 방지
   · 주제별 편집자 관점(_META), 절기·보름달·태양 별자리 천문 계산값 주입(ephem, 실패하면 생략)
   · 상황형 제목을 쓰므로 주제 키를 상태 파일과 글의 customMetaData("topic:...")에 저장해 중복 발행을 막음
   · 기존에 올라간 글(구형식)은 건드리지 않음 — 신규 발행분부터 적용
@@ -156,7 +157,7 @@ def knowledge_style():
 body{font-family:'Noto Sans KR',sans-serif;background:#f8f9ff;color:#333;padding:16px}
 .wrap{max-width:720px;margin:auto}
 .hero{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:18px;padding:36px 24px;text-align:center;margin-bottom:22px}
-.hero h2{font-size:24px;margin-bottom:8px}
+.hero h2{font-size:24px;margin-bottom:8px;line-height:1.4}
 .hero p{opacity:.85;font-size:14px}
 .card{background:#fff;border-radius:14px;padding:26px 24px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
 .card h2{font-size:18px;color:#4c1d95;margin:22px 0 10px}
@@ -180,16 +181,16 @@ body{font-family:'Noto Sans KR',sans-serif;background:#f8f9ff;color:#333;padding
 # (label, url, gradient) — url은 실제 create_post.py가 붙이는 라벨과 정확히 일치해야 함
 # ─────────────────────────────────────────
 _RELATED_LINKS = [
-    ("📅 별자리 주간운세",
+    ("별자리 주간운세",
      "https://todayhoroscopelaboratory.blogspot.com/search/label/%EB%B3%84%EC%9E%90%EB%A6%AC%EC%A3%BC%EA%B0%84",
      "#1e3a5f,#2563eb"),
-    ("🌙 띠별 월간운세",
+    ("띠별 월간운세",
      "https://todayhoroscopelaboratory.blogspot.com/search/label/%EC%9B%94%EA%B0%84%EC%9A%B4%EC%84%B8",
      "#7c2d12,#ea580c"),
-    ("✨ 별과 띠가 만나는 시간",
+    ("별과 띠가 만나는 시간",
      "https://todayhoroscopelaboratory.blogspot.com/search/label/%EB%B3%84%EA%B3%BC%EB%9D%A0%EA%B0%80%EB%A7%8C%EB%82%98%EB%8A%94%EC%8B%9C%EA%B0%84",
      "#4c1d95,#7c3aed"),
-    ("💬 오늘의 명언",
+    ("오늘의 명언",
      "https://todayhoroscopelaboratory.blogspot.com/search/label/%EC%98%A4%EB%8A%98%EC%9D%98%EB%AA%85%EC%96%B8",
      "#374151,#6b7280"),
 ]
@@ -435,14 +436,14 @@ def sky_events(start, end):
 # ─────────────────────────────────────────
 # SEO 프롬프트 v9.5 — 23장(호호매거진 편집 모듈) · 19.5/19.6 박스 규격 적용
 #  · Gemini는 JSON(내용)만 만들고, HTML 조립은 코드가 한다 (목차 앵커·박스 위치·글자 수 계산이 틀리지 않게)
-#  · 분량: 한줄요약·나만의 포인트·목차·간단 정리·한 번에 정리·해시태그를 뺀 본문 공백 제외 2,000자 이상
-#  · 글 유형 5종 로테이션(직전 3개와 다른 유형), 직전 10개 글과 제목·H2·FAQ·첫 문장 중복 금지
+#  · 분량: 한줄요약·나만의 포인트·목차·한 번에 정리·해시태그를 뺀 본문 공백 제외 2,000자 이상
+#  · 글 유형 5종 로테이션(직전 3개와 다른 유형), 직전 10개 글과 제목·H2·첫 문장 중복 금지
 # ─────────────────────────────────────────
-MIN_CHARS         = 2000   # 본문 합계(공백 제외) 최소 — 박스류 제외, 실전 팁·FAQ 포함 (v9.5 23.7)
-MIN_SECTION_CHARS = 1000   # 본문 H2 섹션만의 최소 분량 — FAQ·팁으로 분량을 채우는 것 방지
+MIN_CHARS         = 2000   # 본문 합계(공백 제외) 최소 — 박스류 제외, 실전 팁 포함
+MIN_SECTION_CHARS = 1000   # 본문 H2 섹션만의 최소 분량 — 팁으로 분량을 채우는 것 방지
 MAX_CHARS         = 6500
 MAX_ATTEMPTS      = 3
-FAQ_COUNT         = 5
+FAQ_COUNT         = 0   # 2026-12-28: 자주 묻는 질문 삭제
 RECENT_N          = 10
 MAX_OUT_TOKENS    = 16384
 
@@ -593,27 +594,21 @@ def build_prompt(item, meta, ptype, intro_pat, recent, sky_text, retry_note=""):
         rl = []
         for i, r in enumerate(recent, 1):
             rl.append(f"{i}. 제목: {r.get('title') or r.get('topic','')} | H2: {' / '.join(r.get('h2', [])[:6])} | "
-                      f"FAQ: {' / '.join(r.get('faq', [])[:5])} | 첫 문장 시작: {r.get('intro12','')}")
-        recent_block = ("[직전 글 목록 — 제목·H2·FAQ 질문·첫 문장 시작어구가 아래와 겹치지 않게 쓰세요]\n" + "\n".join(rl))
+                      f"첫 문장 시작: {r.get('intro12','')}")
+        recent_block = ("[직전 글 목록 — 제목·H2·첫 문장 시작어구가 아래와 겹치지 않게 쓰세요]\n" + "\n".join(rl))
     else:
         recent_block = "[직전 글 목록] 없음"
 
-    # 직전 글들이 이미 쓴 FAQ 질문·H2는 문장 그대로 다시 쓰면 검증에서 탈락하므로, 금지 목록으로 따로 못 박는다.
+    # 직전 글들이 이미 쓴 H2는 문장 그대로 다시 쓰면 검증에서 탈락하므로, 금지 목록으로 따로 못 박는다.
     _ban_q = []
     _ban_h = []
     for r in (recent or []):
-        for q in r.get("faq", []):
-            if q and q not in _ban_q:
-                _ban_q.append(q)
         for h in r.get("h2", []):
             if h and h not in _ban_h:
                 _ban_h.append(h)
-    if _ban_q or _ban_h:
+    if _ban_h:
         recent_block += ("\n\n[사용 금지 문장 — 아래와 똑같거나 어미만 바꾼 문장은 쓰면 즉시 탈락]\n"
-                         + ("FAQ 질문 금지: " + " | ".join(_ban_q) + "\n" if _ban_q else "")
-                         + ("소제목(H2) 금지: " + " | ".join(_ban_h) if _ban_h else "")
-                         + "\n'과학적 근거가 있나요?'·'신화가 사실인가요?'처럼 직전 글과 같은 의도의 질문도 피하고, "
-                           "이 주제만의 구체적 질문(관측 시기·찾는 방법·이름의 유래·비교·주의점 등)으로 5개 모두 새로 쓰세요.")
+                         + "소제목(H2) 금지: " + " | ".join(_ban_h))
 
     src_note = (f"본문에서 기관 이름을 쓸 때는 {', '.join(src_names)}만 쓸 수 있습니다. 자료명·보고서명·통계 수치는 쓰지 마세요. "
                 f"도입 2~3번째 문장에 '{src_names[0]}에서 확인할 수 있는 ○○ 정보' 정도로 확인처를 연결하세요."
@@ -658,21 +653,19 @@ def build_prompt(item, meta, ptype, intro_pat, recent, sky_text, retry_note=""):
  "sections": [
    {{"h2": "독자 질문 하나에 답하는 소제목(번호 붙이지 않음, 직전 글과 겹치지 않게)",
      "paragraphs": ["문단 3개, 각 3~4문장", "..."],
-     "bullets": ["(선택) 짧은 항목 3~5개, 각각 구체값 포함"],
-     "brief": "📝 간단 정리 — 이 소제목의 결론 1줄, 20~90자, 본문에 나온 구체값 1개 이상 인용, 본문 문장 복사 금지"}}
+     "bullets": ["(선택) 짧은 항목 3~5개, 각각 구체값 포함"]}}
    ],
- "wrapup": "✅ 한 번에 정리 — 3~6줄, 250~450자. ①소제목들을 관통하는 공통 기준 ②어떤 순서로 보면 되는지 ③마지막 한 줄 '결국 …'. 각 간단 정리보다 반드시 길게, 간단 정리를 이어 붙이지 말 것",
+ "wrapup": "한 번에 정리 — 3~6줄, 250~450자. ①소제목들을 관통하는 공통 기준 ②어떤 순서로 보면 되는지 ③마지막 한 줄 '결국 …'. 소제목 결론을 이어 붙이지 말고 글 전체를 아우를 것(이모티콘 쓰지 않음)",
  "tables": [{{"caption": "표 제목", "headers": ["열1","열2"], "rows": [["...","..."]]}}],
  "judgement": "이 글의 판단 — 편집자 관점 한 문단(3~5문장): 어떤 기준으로 판단하면 되는지 + 근거. 나만의 포인트와 같은 문장 금지",
- "tips": ["🛠 실전 팁: 오늘 바로 할 행동 1문장(구체값 포함)", "...(2~4개, '이 글의 판단'과 같은 말 반복 금지, '미리 확인하세요'만 쓰지 말고 무엇을 어디서 확인할지 적기)"],
- "faq": [{{"q": "독자가 실제로 물을 법한 완성된 질문", "a": "결론 1문장 → 조건·예외 → 확인 방법, 120~220자"}}],
+ "tips": ["오늘 바로 할 행동 1문장(구체값 포함)", "...(2~4개, '이 글의 판단'과 같은 말 반복 금지, '미리 확인하세요'만 쓰지 말고 무엇을 어디서 확인할지 적기)"],
  "closing_question": "독자의 상황을 묻는 마무리 질문 1줄",
  "hashtags": ["#키워드", "... 8~10개, 띄어쓰기 없이"]
 }}
 
 [분량·개수]
-- sections는 4~5개. 각 섹션 본문(문단+항목)은 공백 제외 450자 이상을 목표로, 문단 3개(각 3~4문장) + 항목 3~5개로 충분히 쓴다(300자 미만이면 다시 쓰게 된다). 전체 본문(도입+섹션+표+판단+팁+FAQ)은 공백 제외 2,400자 이상 4,500자 이하.
-- faq는 정확히 5개. 유형을 다르게(정의·방법·조건·비교·주의/예외). 5개 중 2개 이상은 본문에 없는 추가 정보. 같은 어미("~하나요?")가 3개 이상 되지 않게. 질문에 [ ]·( )·OOO 같은 자리표시자 금지.
+- sections는 4~5개. 각 섹션 본문(문단+항목)은 공백 제외 450자 이상을 목표로, 문단 3개(각 3~4문장) + 항목 3~5개로 충분히 쓴다(300자 미만이면 다시 쓰게 된다). 전체 본문(도입+섹션+표+판단+팁)은 공백 제외 2,400자 이상 4,500자 이하. 간단 정리·자주 묻는 질문(FAQ) 섹션은 만들지 않습니다.
+- 모든 문장은 이모티콘을 쓰지 않고 '~ㅂ니다'체로 씁니다.
 - tables는 비교·절차·기준이 실제로 있을 때만 0~3개. 억지로 넣지 않는다. 칸이 비면 "확인 필요".
 - points 1~3개, tips 2~4개.
 {retry_block}
@@ -715,7 +708,7 @@ def normalize(d):
             continue
         paras = [_s(p) for p in (sct.get("paragraphs") or []) if _s(p)] if isinstance(sct.get("paragraphs"), list) else []
         buls  = [_s(p) for p in (sct.get("bullets") or []) if _s(p)] if isinstance(sct.get("bullets"), list) else []
-        secs.append({"h2": _s(sct.get("h2")), "paragraphs": paras, "bullets": buls, "brief": _s(sct.get("brief"))})
+        secs.append({"h2": _s(sct.get("h2")), "paragraphs": paras, "bullets": buls, "brief": ""})
     out["sections"] = secs
     out["wrapup"]   = _s(d.get("wrapup"))
     tables = []
@@ -733,11 +726,7 @@ def normalize(d):
     out["tables"]    = tables[:3]
     out["judgement"] = _s(d.get("judgement"))
     out["tips"]      = [_s(p) for p in (d.get("tips") or []) if _s(p)] if isinstance(d.get("tips"), list) else []
-    faq = []
-    for f in (d.get("faq") or []) if isinstance(d.get("faq"), list) else []:
-        if isinstance(f, dict) and _s(f.get("q")) and _s(f.get("a")):
-            faq.append({"q": _s(f["q"]), "a": _s(f["a"])})
-    out["faq"]              = faq
+    out["faq"]              = []   # 2026-12-28: FAQ 삭제 — 기존 코드 호환용 빈 목록
     out["closing_question"] = _s(d.get("closing_question"))
     out["hashtags"]         = [_s(h) for h in (d.get("hashtags") or []) if _s(h)] if isinstance(d.get("hashtags"), list) else []
     return out
@@ -754,16 +743,19 @@ def _walk_strings(d, fn):
     return d
 
 
+_EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+
+
 def autofix(d):
-    """기계적으로 고칠 수 있는 것만 고친다: 금지 어휘 치환, 자리표시용 접두 라벨 제거, 제목 따옴표 제거."""
+    """기계적으로 고칠 수 있는 것만 고친다: 금지 어휘 치환, 자리표시용 접두 라벨 제거, 제목 따옴표 제거, 이모티콘 제거."""
     def fx(s):
         for a, b in _REPLACE_MAP:
             s = s.replace(a, b)
-        return s
+        s = _EMOJI_RE.sub("", s)
+        s = re.sub(r"[ \t]{2,}", " ", s)
+        return re.sub(r"\s+([.,!?])", r"\1", s).strip()
     d = _walk_strings(d, fx)
     d["titles"] = [t.strip("\"'“”‘’ ") for t in d["titles"]]
-    for sct in d["sections"]:
-        sct["brief"] = re.sub(r"^(📝\s*)?간단 정리\s*[·:\-—]?\s*", "", sct["brief"]).strip()
     d["wrapup"] = re.sub(r"^(✅\s*)?한 번에 정리\s*[·:\-—]?\s*", "", d["wrapup"]).strip()
     d["tips"]   = [re.sub(r"^(🛠\s*)?실전 팁\s*[·:\-—]?\s*", "", t).strip() for t in d["tips"]]
     return d
@@ -785,10 +777,9 @@ def section_chars(d):
 
 
 def body_chars(d):
-    """v9.5 23.7: 한줄요약·나만의 포인트·목차·간단 정리·한 번에 정리·해시태그를 뺀 본문(실전 팁·FAQ 포함) 공백 제외 글자 수."""
+    """한줄요약·나만의 포인트·목차·한 번에 정리·해시태그를 뺀 본문(실전 팁 포함) 공백 제외 글자 수."""
     n = _nospace_len(d["intro"]) + section_chars(d) + _nospace_len(d["judgement"])
     n += sum(_nospace_len(t) for t in d["tips"])
-    n += sum(_nospace_len(f["q"]) + _nospace_len(f["a"]) for f in d["faq"])
     for t in d["tables"]:
         n += sum(_nospace_len(c) for r in t["rows"] for c in r) + sum(_nospace_len(h) for h in t["headers"])
     return n
@@ -834,25 +825,14 @@ def validate(d, recent, existing_title_norms):
         if c < 220:
             hard.append(f"{i}번 섹션 본문이 {c}자로 짧음 — 450자 안팎으로(문단 1개 추가, 구체값 포함)")
 
-    # ── FAQ
-    faq = d["faq"]
-    if len(faq) != FAQ_COUNT:
-        hard.append(f"faq는 정확히 {FAQ_COUNT}개여야 함(현재 {len(faq)}개)")
-    for i, f in enumerate(faq, 1):
-        if re.search(r"\[[^\]]{1,14}\]|\((시술|메뉴|상품|지역|업종|주제|대상|상호)[^)]*\)|OOO|○○|XXX", f["q"]):
-            hard.append(f"FAQ {i}번 질문에 자리표시자/라벨이 있음")
-        if _nospace_len(f["a"]) < 70:
-            hard.append(f"FAQ {i}번 답변이 너무 짧음(120자 이상)")
-    ends = [re.sub(r"[?\s]+$", "", f["q"])[-3:] for f in faq]
-    if ends and max(ends.count(e) for e in set(ends)) >= 3:
-        soft.append("FAQ 질문 어미가 3개 이상 같음 — 어미 변주")
+    # (2026-12-28) FAQ 검증 삭제 — 자주 묻는 질문을 더 이상 만들지 않는다
 
     # ── 분량
     bc, sc = body_chars(d), section_chars(d)
     if bc < MIN_CHARS:
         hard.append(f"본문 합계 {bc}자 — 공백 제외 {MIN_CHARS}자 이상 필요(섹션 문단·항목을 늘리고 구체값 추가, {MIN_CHARS - bc}자 이상 부족)")
     if sc < MIN_SECTION_CHARS:
-        hard.append(f"섹션 본문만 {sc}자 — {MIN_SECTION_CHARS}자 이상 필요(FAQ·팁으로 채우지 말고 섹션을 보강)")
+        hard.append(f"섹션 본문만 {sc}자 — {MIN_SECTION_CHARS}자 이상 필요(팁으로 채우지 말고 섹션을 보강)")
     if bc > MAX_CHARS:
         hard.append(f"본문 합계 {bc}자로 너무 김 — {MAX_CHARS}자 이하로 줄이기")
 
@@ -887,24 +867,16 @@ def validate(d, recent, existing_title_norms):
         soft.append(f"한줄요약 길이 {len(d['summary'])}자 — 120~220자 권장")
 
     # ── 박스
-    briefs = sum(1 for s in secs if s["brief"])
-    if secs and briefs < (len(secs) + 1) // 2:
-        soft.append("간단 정리(brief)가 절반 이상의 섹션에 필요")
-    longest_brief = max([_nospace_len(s["brief"]) for s in secs] or [0])
-    if _nospace_len(d["wrapup"]) < 200 or _nospace_len(d["wrapup"]) <= longest_brief:
-        soft.append("한 번에 정리는 250~450자이며 어떤 간단 정리보다 길어야 함")
+    if _nospace_len(d["wrapup"]) < 200:
+        soft.append("한 번에 정리는 250~450자여야 함")
     if sum(1 for s in secs for x in s["paragraphs"][-1:] if re.search(r"중요합니다\.?$", x)) >= 3:
         soft.append("섹션이 '~가 중요합니다'로 반복 종료됨")
 
     # ── 직전 글과의 중복
     prev_h2  = {re.sub(r"\s+", "", h) for r in recent for h in r.get("h2", [])}
-    prev_faq = {re.sub(r"\s+", "", q) for r in recent for q in r.get("faq", [])}
     dup_h2 = [h for h in h2s if re.sub(r"\s+", "", h) in prev_h2]
     if dup_h2:
         hard.append("직전 글과 같은 소제목: " + " / ".join(dup_h2) + " → 이 소제목을 쓰지 말고 완전히 다른 관점의 소제목으로 교체")
-    dup_q = [f["q"] for f in faq if re.sub(r"\s+", "", f["q"]) in prev_faq]
-    if dup_q:
-        hard.append("직전 글과 같은 FAQ 질문: " + " / ".join(dup_q) + " → 이 질문과 같은 의도의 질문을 모두 빼고, 이 주제만의 새 질문으로 교체(어미만 바꾸는 것 금지)")
     prev_first = {" ".join(r.get("intro12", "").split()[:5]) for r in recent if r.get("intro12")}
     if intro and " ".join(intro.split()[:5]) in prev_first:
         soft.append("도입 첫 문장 시작이 직전 글과 같음")
@@ -950,6 +922,15 @@ def generate_post(item, meta, ptype, intro_pat, recent, sky_text, existing_title
 _E = lambda s: _html.escape(s or "", quote=True)
 
 _H2_STYLE = "font-size:18px;color:#4c1d95;margin:26px 0 10px;line-height:1.5"
+
+# 이모티콘 대신 ●/◆ 점 아이콘을 무지개색(빨주노초파남보)으로 돌려 쓴다 (2026-12-28)
+_RAINBOW = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#6366f1", "#a855f7"]
+
+
+def _mk(i):
+    """i번째 무지개색 점/다이아몬드 아이콘(HTML). 짝수는 ●, 홀수는 ◆."""
+    c = _RAINBOW[i % len(_RAINBOW)]
+    return f'<span style="color:{c};font-size:0.9em;margin-right:6px">{"●" if i % 2 == 0 else "◆"}</span>' 
 _BOX = "margin:{m};padding:{p};background:{bg};border:1px solid {bd};border-radius:12px"
 
 
@@ -961,6 +942,12 @@ def _box(label, inner, bg, bd, color, m="14px 0 18px", p="14px 16px", lfs="16px"
 def _ul(items, color="#334155"):
     return ('<ul style="margin:0;padding-left:20px;line-height:1.8;color:%s;font-size:15px">' % color +
             "".join(f"<li>{_E(i)}</li>" for i in items) + "</ul>")
+
+
+def _dots(items, color="#374151", start=0):
+    """점·다이아몬드 무지개 글머리 목록(리스트 기호 대신 span 아이콘)."""
+    return ('<ul style="margin:0 0 14px;padding-left:0;list-style:none;line-height:1.8;color:%s;font-size:15px">' % color +
+            "".join(f'<li style="margin:0 0 4px">{_mk(start + k)}{_E(t)}</li>' for k, t in enumerate(items)) + "</ul>")
 
 
 def _table(t):
@@ -987,38 +974,31 @@ def build_body_html(d, meta, today_str, tags, topic):
     parts = []
 
     parts.append(f'<p>{_E(d["intro"])}</p>')
-    parts.append(_box("📌 한줄요약", f'<div style="line-height:1.75;color:#334155;font-size:15px">{_E(d["summary"])}</div>',
+    parts.append(_box(_mk(0) + "한줄요약", f'<div style="line-height:1.75;color:#334155;font-size:15px">{_E(d["summary"])}</div>',
                       "#fffbeb", "#fcd34d", "#1e293b", m="18px 0 14px"))
-    parts.append(_box("📍 나만의 포인트", _ul(d["points"]), "#ecfdf5", "#6ee7b7", "#065f46", m="0 0 14px"))
+    parts.append(_box(_mk(1) + "나만의 포인트", _dots(d["points"], "#334155", 1), "#ecfdf5", "#6ee7b7", "#065f46", m="0 0 14px"))
 
     toc = [(f"hh-s{i}", s["h2"]) for i, s in enumerate(secs, 1)]
     toc.append(("hh-judge", "이 글의 판단"))
-    toc.append(("hh-faq", "자주 묻는 질문"))
     src_keys = [k for k in meta["src"] if k in SOURCES]
     if src_keys:
         toc.append(("hh-ref", "참고할 수 있는 공식 자료"))
     toc_html = ('<ol style="margin:0;padding-left:22px;line-height:1.9;font-size:15px">' +
                 "".join(f'<li><a href="#{i}" style="color:#4f46e5;text-decoration:none">{_E(t)}</a></li>' for i, t in toc) + "</ol>")
-    parts.append(_box("📚 목차", toc_html, "#eef2ff", "#c7d2fe", "#312e81", m="0 0 22px"))
+    parts.append(_box(_mk(2) + "목차", toc_html, "#eef2ff", "#c7d2fe", "#312e81", m="0 0 22px"))
 
     for i, s in enumerate(secs, 1):
         parts.append(f'<h2 id="hh-s{i}" style="{_H2_STYLE}">{_E(s["h2"])}</h2>')
         parts += [f"<p>{_E(p)}</p>" for p in s["paragraphs"]]
         if s["bullets"]:
-            parts.append(_ul(s["bullets"], "#374151"))
-        if s["brief"]:
-            parts.append('<div style="margin:10px 0 22px;padding:9px 14px;background:#f8fafc;border-left:4px solid #94a3b8;'
-                         'border-radius:6px;line-height:1.7;color:#334155;font-size:14px">📝 <b>간단 정리</b> · %s</div>' % _E(s["brief"]))
+            parts.append(_dots(s["bullets"], "#374151", i))
 
-    parts.append(_box("✅ 한 번에 정리", f'<div style="line-height:1.75;color:#334155;font-size:15px">{_E(d["wrapup"])}</div>',
+    parts.append(_box(_mk(3) + "한 번에 정리", f'<div style="line-height:1.75;color:#334155;font-size:15px">{_E(d["wrapup"])}</div>',
                       "#f0f9ff", "#bae6fd", "#0c4a6e", m="14px 0 22px", p="12px 16px", lfs="15px"))
     parts += [_table(t) for t in d["tables"]]
 
     parts.append(f'<h2 id="hh-judge" style="{_H2_STYLE}">이 글의 판단</h2><p>{_E(d["judgement"])}</p>')
-    parts.append(_box("🛠 실전 팁", _ul(d["tips"]), "#fff7ed", "#fdba74", "#9a3412", m="14px 0 22px"))
-
-    faq_html = "".join(f"<h3>Q. {_E(f['q'])}</h3><p>{_E(f['a'])}</p>" for f in d["faq"])
-    parts.append(f'<h2 id="hh-faq" style="{_H2_STYLE}">자주 묻는 질문</h2><div class="faq">{faq_html}</div>')
+    parts.append(_box(_mk(4) + "실전 팁", _dots(d["tips"], "#334155", 4), "#fff7ed", "#fdba74", "#9a3412", m="14px 0 22px"))
 
     if src_keys:
         lis = "".join(
@@ -1028,7 +1008,7 @@ def build_body_html(d, meta, today_str, tags, topic):
                      f'<ul style="margin:0 0 6px 20px;font-size:14px;line-height:1.8;color:#374151">{lis}</ul>'
                      f'<p style="font-size:12px;color:#9ca3af">발행 {today_str} 기준. 위 기관은 더 확인할 수 있는 공식 안내처이며, 날짜·내용은 각 기관 자료에서 직접 확인하세요.</p>')
 
-    parts.append(f'<p style="margin-top:18px;font-weight:700;color:#4c1d95">💬 {_E(d["closing_question"])}</p>')
+    parts.append(f'<p style="margin-top:18px;font-weight:700;color:#4c1d95">{_mk(5)}{_E(d["closing_question"])}</p>')
     parts.append('<p style="font-size:13px;color:#6b7280;line-height:1.9">' + " ".join(make_hashtags(d, tags, topic)) + "</p>")
     return "\n".join(parts)
 
@@ -1352,8 +1332,8 @@ def run(count=1, draft=False):
         related_html = "".join(
             f'<a href="{url}" style="display:inline-block;background:linear-gradient(135deg,{grad});'
             f'color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:700;'
-            f'text-decoration:none;margin:4px">{label}</a>'
-            for label, url, grad in _RELATED_LINKS
+            f'text-decoration:none;margin:4px">{_mk(_ri + 3)}{label}</a>'
+            for _ri, (label, url, grad) in enumerate(_RELATED_LINKS)
         )
 
         # 쿠팡 링크가 채워진 주제에만 고지문구 + 상품 카드 렌더링.
@@ -1367,7 +1347,7 @@ def run(count=1, draft=False):
             )
             product_html = f"""
   <div class="card" style="text-align:center;padding:20px">
-    <p style="font-size:12px;color:#9ca3af;margin:0 0 10px">🛒 이런 상품은 어떠세요</p>
+    <p style="font-size:12px;color:#9ca3af;margin:0 0 10px">이런 상품은 어떠세요</p>
     <a href="{coupang_url}" style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#ea580c);
        color:#fff;padding:10px 22px;border-radius:20px;font-size:13px;font-weight:700;
        text-decoration:none">{_E(product_keyword) or '관련 상품'} 보러가기</a>
@@ -1376,7 +1356,7 @@ def run(count=1, draft=False):
         content = f"""{knowledge_style()}
 <div class="wrap">
   <div class="hero">
-    <h2>{emoji} {_E(title)}</h2>
+    <h2>{_mk(0)}{_mk(1)}{_mk(2)}{_E(title)}</h2>
     <p>운세 상식</p>
   </div>
   {disclosure_html}
@@ -1384,11 +1364,11 @@ def run(count=1, draft=False):
     {body_html}
   </div>
   {product_html}
-  <div class="card"><span class="badge">🔍 관련 키워드</span>
+  <div class="card"><span class="badge">관련 키워드</span>
     <div class="tag-cloud">{tag_html}</div>
   </div>
   <div class="card" style="text-align:center;padding:16px">
-    <p style="font-size:12px;color:#9ca3af;margin:0 0 12px">🔗 더 궁금하시다면</p>
+    <p style="font-size:12px;color:#9ca3af;margin:0 0 12px">더 궁금하시다면</p>
     {related_html}
   </div>
   <div class="meta"><p>※ 재미와 참고를 위해 정리한 전통 문화 정보이며, 중요한 결정은 본인의 판단으로 하세요</p></div>
