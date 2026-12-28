@@ -192,7 +192,7 @@
     <div class="mb-2" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="inline-block bg-indigo-100 text-indigo-600 text-xs font-bold px-3 py-1 rounded-full">업데이트</span>
         
-        <span id="page-view-count" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#94a3b8;font-weight:700">👁 <span id="page-view-num">-</span></span>
+        <span id="page-view-count" style="display:none;align-items:center;gap:4px;font-size:12px;color:#94a3b8;font-weight:700">👁 <span id="page-view-num">-</span></span>
     </div>
     <script>
       (function() {
@@ -241,23 +241,6 @@
         </div>
     </div>
 
-    <div style="padding:20px;background:#fff;border:1px solid #f1f5f9;border-radius:20px;margin-top:24px">
-        <div style="font-size:15px;font-weight:900;color:#1e293b;margin-bottom:14px">💬 댓글</div>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
-            <input id="cmt-nickname" type="text" placeholder="닉네임" maxlength="20"
-                style="padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-weight:600;outline:none">
-            <textarea id="cmt-content" placeholder="댓글을 남겨보세요 (최대 300자)" maxlength="300" rows="3"
-                style="padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-weight:500;resize:vertical;outline:none;font-family:inherit"></textarea>
-            <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px">
-                <span id="cmt-status" style="font-size:12px;color:#94a3b8"></span>
-                <button id="cmt-submit" onclick="submitComment()"
-                    style="padding:9px 20px;border:none;border-radius:10px;background:#4f46e5;color:#fff;font-weight:800;font-size:13px;cursor:pointer">등록</button>
-            </div>
-        </div>
-        <div id="cmt-list" style="display:flex;flex-direction:column;gap:10px">
-            <div style="text-align:center;color:#94a3b8;font-size:13px;padding:20px 0">댓글을 불러오는 중...</div>
-        </div>
-    </div>
 
     </div>
     </main>
@@ -318,58 +301,6 @@
             if (day < 7) return day + '일 전';
             return new Date(ts).toLocaleDateString('ko-KR');
         }
-        async function loadComments() {
-            const list = document.getElementById('cmt-list');
-            try {
-                const res = await fetch(COMMENTS_API + '?game_id=' + CMT_GAME_ID);
-                const data = await res.json();
-                if (!data.comments || data.comments.length === 0) {
-                    list.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:13px;padding:20px 0">아직 댓글이 없어요. 첫 댓글을 남겨보세요!</div>';
-                    return;
-                }
-                list.innerHTML = data.comments.map(c => `
-                    <div style="padding:12px 14px;background:#f8fafc;border-radius:12px">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                            <span style="font-weight:800;font-size:13px;color:#334155">${escapeHtml(c.nickname)}</span>
-                            <span style="font-size:11px;color:#94a3b8">${formatCmtTime(c.created_at)}</span>
-                        </div>
-                        <div style="font-size:13px;color:#475569;line-height:1.6;white-space:pre-wrap">${escapeHtml(c.content)}</div>
-                    </div>
-                `).join('');
-            } catch (e) {
-                list.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:13px;padding:20px 0">댓글을 불러오지 못했습니다.</div>';
-            }
-        }
-        async function submitComment() {
-            const nickname = document.getElementById('cmt-nickname').value.trim();
-            const content = document.getElementById('cmt-content').value.trim();
-            const status = document.getElementById('cmt-status');
-            const btn = document.getElementById('cmt-submit');
-            if (!nickname || !content) { status.textContent = '닉네임과 내용을 입력해주세요.'; return; }
-            btn.disabled = true;
-            status.textContent = '등록 중...';
-            try {
-                const res = await fetch(COMMENTS_API, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ game_id: CMT_GAME_ID, nickname, content })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    status.textContent = data.error || '등록에 실패했습니다.';
-                    btn.disabled = false;
-                    return;
-                }
-                document.getElementById('cmt-content').value = '';
-                status.textContent = '';
-                btn.disabled = false;
-                loadComments();
-            } catch (e) {
-                status.textContent = '네트워크 오류가 발생했습니다.';
-                btn.disabled = false;
-            }
-        }
-        loadComments();
 
         function snsShare(type){
             // 검증된 최종 버전 (축제 지도에서 발견/수정한 문제 반영):
