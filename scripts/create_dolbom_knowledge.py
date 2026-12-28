@@ -64,6 +64,15 @@ EDITORIAL MODULE 적용 — v9.5는 "호호매거진, 운세상식, 돌봄상식
     실제 데이터 없이 AI가 메꾸게 될 위험이, 얻는 정보 가치보다 크다고 판단했다. 제목 3후보·
     썸네일 지시(§19.1/§19.7-C)도 실제 사람이 고르거나 이미지를 붙이는 단계가 이 완전 자동
     파이프라인에는 없어 제외했다(제목은 상황형 1개만 바로 채택).
+
+2026-12-28 업데이트 (최신 SEO 프롬프트 기준 — "간단 정리"와 "자주 묻는 질문(FAQ)" 삭제):
+  - 각 <h2> 섹션 끝의 📝 간단 정리와 🙋 자주 묻는 질문(FAQ) 카드를 더 이상 만들지 않는다.
+    FAQ 구분자는 필수에서 빠졌고(파싱·개수·자리표시자 게이트 삭제), AI가 간단 정리 줄을 써 오더라도
+    코드가 본문에서 제거한다. 📌 한줄요약·📍 나만의 포인트·✅ 한 번에 정리·🛠 실전 팁은 그대로다.
+  - FAQ(약 650~850자)가 빠진 만큼 본문 섹션 분량을 늘려 요청하고(섹션당 400~550자), 그래도
+    2,000자에 못 미치면 겹치지 않는 섹션을 최대 3번까지 추가 생성해 채운다. 분량 기준(2,000자)과
+    금지 표현 게이트는 그대로다.
+  - 이미 발행된 글은 건드리지 않는다. state 파일 형식(h2·first_words 등)도 그대로다.
 """
 
 import os
@@ -183,10 +192,6 @@ body{font-family:'Noto Sans KR',sans-serif;background:#F7F6F0;color:#333;padding
 .tag{background:#EEF3EC;color:#4C6B52;padding:4px 10px;border-radius:20px;font-size:11px}
 .notice{background:#FBF3EF;border:1px solid #E8C9B8;border-radius:10px;padding:12px 16px;font-size:13px;color:#8A5A3D;margin-bottom:16px}
 .intro{font-size:15.5px;line-height:1.9;color:#2F4A34;font-weight:500;margin-bottom:18px}
-.faq-item{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid #EEF1EC}
-.faq-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
-.faq-q{font-size:15px;color:#2F4A34;margin-bottom:6px;line-height:1.6}
-.faq-a{font-size:14px;line-height:1.8;color:#4B5B4E;margin-bottom:0}
 .meta{color:#aaa;font-size:12px;text-align:center;padding:20px 0}
 .box-label{font-weight:800;color:#2F4A34;font-size:14px;margin-bottom:6px}
 .box-summary{background:#F3F6F1;border:1px solid #CFE0CB;border-radius:12px;padding:14px 16px;margin:0 0 14px}
@@ -198,7 +203,6 @@ body{font-family:'Noto Sans KR',sans-serif;background:#F7F6F0;color:#333;padding
 .box-toc ol{margin:0;padding-left:20px}
 .box-toc li{font-size:14px;line-height:1.8}
 .box-toc a{color:#3F5D45;text-decoration:none}
-.mini-sum{background:#F7F6F0;border-left:3px solid #9DB89F;padding:6px 10px;font-size:13px;color:#4C6B52;margin:0 0 16px;border-radius:0 6px 6px 0}
 .box-oneshot{background:#EAF1EC;border:1px solid #BFD4C2;border-radius:12px;padding:14px 16px;margin:16px 0 0}
 .box-oneshot p{margin:0;font-size:14.5px;line-height:1.75;color:#2F4A34}
 .box-tips{background:#FBF3EF;border:1px solid #E8C9B8;border-radius:12px;padding:14px 16px;margin:14px 0 0}
@@ -279,7 +283,7 @@ def build_prompt(topic, perspective, style, recent_history, feedback=""):
     돌봄상식 등 정보형 글"에 명시적으로 적용 대상) + §19.5~19.7(한줄요약·목차·나만의 포인트·
     간단 정리·한 번에 정리·실전 팁·홈판 대응 모듈)을 적용한 프롬프트.
 
-    TITLE/INTRO/BODY/FAQ/CLOSING 5개는 v7.6과 동일하게 "필수" 구분자로 유지하고(파싱 실패 시
+    TITLE/INTRO/BODY/CLOSING은 "필수" 구분자로 유지하고(12/28부터 FAQ는 제외 — 파싱 실패 시
     재시도 — 기존에 안정적으로 검증된 부분을 건드리지 않는다), SUMMARY/MYPOINT/ONESHOT/TIPS/
     CLOSINGQ는 "선택" 구분자로 추가한다. 📚 목차와 "확인하면 좋은 기관"은 여기서 AI에게 맡기지
     않고 generate_dolbom_post()/run()이 본문 <h2>와 고정 기관 목록에서 직접 만든다."""
@@ -320,8 +324,9 @@ def build_prompt(topic, perspective, style, recent_history, feedback=""):
   바로잡는 구성, "상황별 가이드" 관점이면 상황별 분기로 구성){recent_block}
 
 [출력 형식 — 반드시 아래 구분자를 정확히 그대로 포함해서 출력하세요. 인사말이나 설명 문장은
-쓰지 마세요. TITLE/INTRO/BODY/FAQ/CLOSING은 필수이며, SUMMARY/MYPOINT/ONESHOT/TIPS/CLOSINGQ는
-가능하면 채우되 구분자 자체는 항상 출력하세요(정말 보탤 내용이 없으면 안쪽만 비워도 됩니다)]
+쓰지 마세요. TITLE/INTRO/BODY/CLOSING은 필수이며, SUMMARY/MYPOINT/ONESHOT/TIPS/CLOSINGQ는
+가능하면 채우되 구분자 자체는 항상 출력하세요(정말 보탤 내용이 없으면 안쪽만 비워도 됩니다).
+이 글에는 자주 묻는 질문(FAQ)·Q&A 형식과 섹션 끝의 "간단 정리" 한 줄을 넣지 마세요]
 <!--TITLE_START-->
 (28~40자. [대상·상황]+[무엇을]+[얻는 것]이 드러나는 제목. 예: "장기요양등급 신청, 서류부터
 순서까지 한눈에 정리"처럼 검색하는 사람의 상황이 보이게 쓰세요. 과장 표현 없이. 태그 없이 텍스트만)
@@ -346,9 +351,8 @@ def build_prompt(topic, perspective, style, recent_history, feedback=""):
 말고, 본문에 실제로 나오는 내용에 근거해서 쓰세요. 한줄요약과 같은 말을 반복하지 마세요.)
 <!--MYPOINT_END-->
 <!--BODY_START-->
-(<h2> 소제목 4~5개, 각 섹션은 <h2> 다음 <p> 1~2개(섹션당 공백 제외 300~450자), 그리고 그 섹션의
-맨 마지막에 <p class="mini-sum">📝 간단 정리 — (그 섹션에서 독자가 가져갈 결론 한 줄, 공백 포함
-20~90자. 새 사실을 추가하지 말고 섹션 안의 내용만 한 줄로 정리하세요)</p>를 반드시 붙이세요.
+(<h2> 소제목 4~5개, 각 섹션은 <h2> 다음 <p> 2~3개(섹션당 공백 제외 400~550자). 섹션 끝에 "간단 정리"
+같은 요약 줄은 붙이지 말고, 섹션마다 설명과 구체적인 예시·적용 방법으로 충분히 풀어 쓰세요.
 다음 흐름 중 이번 관점({perspective})에 맞는 것을 골라 구성하세요: 기본 개념/정의, 원리·과정,
 구체적 예시(지어낸 일화가 아닌 일반적인 상황), 생활 속 적용 방법(단계 또는 체크리스트), 흔한
 오해·비교·주의. 모든 글에 같은 구조를 쓰지 마세요. 각 섹션은 주장 → 설명 → 구체적 예시/적용
@@ -359,24 +363,8 @@ def build_prompt(topic, perspective, style, recent_history, feedback=""):
 <!--ONESHOT_START-->
 (✅ 한 번에 정리 — <p> 태그, 3~6문장(공백 포함 약 250~450자). 위 본문 소제목들을 관통하는 공통
 기준 → 그래서 어떤 순서로 보면 되는지 → 마지막 한 줄 결론("결국 …")의 순서로 쓰세요. 각 섹션의
-간단 정리를 그대로 이어 붙이지 말고 섹션들 사이의 관계와 우선순위를 새로 묶어서 쓰세요.)
+마지막 문장을 그대로 이어 붙이지 말고 섹션들 사이의 관계와 우선순위를 새로 묶어서 쓰세요.)
 <!--ONESHOT_END-->
-<!--FAQ_START-->
-(아래 5가지 유형에 각각 답하는 FAQ를 class="faq-item" 블록 정확히 5개로 작성하세요. 각 블록은
-다음 형식을 그대로 따르세요:
-<div class="faq-item"><h3 class="faq-q">Q. (질문)</h3><p class="faq-a">A. (답변)</p></div>
-질문 유형(주제 '{topic}'을 넣어 독자가 실제로 검색할 문장처럼 쓰세요):
-1. [정의·개념] {topic}란 무엇이며 어떤 의미인가요?
-2. [원리·방법] 어떤 순서나 기준으로 진행되나요?
-3. [생활 적용] 일상에서 어떻게 활용하거나 준비하면 되나요?
-4. [대상·상황] 특히 해당되거나 필요한 사람·상황은 어떤 경우인가요?
-5. [주의·오해] 흔히 하는 오해나 꼭 알아둘 주의사항은 무엇인가요?
-답변은 각각 공백 제외 120~220자, 첫 문장에서 바로 답하세요. 본문 내용을 그대로 요약하지 말고
-본문과 다른 각도의 보충 설명으로 쓰세요. 5개 중 최소 2개는 본문에 없는 새로운 정보(관련 제도,
-놓치기 쉬운 예외, 추가 확인처 등)를 담으세요. 5개 질문의 문형과 끝맺는 말을 서로 다르게 쓰세요.
-질문에 "(제도)", "[대상]", "OOO", "○○" 같은 분류 라벨이나 자리표시자를 절대 쓰지 말고, 완성된
-문장으로만 쓰세요.)
-<!--FAQ_END-->
 <!--CLOSING_START-->
 (마무리 — <p> 태그 2~4문장, 공백 제외 100~220자. 먼저 편집자 관점에서 이 글이 권하는 판단을
 한 문장으로 쓰세요(예: "결국 장기요양등급은 신청 시점보다 등급 판정 기준을 먼저 아는 쪽이 유리
@@ -532,10 +520,8 @@ _SECTION_PATTERNS = {
     "title":   re.compile(r"<!--TITLE_START-->(.*?)<!--TITLE_END-->", re.S),
     "intro":   re.compile(r"<!--INTRO_START-->(.*?)<!--INTRO_END-->", re.S),
     "body":    re.compile(r"<!--BODY_START-->(.*?)<!--BODY_END-->", re.S),
-    "faq":     re.compile(r"<!--FAQ_START-->(.*?)<!--FAQ_END-->", re.S),
     "closing": re.compile(r"<!--CLOSING_START-->(.*?)<!--CLOSING_END-->", re.S),
 }
-_FAQ_ITEM_RE = re.compile(r'class="faq-item"', re.I)
 
 # v9.5 선택 섹션 — 있으면 쓰고 없으면 그 박스만 생략한다(필수 5개 구분자와 달리 파싱 실패로
 # 재시도를 유발하지 않는다). §19.5(한줄요약·목차)·§19.6(나만의 포인트·간단 정리·한 번에
@@ -548,21 +534,21 @@ _OPTIONAL_SECTION_PATTERNS = {
     "closingq": re.compile(r"<!--CLOSINGQ_START-->(.*?)<!--CLOSINGQ_END-->", re.S),
 }
 
-# §23.5 — FAQ 질문에 분류 라벨·자리표시자가 남으면(예: "(제도)", "[대상]", "OOO", "○○")
-# 발행된 글에 템플릿 조각이 그대로 노출되는 것이므로 길이·FAQ 개수와 동급의 하드 게이트로 검사한다.
-_PLACEHOLDER_RE = re.compile(r'[\(\[][^)\]]{0,24}/[^)\]]{0,24}[\)\]]|○{2,}|[Oo]{3,}|[xX]{3,}')
-
-# §19.6-B — 각 <h2> 섹션 뒤의 "📝 간단 정리"는 분량(2,000자) 집계에서 뺀다(§23.7).
-_MINI_SUM_RE = re.compile(r'<p[^>]*class="mini-sum"[^>]*>.*?</p>', re.S | re.I)
+# 2026-12-28 — "📝 간단 정리"는 더 이상 만들지 않는다. 프롬프트에서 뺐지만 AI가 그래도 섹션 끝에
+# 써 오면 발행 전에 코드가 제거한다(class="mini-sum" 문단 또는 "📝 간단 정리"로 시작하는 문단).
+_MINI_SUM_RE = re.compile(
+    r'<p[^>]*class="mini-sum"[^>]*>.*?</p>|<p[^>]*>\s*(?:<[^>]+>\s*)*📝\s*간단\s*정리.*?</p>',
+    re.S | re.I)
 _H2_RE = re.compile(r'<h2[^>]*>(.*?)</h2>', re.S | re.I)
-
-
-def _find_placeholder(text):
-    return _PLACEHOLDER_RE.findall(text or "")
 
 
 def _strip_mini_sum(body_html):
     return _MINI_SUM_RE.sub("", body_html or "")
+
+
+def _strip_code_fence(text):
+    """AI가 ```html 코드블록으로 감싸 보낸 경우 울타리만 걷어낸다."""
+    return re.sub(r"^```[a-zA-Z]*\s*|\s*```\s*$", "", (text or "").strip())
 
 
 def _extract_h2_titles(body_html):
@@ -622,20 +608,30 @@ def pick_perspective(state, idx):
 
 
 class ContentQualityError(Exception):
-    """분량·FAQ 개수·금지 표현·FAQ 자리표시자 기준을 끝내 충족하지 못해 발행을 보류함.
+    """분량·금지 표현 기준을 끝내 충족하지 못해 발행을 보류함.
     인프라(Gemini API·인증 등) 문제가 아니라 콘텐츠 품질 기준에 의한 의도된 보류이므로,
     run()/main()에서 '정상 종료(exit 0)'로 처리해야 할 신호로 구분해서 쓴다."""
     pass
 
 
+MIN_TOTAL_CHARS = 2000      # 공백·태그 제외 분량 기준 (한줄요약·나만의 포인트·목차·한 번에 정리는 제외)
+MAX_SUPPLEMENTS = 3         # 분량이 모자랄 때 겹치지 않는 섹션을 추가로 생성하는 최대 횟수
+
+
+def _total_len(sections, optional):
+    """도입 + 본문 + 마무리 + 실전 팁의 보이는 글자 수 (§23.7)."""
+    return (_visible_len(sections["intro"]) + _visible_len(sections["body"]) +
+            _visible_len(sections["closing"]) + _visible_len(optional.get("tips", "")))
+
+
 def generate_dolbom_post(topic, perspective, style, recent_history):
-    """제목·도입·본문·FAQ·마무리(필수 5개, v7.6과 동일)와 한줄요약·나만의 포인트·한 번에 정리·
-    실전 팁·마무리 질문(선택 5개, v9.5 신설)을 생성하고, 분량(2,000자 이상 — 한줄요약·나만의
-    포인트·목차·간단 정리·한 번에 정리는 제외, 실전 팁은 포함 §23.7)·FAQ 개수(5개)·금지 표현·
-    FAQ 자리표시자 여부를 코드에서 직접 검증한다. 기준 미달이면 최대 2회 재생성하고, 분량만
-    부족하면 보강 섹션을 한 번 더 추가해본다. 끝까지 기준을 못 채우면 ContentQualityError를
-    던져 발행을 보류한다 — 이는 인프라 문제가 아니라 의도된 품질 게이트이므로 run()이 구분해서
-    처리한다 (기준 미달 글을 올리는 것보다 한 주 건너뛰는 편이 낫다는 §22.8.6/§23.7 원칙).
+    """제목·도입·본문·마무리(필수 4개)와 한줄요약·나만의 포인트·한 번에 정리·실전 팁·마무리 질문
+    (선택 5개)을 생성하고, 분량(2,000자 이상 — 한줄요약·나만의 포인트·목차·한 번에 정리는 제외,
+    실전 팁은 포함 §23.7)과 금지 표현 여부를 코드에서 직접 검증한다. 2026-12-28부터 FAQ와 "간단 정리"는
+    만들지 않는다(AI가 써 오면 코드가 제거). 기준 미달이면 최대 2회 재생성하고, 분량만 부족하면 겹치지
+    않는 섹션을 최대 MAX_SUPPLEMENTS번까지 추가 생성해본다. 끝까지 기준을 못 채우면
+    ContentQualityError를 던져 발행을 보류한다 — 이는 인프라 문제가 아니라 의도된 품질 게이트이므로
+    run()이 구분해서 처리한다 (기준 미달 글을 올리는 것보다 한 주 건너뛰는 편이 낫다는 §22.8.6/§23.7 원칙).
     반면 Gemini 호출 자체가 매 시도 다 실패해 파싱 가능한 응답을 한 번도 못 받았다면
     이는 인프라 문제이므로 RuntimeError를 그대로 위로 전파한다(이 경우 run()은 종전처럼
     경고 후 건너뛰고, 결국 success_count==0이면 main()이 exit(1)로 알린다).
@@ -645,7 +641,7 @@ def generate_dolbom_post(topic, perspective, style, recent_history):
     client = genai.Client(api_key=GEMINI_API_KEY)
     feedback = ""
     last_sections, last_optional, last_total = None, None, 0
-    last_faq_count, last_banned, last_placeholder = 0, [], []
+    last_banned = []
     ever_parsed = False
     last_infra_err = None
 
@@ -668,64 +664,64 @@ def generate_dolbom_post(topic, perspective, style, recent_history):
 
         ever_parsed = True
         optional = _parse_optional_sections(raw)
-        body_for_count = _strip_mini_sum(sections["body"])
-        total_len = (_visible_len(sections["intro"]) + _visible_len(body_for_count) +
-                     _visible_len(sections["faq"]) + _visible_len(sections["closing"]) +
-                     _visible_len(optional.get("tips", "")))
-        faq_count = len(_FAQ_ITEM_RE.findall(sections["faq"]))
+        # "간단 정리" 줄은 쓰지 않기로 했으므로 AI가 써 왔다면 여기서 제거한다.
+        sections["body"] = _strip_mini_sum(sections["body"])
+        total_len = _total_len(sections, optional)
         banned_scan = "".join([
             sections["intro"], sections["body"], sections["closing"],
             optional.get("summary", ""), optional.get("mypoint", ""),
             optional.get("oneshot", ""), optional.get("tips", ""),
         ])
         banned_hits = _find_banned(banned_scan)
-        placeholder_hits = _find_placeholder(sections["faq"])
         last_sections, last_optional, last_total = sections, optional, total_len
-        last_faq_count, last_banned, last_placeholder = faq_count, banned_hits, placeholder_hits
+        last_banned = banned_hits
 
         problems = []
-        if total_len < 2000:
-            problems.append(f"전체 글자수 {total_len}자(2,000자 미달)")
-        if faq_count != 5:
-            problems.append(f"FAQ {faq_count}개(5개 필요)")
+        if total_len < MIN_TOTAL_CHARS:
+            problems.append(f"전체 글자수 {total_len}자({MIN_TOTAL_CHARS:,}자 미달)")
         if banned_hits:
             problems.append(f"금지 표현 포함: {', '.join(banned_hits)}")
-        if placeholder_hits:
-            problems.append(f"FAQ에 분류 라벨/자리표시자 포함: {', '.join(placeholder_hits)}")
 
         if not problems:
             return sections, optional, total_len
 
         print(f"  ⚠️ 품질 기준 미달({attempt + 1}/3): {' / '.join(problems)}")
         feedback = ("직전 결과가 다음 기준을 충족하지 못했습니다 — " + " / ".join(problems) +
-                    ". 같은 주제와 관점을 유지한 채 본문 섹션과 FAQ 답변에 구체적인 설명을 "
-                    "보강해서 다시 작성하세요. FAQ 질문에는 분류 라벨이나 자리표시자를 쓰지 말고 "
-                    "완성된 문장으로만 쓰세요.")
+                    ". 같은 주제와 관점을 유지한 채 다시 작성하세요.")
+        if total_len < MIN_TOTAL_CHARS:
+            feedback += (" 본문의 각 섹션을 공백 제외 400~550자로, 설명과 구체적인 예시·적용 방법을 더해 "
+                         "충분히 풀어 쓰세요. 자주 묻는 질문(FAQ)이나 \"간단 정리\" 줄을 넣어 분량을 "
+                         "채우지 마세요.")
 
-    # 분량만 부족하고 나머지는 정상이면, 겹치지 않는 섹션 하나를 추가로 생성해 붙여본다.
-    if (last_sections and last_faq_count == 5 and not last_banned and not last_placeholder
-            and last_total < 2000):
-        try:
-            supplement_prompt = (
-                f"주제 '{topic}'에 대한 블로그 글을 쓰고 있습니다. 아래는 지금까지 작성된 본문입니다.\n\n"
-                f"{last_sections['body']}\n\n"
-                "위 내용과 겹치지 않는 새로운 소제목(<h2>)과 본문(<p>, 공백 제외 300~450자)을 "
-                "하나만 순수 HTML 조각으로 추가 작성하세요. 코드블록이나 다른 설명 문구 없이 "
-                "<h2>...</h2><p>...</p> 형식으로만 출력하세요."
-            )
-            extra_raw = _call_gemini_with_fallback(client, supplement_prompt)
-            if _visible_len(extra_raw) > 50:
-                last_sections["body"] += "\n" + extra_raw
-                last_total = (_visible_len(last_sections["intro"]) +
-                              _visible_len(_strip_mini_sum(last_sections["body"])) +
-                              _visible_len(last_sections["faq"]) +
-                              _visible_len(last_sections["closing"]) +
-                              _visible_len(last_optional.get("tips", "")))
-        except Exception as e:
-            print(f"  ⚠️ 보강 생성 실패: {e}")
+    # 분량만 부족하고 나머지는 정상이면, 겹치지 않는 섹션을 한 번에 하나씩(최대 MAX_SUPPLEMENTS번) 추가해본다.
+    if last_sections and not last_banned and last_total < MIN_TOTAL_CHARS:
+        for _ in range(MAX_SUPPLEMENTS):
+            if last_total >= MIN_TOTAL_CHARS:
+                break
+            try:
+                supplement_prompt = (
+                    f"주제 '{topic}'에 대한 블로그 글을 쓰고 있습니다. 아래는 지금까지 작성된 본문입니다.\n\n"
+                    f"{last_sections['body']}\n\n"
+                    "위 내용과 겹치지 않는 새로운 소제목(<h2>)과 본문(<p> 2개, 공백 제외 400~550자)을 "
+                    "하나만 순수 HTML 조각으로 추가 작성하세요. 코드블록이나 다른 설명 문구 없이 "
+                    "<h2>...</h2><p>...</p><p>...</p> 형식으로만 출력하고, 자주 묻는 질문이나 "
+                    "\"간단 정리\" 줄은 쓰지 마세요."
+                )
+                extra_raw = _call_gemini_with_fallback(client, supplement_prompt)
+            except Exception as e:
+                print(f"  ⚠️ 보강 생성 실패: {e}")
+                break
+            extra = _strip_mini_sum(_strip_code_fence(extra_raw))
+            if "<h2" not in extra.lower() or _visible_len(extra) <= 50:
+                print("  ⚠️ 보강 결과가 형식에 맞지 않아 버립니다.")
+                continue
+            if _find_banned(extra):
+                print("  ⚠️ 보강 결과에 금지 표현이 있어 버립니다.")
+                continue
+            last_sections["body"] += "\n" + extra
+            last_total = _total_len(last_sections, last_optional)
 
-    if (last_sections and last_faq_count == 5 and not last_banned and not last_placeholder
-            and last_total >= 2000):
+    if last_sections and not last_banned and last_total >= MIN_TOTAL_CHARS:
         print(f"  ✅ 보강 후 기준 충족 ({last_total}자)")
         return last_sections, last_optional, last_total
 
@@ -830,7 +826,7 @@ def run(count=1):
         try:
             sections, optional, total_len = generate_dolbom_post(topic, perspective, style, recent_history)
         except ContentQualityError:
-            # 품질 기준(분량/FAQ/금지표현/자리표시자) 미달로 의도적으로 보류 — 인프라 문제 아님.
+            # 품질 기준(분량/금지표현) 미달로 의도적으로 보류 — 인프라 문제 아님.
             # 이 주제에 계속 멈춰 있지 않도록 인덱스만 전진시켜 저장한다(관점 카운트·history는 그대로 —
             # 다음 바퀴에 이 주제를 다시 만나면 같은 관점으로 한 번 더 시도).
             state["last_index"] = idx
@@ -903,9 +899,6 @@ def run(count=1):
   <div class="card">
     {sections['closing']}
     {tips_html}
-  </div>
-  <div class="card"><span class="badge">🙋 자주 묻는 질문</span>
-    {sections['faq']}
   </div>
   <div class="card">
     {checkpoints_html}
