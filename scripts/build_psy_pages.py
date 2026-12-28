@@ -30,7 +30,7 @@ PSY = os.path.join(ROOT, 'psy')
 SITE = 'https://hohoplaylab.com'
 VERSION = '1.1.0'
 UPDATED = '2026-12-28'
-ENGINE_V = '20261226e'
+ENGINE_V = '20261228a'
 
 e = lambda s: html.escape(s, quote=True)
 DOT = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7', '#f97316', '#14b8a6', '#ef4444', '#84cc16']
@@ -81,11 +81,9 @@ CSS = r""".psy-hero{display:flex;gap:7px;justify-content:center;align-items:cent
 .psy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:440px;margin:0 auto}
 .psy-card{position:relative;display:flex;align-items:center;gap:10px;text-align:left;padding:14px 12px;border-radius:14px;background:#1e293b;border:1.5px solid #334155;color:#e2e8f0;cursor:pointer;transition:.15s;font-family:inherit;min-width:0}
 .psy-card:hover,.psy-card:focus-visible{border-color:#818cf8;background:#273449;outline:none}
-.psy-card.done{border-color:#475569;background:#172033}
 .psy-dia{flex:0 0 auto;display:block;width:11px;height:11px;border-radius:2px;transform:rotate(45deg)}
 .psy-no{flex:0 0 auto;font-size:11px;font-weight:900;color:#94a3b8;letter-spacing:.04em}
 .psy-name{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;color:#fff;line-height:1.35;word-break:keep-all}
-.psy-chk{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#6ee7b7}
 .psy-go-wrap{max-width:440px;margin:18px auto 0}
 .psy-note{font-size:11px;color:#64748b;margin:16px 0 0;line-height:1.7}
 .psy-reset{background:none;border:none;color:#94a3b8;font-size:11.5px;font-weight:700;text-decoration:underline;cursor:pointer;font-family:inherit;padding:0;margin-top:6px}
@@ -151,10 +149,8 @@ a.psy-card{text-decoration:none}
 .psy-grid{max-width:none;gap:10px}
 .psy-card{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;padding:13px 12px 12px;min-height:86px;border:0;background:#1e293b}
 .psy-card:hover,.psy-card:focus-visible{border:0;background:#2b3a55}
-.psy-card.done{border:0;background:#172033}
 .psy-top{display:flex;align-items:center;gap:7px;width:100%;padding-right:30px;box-sizing:border-box}
 .psy-card .psy-tag{margin-left:2px;padding:1px 6px}
-.psy-card .psy-chk{position:absolute;top:12px;right:11px}
 .psy-card .psy-name{flex:0 0 auto;width:100%;font-size:13.5px}
 @media(min-width:560px){.psy-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){
@@ -165,11 +161,8 @@ a.psy-card{text-decoration:none}
 .psy-hub{background:transparent;color:#1e293b;padding:8px 0;overflow:visible;border-radius:0}
 .psy-hub .psy-card{background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.12)}
 .psy-hub .psy-card:hover,.psy-hub .psy-card:focus-visible{background:#eef2ff;box-shadow:0 2px 8px rgba(79,70,229,.18)}
-.psy-hub .psy-card.done{background:#f1f5f9;box-shadow:none}
 .psy-hub .psy-name{color:#1e293b}
-.psy-hub .psy-card.done .psy-name{color:#64748b}
 .psy-hub .psy-no{color:#94a3b8}
-.psy-hub .psy-chk{color:#059669}
 .psy-hub .psy-tag{color:#4338ca;background:#e0e7ff}
 .psy-hub .psy-tab{background:#e2e8f0;color:#475569}
 .psy-hub .psy-tab:hover{background:#cbd5e1;color:#1e293b}
@@ -179,8 +172,6 @@ a.psy-card{text-decoration:none}
 .psy-hub .psy-tabdesc,.psy-hub .q-sum,.psy-hub .psy-note,.psy-hub .psy-reset{color:#64748b}
 html.hp-dark body .psy-hub .psy-card:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;box-shadow:none}
 html.hp-dark body .psy-hub .psy-card:hover:not([data-hp-stage]):not([data-hp-stage] *),html.hp-dark body .psy-hub .psy-card:focus-visible:not([data-hp-stage]):not([data-hp-stage] *){background:#2b3a55!important}
-html.hp-dark body .psy-hub .psy-card.done:not([data-hp-stage]):not([data-hp-stage] *){background:#172033!important}
-html.hp-dark body .psy-hub .psy-card.done .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#94a3b8!important}
 html.hp-dark body .psy-hub .psy-name:not([data-hp-stage]):not([data-hp-stage] *){color:#f1f5f9!important}
 html.hp-dark body .psy-hub .psy-tab:not([data-hp-stage]):not([data-hp-stage] *){background:#1e293b!important;color:#cbd5e1!important}
 html.hp-dark body .psy-hub .psy-tab.on:not([data-hp-stage]):not([data-hp-stage] *){background:#4f46e5!important;color:#fff!important}
@@ -400,7 +391,7 @@ def hub_cards(singles, multis):
     def card(p, no, t, tag):
         return ('<a class="psy-card" data-id="%s" href="%s" aria-label="%s 심리테스트 하기">'
                 '<span class="psy-top"><i class="psy-dia" style="background:%s"></i><span class="psy-no">%02d</span>%s</span>'
-                '<span class="psy-name">%s</span><span class="psy-chk" aria-hidden="true"></span></a>') % (
+                '<span class="psy-name">%s</span></a>') % (
                     p, url(p), e(t['title']), DOT[(no - 1) % len(DOT)], no,
                     ('<em class="psy-tag">%s</em>' % tag) if tag else '', e(t['title']))
     c1 = ''.join(card(pid('q', i), i + 1, t, '') for i, t in enumerate(singles))
@@ -428,7 +419,7 @@ def hub_stage(singles, multis):
                     <div class="psy-grid" id="p-list2">%(c2)s</div>
                 </div>
                 <p class="q-sum" id="p-sum" style="margin-top:14px">전체 %(n)d개</p>
-                <button type="button" class="psy-reset" onclick="psyResetDone()">해 본 표시 지우기</button>
+                <button type="button" class="psy-reset" onclick="psyResetDone()">해 본 기록 지우기</button>
                 <p class="psy-note">재미로 가볍게 즐기는 테스트예요. 의학적·심리학적 진단이나 검사가 아니고, 정답도 없어요.<br>푼 기록은 이 브라우저에만 저장돼요.</p>
             </div>
         </div>

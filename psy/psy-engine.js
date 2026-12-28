@@ -229,7 +229,7 @@
   };
   window.psyPrev = mPrev;
   window.psyRestart = function () { if (mcur) startMulti(mcur); else if (cur) startTest(cur); scrollToStage(); };
-  window.psyResetDone = function () { done = {}; saveDone(); markHub(); };
+  window.psyResetDone = function () { done = {}; saveDone(); };
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -243,23 +243,10 @@
     }
   });
 
-  /* ───── 허브: 정적 링크 위에 "완료" 표시 ───── */
-  function markHub() {
-    var cards = document.querySelectorAll('a.psy-card[data-id]'), n = 0;
-    for (var i = 0; i < cards.length; i++) {
-      var id = cards[i].getAttribute('data-id'), ok = !!done[id], chk = cards[i].querySelector('.psy-chk');
-      cards[i].classList.toggle('done', ok);
-      if (chk) chk.textContent = ok ? '완료' : '';
-      if (ok) n++;
-    }
-    var s = $('p-sum');
-    if (s) s.textContent = '전체 ' + cards.length + '개 중 ' + n + '개를 해 봤어요';
-  }
-
   /* ───── 시작 ───── */
   function init() {
     loadDone();
-    if (MODE === 'hub') { markHub(); if ($('p-tab1')) psyTab(location.hash === '#multi' ? 2 : 1, true); return; }
+    if (MODE === 'hub') { if ($('p-tab1')) psyTab(location.hash === '#multi' ? 2 : 1, true); return; }
     var id = CFG.id || '', idx = Number(id.slice(1)) - 1;
     var single = id.charAt(0) === 'q';
     var files = single ? ['psy-tests.csv'] : ['psy-multi.csv', 'psy-multi-result.csv'];
