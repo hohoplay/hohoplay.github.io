@@ -35,7 +35,7 @@ create_dolbom_when.py — '이럴 땐 이렇게' 시리즈(돌봄상식 블로�
   3. 단정 표현·과장 표현 금지, 링크·소제목·표 등 지정 외 마크업 금지
   4. 구조 일치: 오늘 할 일·상황별 분기·진행 순서의 목록 개수가 카드와 같아야 하고,
      선택지 비교 문단에 카드의 모든 선택지 이름이 나와야 함 (비교표는 카드에서 코드가 직접 만듦)
-  5. 분량 2,000자 이상(코드가 만드는 부분 제외), FAQ 정확히 5개, FAQ 자리표시자 없음
+  5. 분량 1,500자 이상(코드가 만드는 부분 제외) — 2026-12-28부터 '자주 묻는 질문(FAQ)'은 만들지 않음
 인프라 오류(Gemini 응답을 한 번도 못 받음, Blogger 발행 실패)는 exit 1 로 알린다.
 한 카드가 3회 연속 게이트를 통과하지 못하면 state 의 needs_review 로 옮겨 대상에서 뺀다
 (카드 파일은 고치지 않는다 — 사람이 카드를 고친 뒤 state 의 needs_review 에서 해당 id 를 지우면 된다).
@@ -73,7 +73,7 @@ PREVIEW_DIR = os.path.join(DATA_DIR, "preview")
 _BLOG_BASE = "https://bumodolbom.blogspot.com"
 
 # 조정 가능한 기준값
-MIN_CHARS = 2000            # 코드가 만드는 부분(비교표·확인할 기관·근거 자료)을 뺀 글자 수 기준
+MIN_CHARS = 1500            # 코드가 만드는 부분(비교표·확인할 기관·근거 자료)을 뺀 글자 수 기준 (FAQ를 뺀 12/28부터 2,000→1,500)
 MAX_ATTEMPTS = 3            # 글 한 편당 생성 시도 횟수
 REVIEW_AFTER_FAILS = 3      # 이 횟수만큼 연속으로 게이트를 못 넘으면 needs_review
 SLUG_START = 40001          # 돌봄상식(30001~)과 겹치지 않는 숫자 슬러그 시작값
@@ -166,10 +166,6 @@ body{font-family:'Noto Sans KR',sans-serif;background:#F7F6F0;color:#333;padding
 .tag{background:#EEF3EC;color:#4C6B52;padding:4px 10px;border-radius:20px;font-size:11px}
 .notice{background:#FBF3EF;border:1px solid #E8C9B8;border-radius:10px;padding:12px 16px;font-size:13px;color:#8A5A3D;margin-bottom:16px}
 .intro{font-size:15.5px;line-height:1.9;color:#2F4A34;font-weight:500;margin-bottom:18px}
-.faq-item{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid #EEF1EC}
-.faq-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
-.faq-q{font-size:15px;color:#2F4A34;margin-bottom:6px;line-height:1.6}
-.faq-a{font-size:14px;line-height:1.8;color:#4B5B4E;margin-bottom:0}
 .meta{color:#aaa;font-size:12px;text-align:center;padding:20px 0}
 .box-label{font-weight:800;color:#2F4A34;font-size:14px;margin-bottom:6px}
 .box-summary{background:#F3F6F1;border:1px solid #CFE0CB;border-radius:12px;padding:14px 16px;margin:0 0 14px}
@@ -501,9 +497,9 @@ def build_prompt(card, fact_map, recent_history, feedback=""):
 - 보건복지부, 주민센터, 복지관 등 위에 없는 기관은 언급하지 마세요.
 
 [출력 형식 — 반드시 아래 구분자를 정확히 그대로 포함해서 출력하세요. 인사말이나 설명 문장은 쓰지 마세요.
-TITLE/INTRO/ACTIONS/OPTIONS/BRANCHES/STEPS/FAQ/CLOSING은 필수이며, SUMMARY/CLOSINGQ는 구분자는 항상
+TITLE/INTRO/ACTIONS/OPTIONS/BRANCHES/STEPS/CLOSING은 필수이며, SUMMARY/CLOSINGQ는 구분자는 항상
 출력하되 정말 쓸 내용이 없으면 안쪽만 비워도 됩니다. 소제목(<h2>), 표(<table>), 링크(<a>), 주소(http)는
-쓰지 마세요 — 소제목과 표는 시스템이 따로 붙입니다]
+쓰지 마세요 — 소제목과 표는 시스템이 따로 붙입니다. 자주 묻는 질문(FAQ)·Q&A 형식도 이 글에는 넣지 마세요]
 <!--TITLE_START-->
 (28~40자. 독자의 상황이 보이는 제목. 예: "퇴원이 며칠 남았는데 등급이 없을 때, 오늘 할 일 순서"처럼
 [상황]+[얻는 것]. 과장 없이 텍스트만)
@@ -537,14 +533,6 @@ TITLE/INTRO/ACTIONS/OPTIONS/BRANCHES/STEPS/FAQ/CLOSING은 필수이며, SUMMARY/
 각 항목은 <li><span class="act">(카드의 단계를 한 문장으로)</span> (그 단계에서 확인하거나 준비할 것을
 카드와 사실 안에서 1~2문장으로 설명)</li> 형식이며, 항목당 공백 제외 90~180자.)
 <!--STEPS_END-->
-<!--FAQ_START-->
-(class="faq-item" 블록 정확히 5개. 각 블록은 다음 형식을 그대로 따르세요:
-<div class="faq-item"><h3 class="faq-q">Q. (질문)</h3><p class="faq-a">A. (답변)</p></div>
-질문은 이 상황의 독자가 실제로 검색할 법한 완성된 문장으로 쓰고, 답변은 공백 제외 120~220자로 첫 문장에서
-바로 답하세요. 답변은 카드와 사실에 있는 내용만 쓰고, 근거가 없는 질문은 만들지 마세요. 5개 질문의 문형과
-끝맺는 말을 서로 다르게 쓰세요. 질문에 "(제도)", "[대상]", "OOO", "○○" 같은 분류 라벨이나 자리표시자,
-질문 번호를 쓰지 마세요.)
-<!--FAQ_END-->
 <!--CLOSING_START-->
 (<p> 태그 2~3문장, 공백 제외 100~220자. 이 글이 권하는 판단을 한 문장으로 쓰고, 독자가 오늘 바로 할 수 있는
 행동 한 가지로 맺으세요. 새로운 사실을 추가하지 마세요. "이 글은 일반적인 정보이며 의료·법률 상담을
@@ -577,15 +565,13 @@ TITLE/INTRO/ACTIONS/OPTIONS/BRANCHES/STEPS/FAQ/CLOSING은 필수이며, SUMMARY/
 # ─────────────────────────────────────────
 # 파싱과 게이트
 # ─────────────────────────────────────────
-_REQUIRED = ("title", "intro", "actions", "options", "branches", "steps", "faq", "closing")
+_REQUIRED = ("title", "intro", "actions", "options", "branches", "steps", "closing")
 _OPTIONAL = ("summary", "closingq")
 _SECTION_RE = {
     key: re.compile(rf"<!--{key.upper()}_START-->(.*?)<!--{key.upper()}_END-->", re.S)
     for key in _REQUIRED + _OPTIONAL
 }
-_FAQ_ITEM_RE = re.compile(r'class="faq-item"', re.I)
 _LI_RE = re.compile(r"<li\b", re.I)
-_PLACEHOLDER_RE = re.compile(r'[\(\[][^)\]]{0,24}/[^)\]]{0,24}[\)\]]|○{2,}|[Oo]{3,}|[xX]{3,}')
 _FORBIDDEN_MARKUP_RE = re.compile(r"<\s*(?:h1|h2|table|script|style|iframe|form|a)\b|https?://", re.I)
 
 # 돌봄상식과 같은 과장·상투 표현 + 행동 안내 글에서 의료·법률 판단으로 읽힐 수 있는 단정 표현
@@ -626,10 +612,6 @@ def _find_banned(text):
     return [p for p in _BANNED_HARD if p in text]
 
 
-def _find_placeholder(text):
-    return _PLACEHOLDER_RE.findall(text or "")
-
-
 def _find_bad_numbers(text, allowed):
     return sorted(n for n in _extract_numbers(text) if n not in allowed)
 
@@ -665,7 +647,7 @@ def check_gates(card, fact_map, sections, optional):
     """게이트 5종을 모두 검사해 (문제 목록, AI가 쓴 부분의 글자 수)를 돌려준다."""
     allowed = allowed_numbers(card, fact_map)
     agency_names = allowed_agency_names(card, fact_map)
-    scan_keys = ("intro", "actions", "options", "branches", "steps", "faq", "closing")
+    scan_keys = ("intro", "actions", "options", "branches", "steps", "closing")
     scan_text = "\n".join(sections[k] for k in scan_keys) + "\n" + "\n".join(optional.get(k, "") for k in _OPTIONAL)
 
     total_len = sum(_visible_len(sections[k]) for k in scan_keys)
@@ -702,15 +684,9 @@ def check_gates(card, fact_map, sections, optional):
     if missing:
         problems.append(f"선택지 비교 문단에 카드의 선택지 이름이 빠짐: {', '.join(missing)}")
 
-    # 5. 분량·FAQ·자리표시자
+    # 5. 분량
     if total_len < MIN_CHARS:
         problems.append(f"글자수 {total_len}자({MIN_CHARS}자 미달)")
-    faq_count = len(_FAQ_ITEM_RE.findall(sections["faq"]))
-    if faq_count != 5:
-        problems.append(f"FAQ {faq_count}개(5개 필요)")
-    ph = _find_placeholder(sections["faq"])
-    if ph:
-        problems.append(f"FAQ에 분류 라벨/자리표시자 포함: {', '.join(ph)}")
 
     return problems, total_len
 
@@ -889,9 +865,6 @@ def assemble_html(card, fact_map, title, sections, optional, state_history):
   </div>
   <div class="card">
     {sections['closing']}
-  </div>
-  <div class="card"><span class="badge">🙋 자주 묻는 질문</span>
-    {sections['faq']}
   </div>
   <div class="card">
     <h2 id="wh-s5">{_H2_TITLES[4]}</h2>
