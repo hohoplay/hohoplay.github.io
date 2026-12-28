@@ -780,7 +780,7 @@ canvas {
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="bg-indigo-600 text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg shadow-indigo-100">레이싱</span>
-                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.9</span>
+                    <span class="bg-slate-200 text-slate-600 px-5 py-2 rounded-full font-bold text-sm">v2.0.10</span>
                     <span class="bg-slate-100 text-slate-500 px-5 py-2 rounded-full font-bold text-sm flex items-center gap-1" style="display:none">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         <span id="view-count-display">-</span>
@@ -1141,6 +1141,8 @@ canvas {
   margin-bottom: 12px;
   animation: carBounce 1.2s ease-in-out infinite;
 }
+
+#title-emoji img { display: block; width: 124px; height: auto; margin: 0 auto; filter: drop-shadow(0 6px 6px rgba(40,70,110,0.25)); }
 
 @keyframes carBounce {
   0%, 100% { transform: translateY(0); }
@@ -1536,7 +1538,7 @@ canvas {
         <div class="road-stripe"></div>
       </div>
       <div id="title-content">
-        <div id="title-emoji">🏎️</div>
+        <div id="title-emoji"><img src="/data/gameplay/hoho-racing/game/player.webp" alt="" width="124" height="137" onerror="this.parentNode.textContent='🏎️'"></div>
         <div id="title-main">호호레이싱</div>
         <p id="title-slogan">도심을 가르는 질주 본능!</p>
         <p id="title-sub">화면 좌우를 터치해 차선을 변경하십시오.</p>
@@ -1974,10 +1976,62 @@ let roadModeTimer = 1800;
 let currentCurveIntensity = 0;
 
 const CAR_WIDTH = 90;
-const CAR_HEIGHT = 170;
-const BUS_HEIGHT = 240;
-const TRUCK_HEIGHT = 190;
+const CAR_HEIGHT = 125;     // [v2.0.10] 새 차량 그림(위에서 본 모습) 비율에 맞춰 길이 조정 (170 → 125)
+const PLAYER_HEIGHT = 140;  // 내 차(곰 카트) — 이전엔 CAR_HEIGHT(170) 공용
+const BUS_HEIGHT = 170;     // 240 → 170
+const TRUCK_HEIGHT = 175;   // 190 → 175
 const ITEM_SIZE = 60;
+
+// ===== [v2.0.10] 그림 (차량·아이템·도로) — 불러오지 못하면 예전 도형/이모지로 그려요 =====
+const ART_BASE = '/data/gameplay/hoho-racing/game/';
+const ART_ITEM_BASE = '/data/gameplay/hoho-racing/poster/';
+const ART = {};
+(function() {
+  const list = {
+    'player': ART_BASE + 'player.webp',
+    'car-blue': ART_BASE + 'car-blue.webp',
+    'car-green': ART_BASE + 'car-green.webp',
+    'car-yellow': ART_BASE + 'car-yellow.webp',
+    'car-orange': ART_BASE + 'car-orange.webp',
+    'bus': ART_BASE + 'bus.webp',
+    'truck': ART_BASE + 'truck.webp',
+    'road': ART_BASE + 'road.webp',
+    'heart': ART_ITEM_BASE + 'heart.webp',
+    'shield': ART_ITEM_BASE + 'shield.webp',
+    'boost': ART_ITEM_BASE + 'bolt.webp'
+  };
+  Object.keys(list).forEach(function(k) {
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = list[k];
+    ART[k] = im;
+  });
+})();
+function artOK(name) {
+  const im = ART[name];
+  return !!(im && im.complete && im.naturalWidth > 0);
+}
+const CAR_ART_NAMES = ['car-blue', 'car-green', 'car-yellow', 'car-orange'];
+const ART_SCALE = 1.28;       // 그림(흰 스티커 테두리 포함) 폭 = 충돌 상자 폭 × 1.28
+// 그림 모양 그림자(한 번만 만들어 재사용)
+const _artShadow = {};
+function artShadow(name) {
+  if (_artShadow[name]) return _artShadow[name];
+  const im = ART[name];
+  const oc = document.createElement('canvas');
+  oc.width = im.naturalWidth; oc.height = im.naturalHeight;
+  const o = oc.getContext('2d');
+  o.drawImage(im, 0, 0);
+  o.globalCompositeOperation = 'source-in';
+  o.fillStyle = 'rgba(0,0,0,0.30)';
+  o.fillRect(0, 0, oc.width, oc.height);
+  _artShadow[name] = oc;
+  return oc;
+}
+// 도로 바닥(세로로 이어 붙이는 타일)
+let _roadPat = null;
+let roadScroll = 0;
+const ROAD_TILE_SCALE = 0.8;
 
 // [FIX] 모바일 등 화면이 좁을 때 차선(currentLanes)이 4~6개로 늘어나면
 // 차선 폭(lw = cW()/currentLanes)이 CAR_WIDTH(90)보다 작아지는 경우가 생김.
@@ -2020,6 +2074,12 @@ function GameObject(x, y, width, height, type, color) {
   this.vr = 0;
   this.rotation = 0;
   this.speedOffset = 0;
+  // [v2.0.10] 어떤 그림으로 그릴지 (일반 차는 4가지 색 중 무작위)
+  this.art = null;
+  if (type === 'player') this.art = 'player';
+  else if (type === 'car') this.art = CAR_ART_NAMES[Math.floor(Math.random() * CAR_ART_NAMES.length)];
+  else if (type === 'bus') this.art = 'bus';
+  else if (type === 'truck') this.art = 'truck';
   this.setSpeed();
 }
 
@@ -2068,7 +2128,25 @@ GameObject.prototype.draw = function() {
 
   ctx.rotate(this.rotation);
 
-  if (isVehicle) {
+  if (isVehicle && this.art && artOK(this.art)) {
+    // [v2.0.10] 그림으로 그리기 (충돌 상자는 그대로)
+    const im = ART[this.art];
+    const dw = this.width * ART_SCALE;
+    const dh = dw * im.naturalHeight / im.naturalWidth;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(artShadow(this.art), -dw / 2 + 5, -dh / 2 + 8, dw, dh);
+    if (this.type === 'player' && isFever) {
+      // 터보: 그림은 그대로 두고 무지개빛으로 번쩍이는 테두리 빛
+      ctx.shadowColor = getRainbowColor(frameCount, 1);
+      ctx.shadowBlur = 30;
+      ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+      ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'rgba(0,0,0,0)';
+    } else {
+      ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+    }
+  } else if (isVehicle) {
     ctx.fillStyle = 'rgba(0,0,0,0.2)';
     ctx.fillRect(-this.width/2 + 8, -this.height/2 + 8, this.width, this.height);
 
@@ -2107,7 +2185,7 @@ GameObject.prototype.draw = function() {
   } else {
     const pulse = Math.sin(frameCount * 0.15) * 5;
     ctx.beginPath();
-    ctx.fillStyle = 'rgba(255, 255, 200, 0.6)';
+    ctx.fillStyle = artOK(this.type) ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 255, 200, 0.6)';
     // [FIX] 기존 this.width/1.5 는 펄스가 최소일 때 반경이 아이콘 박스의
     // 대각선 절반(≈ width*0.707)보다 작아져서, 아이콘 모서리가 배경 원 밖으로
     // 삐져나와 보이는 구간이 있었음. 항상 아이콘을 넉넉히 감싸도록 비율 상향.
@@ -2116,7 +2194,14 @@ GameObject.prototype.draw = function() {
 
     const icons = { heart: '❤️', shield: '🛡️', boost: '⚡' };
     const emoji = icons[this.type];
-    if (emoji) {
+    if (emoji && artOK(this.type)) {
+      // [v2.0.10] 아이템 그림 (하트·방패·번개) — 이모지 대신
+      const im = ART[this.type];
+      const k = (this.width * 1.05 * (1 + Math.sin(frameCount * 0.15) * 0.04)) / Math.max(im.naturalWidth, im.naturalHeight);
+      const iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+    } else if (emoji) {
       // [FIX] 이모지를 항상 60x60으로 고정 그리다 보니, this.width/height가 60이 아닐 때
       // (예: 좁은 차선에 맞춰 아이템이 축소된 경우) 이모지가 배경 원보다 커져서
       // 밖으로 삐져나와 보이는 문제가 있었음. 실제 아이템 크기에 맞춰 그리도록 수정.
@@ -2413,17 +2498,38 @@ function checkCollisions() {
 
 function drawRoad() {
   const isFever = boostTimer > 0;
-  ctx.fillStyle = isFever ? '#111' : '#D1D9E0';
+  const hasArt = artOK('road');
+  roadScroll += currentSpeed;
 
-  ctx.fillRect(0, 0, cW(), cH());
+  if (hasArt) {
+    // [v2.0.10] 아스팔트 그림을 아래로 흐르게 (차선 점선은 그 위에 코드로 그림)
+    const im = ART['road'];
+    if (!_roadPat) _roadPat = ctx.createPattern(im, 'repeat');
+    const S = ROAD_TILE_SCALE;
+    const th = im.naturalHeight * S;
+    const off = roadScroll % th;
+    ctx.save();
+    ctx.translate(0, off);
+    ctx.scale(S, S);
+    ctx.fillStyle = _roadPat;
+    ctx.fillRect(0, -th / S, cW() / S + 2, (cH() + th) / S + 2);
+    ctx.restore();
+    if (isFever) {
+      ctx.fillStyle = 'rgba(8, 8, 20, 0.80)';
+      ctx.fillRect(0, 0, cW(), cH());
+    }
+  } else {
+    ctx.fillStyle = isFever ? '#111' : '#D1D9E0';
+    ctx.fillRect(0, 0, cW(), cH());
+  }
 
   // 커브가 거의 없을 때(직선 모드)는 단순하게 처리
   const lw = cW() / currentLanes;
   const hasCurve = currentCurveIntensity > 0.5;
 
-  ctx.strokeStyle = isFever ? getRainbowColor(frameCount, 0.5) : 'rgba(255,255,255,0.4)';
+  ctx.strokeStyle = isFever ? getRainbowColor(frameCount, 0.5) : (hasArt ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.4)');
   ctx.lineWidth = 4;
-  ctx.lineDashOffset = -frameCount * currentSpeed;
+  ctx.lineDashOffset = -roadScroll;
 
   if (!hasCurve) {
     // ── 직선: 모든 차선을 하나의 path로 묶어 stroke 1번 ──
@@ -2477,8 +2583,9 @@ function updateRoadMode() {
 
 function drawStatusIcons() {
   const isFever = boostTimer > 0;
-  const op = isFever ? 0.45 : 0.25;
-  const color = isFever ? '#FFF' : '#000';
+  const hasArt = artOK('road');
+  const op = isFever ? 0.45 : (hasArt ? 0.4 : 0.25);
+  const color = (isFever || hasArt) ? '#FFF' : '#000';
   ctx.save();
   ctx.translate(cW() / 2, 75);
   ctx.globalAlpha = op;
@@ -2637,12 +2744,27 @@ function update(timestamp) {
   if (hp !== _lastHp) { _heartStr = '❤️'.repeat(hp); _lastHp = hp; }
   const _scoreCur = Math.floor(score);
   if (_scoreCur !== _lastScore) { _lastScoreStr = _scoreCur.toLocaleString() + '점'; _lastScore = _scoreCur; }
-  ctx.fillStyle = isFever ? '#fff' : '#333';
+  const _hudArt = artOK('road');
+  ctx.fillStyle = (isFever || _hudArt) ? '#fff' : '#333';
   if (ctx._lastFont !== '32px Gamja Flower') { ctx.font = '32px Gamja Flower'; ctx._lastFont = '32px Gamja Flower'; }
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(_heartStr, 20, 32);
+  if (artOK('heart')) {
+    // [v2.0.10] 체력 칸을 하트 그림으로
+    const hi = ART['heart'];
+    const hh = 28, hw = hh * hi.naturalWidth / hi.naturalHeight;
+    ctx.imageSmoothingEnabled = true;
+    for (let i = 0; i < hp; i++) ctx.drawImage(hi, 18 + i * (hw + 4), 32 - hh / 2, hw, hh);
+  } else {
+    ctx.fillText(_heartStr, 20, 32);
+  }
   ctx.textAlign = 'right';
+  if (_hudArt) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(20,30,50,0.75)';
+    ctx.strokeText(_lastScoreStr, cW() - 20, 32);
+  }
   ctx.fillText(_lastScoreStr, cW() - 20, 32);
   ctx.textBaseline = 'alphabetic';
   drawStatusIcons();
@@ -2881,9 +3003,9 @@ function startGame() {
 
   player = new GameObject(
     (cW() - CAR_WIDTH) / 2,
-    cH() - CAR_HEIGHT - 40,
+    cH() - PLAYER_HEIGHT - 40,
     CAR_WIDTH,
-    CAR_HEIGHT,
+    PLAYER_HEIGHT,
     'player',
     colors.player
   );
@@ -3332,12 +3454,12 @@ if(document.readyState==='loading'){
 <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">제작사</span><p class="text-xl font-black text-slate-800">HOHO PLAY</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">엔진</span><p class="text-xl font-black text-slate-800">캔버스 / 자바스크립트</p></div>
-<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.9</p></div>
+<div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">버전</span><p class="text-xl font-black text-slate-800">2.0.10</p></div>
 <div><span class="text-slate-400 font-bold text-xs block mb-2 uppercase tracking-widest">이용 등급</span><p class="text-xl font-black text-emerald-500">전체 이용가</p></div>
 </div>
 <p class="text-sm text-slate-400 mt-6">hohoplay에서 직접 기획·제작·운영하는 웹게임입니다.</p>
 <section id="game-poster" aria-label="호호레이싱 소개 포스터" style="max-width:640px;margin:28px auto 0;border-radius:20px;overflow:hidden;background:#142a52;border:2px solid #142a52;box-shadow:0 12px 32px rgba(0,0,0,.25)"><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-1.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/01-title.webp" alt="호호레이싱 시작 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/02-play.webp" alt="차를 피하며 달리는 플레이 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/bear-drive.webp" alt="" aria-hidden="true" width="275" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:27%;height:34%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/pink.webp" alt="" aria-hidden="true" width="276" height="249" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:27%;height:34%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">도로 위 차들을 피해 오래 달리는 무료 웹 레이싱</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><h2 style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">좌우로만 움직여 질주!</h2></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-2.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/03-turbo-pickup.webp" alt="번개 아이템을 먹은 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/04-turbo-run.webp" alt="터보로 달리는 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/bear-cheer.webp" alt="" aria-hidden="true" width="272" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:27%;height:34%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/bolt.webp" alt="" aria-hidden="true" width="129" height="146" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:27%;height:28%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">번개를 먹으면 부딪혀도 안 다치고, 차 한 대당 2,000점</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">터보로 차를 날려 버려요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-3.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/07-heart.webp" alt="하트를 먹어 체력을 채우는 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/08-shield.webp" alt="방패를 먹은 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:25%;top:10%;height:55%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/bear-scared.webp" alt="" aria-hidden="true" width="276" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:27%;height:34%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/penguin.webp" alt="" aria-hidden="true" width="276" height="255" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:27%;height:34%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">하트는 체력 1칸 회복, 방패는 충돌을 한 번 막아 줘요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">하트와 방패로 버텨요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-4.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/09-lane4-bus.webp" alt="4차선과 버스가 나온 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:5%;top:8%;height:42%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/10-lane6.webp" alt="6차선 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;right:5%;top:32%;height:42%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/pink.webp" alt="" aria-hidden="true" width="276" height="249" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:14%;height:22%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/flags.webp" alt="" aria-hidden="true" width="226" height="145" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:72%;height:16%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">30,000점 4차선, 80,000점 5차선, 150,000점부터 6차선</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">차선이 점점 늘어나요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-5.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/05-lane5-truck.webp" alt="트럭 경고가 뜬 5차선 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:30%;top:8%;height:60%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/bear-scared.webp" alt="" aria-hidden="true" width="276" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:16%;height:24%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/bolt.webp" alt="" aria-hidden="true" width="129" height="146" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:14%;height:14%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">붉은 차선의 빨간 삼각형은 뒤에서 트럭이 온다는 신호예요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">트럭 경고를 놓치지 마세요!</p></div></div><div style="position:relative;container-type:inline-size;aspect-ratio:3/4;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-6.webp" alt="" aria-hidden="true" width="864" height="1152" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,48,112,0.1) 0%,rgba(24,48,112,0.0) 28%,rgba(24,48,112,0.26) 62%,rgba(24,48,112,0.7) 100%)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/06-gameover.webp" alt="레이스 종료 화면" width="800" height="600" loading="lazy" decoding="async" style="position:absolute;height:auto;object-fit:cover;aspect-ratio:16/10;border:2px solid #ff8fab;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.55);z-index:1;left:34%;top:8%;height:60%;aspect-ratio:560/751;width:auto;"><img src="/data/gameplay/hoho-racing/poster/bear-trophy.webp" alt="" aria-hidden="true" width="239" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:14%;height:30%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:absolute;left:4%;right:4%;bottom:5%;text-align:center;z-index:3"><p style="margin:0 0 1.2cqw;line-height:1.35;font-size:max(10px,2.9cqw);font-weight:600;color:#ffffff;text-shadow:0 2px 6px rgba(0,0,0,.9)">체력이 0이 되면 끝, 이니셜 3글자로 명예의 전당에 올라가요</p><div style="height:1px;margin:0 6% 1.4cqw;background:linear-gradient(90deg,transparent,#ff8fab,transparent)"></div><p style="margin:0;line-height:1.25;font-size:max(15px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95)">한 판 더, 최고 기록 도전!</p></div></div><div style="position:relative;container-type:inline-size;overflow:hidden;border-top:3px solid #142a52;background:#1d3a6b"><img src="/data/gameplay/hoho-racing/poster/bg-7.webp" alt="" aria-hidden="true" width="1344" height="756" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:rgba(24,48,112,.45)"></div><div style="position:absolute;left:3.5%;top:3.5%;z-index:3;font-size:max(10px,2.6cqw);font-weight:900;letter-spacing:.04em;line-height:1.3;color:#ffe27a;text-shadow:0 2px 6px rgba(0,0,0,.9)">HOHO PLAY · 호호레이싱</div><img src="/data/gameplay/hoho-racing/poster/bear-trophy.webp" alt="" aria-hidden="true" width="239" height="260" loading="lazy" decoding="async" style="position:absolute;left:1.5%;bottom:3%;height:22%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><img src="/data/gameplay/hoho-racing/poster/penguin.webp" alt="" aria-hidden="true" width="276" height="255" loading="lazy" decoding="async" style="position:absolute;right:1.5%;bottom:3%;height:18%;width:auto;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))"><div style="position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:2cqw;padding:10cqw 0 9cqw;text-align:center"><!-- POSTER_VIDEO_START: 영상은 이 칸 안에 유튜브 iframe으로 넣기 --><div id="poster-video" style="position:relative;z-index:3;width:70%;aspect-ratio:16/9;border:2px solid #ff8fab;border-radius:6px;background:#0b1410;box-shadow:0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:max(12px,3cqw);font-weight:700">▶ 플레이 영상 준비 중</div><!-- POSTER_VIDEO_END --><p style="margin:0;line-height:1.35;font-size:max(12px,3cqw);font-weight:600;color:#ffffff;position:relative;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.9)">로그인 없이 무료로 바로 시작</p><p style="margin:0;line-height:1.25;font-size:max(18px,5.2cqw);font-weight:900;color:#ffe27a;text-shadow:0 3px 8px rgba(0,0,0,.95);position:relative;z-index:3">지금 바로 플레이해 보세요!</p><div style="display:flex;gap:2cqw;flex-wrap:wrap;justify-content:center;position:relative;z-index:3"><a href="#play-game" style="display:inline-block;line-height:1.3;padding:max(9px,1.8cqw) max(18px,4cqw);border-radius:999px;background:#ffe27a;color:#14305f;font-size:max(13px,3cqw);font-weight:900;text-decoration:none">▶ 게임 시작</a></div></div></div></section>
-<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.9 · 2026-12-25</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">모바일(특히 아이폰)에서 랭킹 닉네임 칸에 한글이 입력되지 않던 문제를 고쳤어요. 이제 한글도 영문·숫자처럼 바로 입력돼요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.8 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 "TOP 10 오락실 랭킹"을 추가했어요. 한 판에서 얻은 점수가 높은 순서로 10위까지 모두가 함께 보고, 10위 안에 들면 닉네임(한글·영문·숫자 2~4글자)을 남길 수 있어요.</li><li style="margin:0 0 4px">이니셜 입력과 "명예의 전당" 목록을 없애고, 게임이 끝나면 바로 내 점수가 나오는 결과 창으로 바꿨어요. 대신 "랭킹 보기·등록" 버튼을 넣었고, 누르면 게임 아래 랭킹으로 바로 이동해요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-14</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 스토어 소개 이미지처럼 세로로 읽는 소개 포스터(카드 7장)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 설명·자주 묻는 질문을 공략 글로 옮겨 겹치는 내용을 없애고, 이 페이지는 소개·플레이 화면·조작법·만든 이유를 보여 주고 게임은 아래에서 하도록 정리했어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">페이지 맨 아래에 호호레이싱 공략 글로 가는 링크를 달았고, 다른 게임 목록 칸은 없앴어요.</li><li style="margin:0 0 4px">게임 제목 위의 "전체 리스트로 이동" 링크를 없앴어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 제목 줄을 호호타자RPG처럼 왼쪽에는 게임 이름, 오른쪽에는 분류·버전·조회수가 보이게 맞췄어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-09</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">브라우저 창 크기를 바꾸거나 모바일 주소창이 오르내린 뒤 왼쪽 위 하트와 오른쪽 위 점수가 아주 작게 보이던 문제를 고쳤어요.</li><li style="margin:0 0 4px">터보가 끝날 때 속도·좌우 이동·차 수가 갑자기 줄어 느려진 것처럼 느껴지던 부분을 고쳤어요. 끝나기 전 1.5초 동안 서서히 평소로 돌아오고, 2초 전부터 터보 막대가 깜빡여요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 A D, 모바일은 화면 좌우 절반 누르기)을 넣었어요.</li></ul></div>
+<div id="game-updates" style="margin-top:20px;padding-top:18px;border-top:1px solid #f1f5f9"><h3 style="font-size:15px;font-weight:900;color:#1e293b;margin:0 0 8px">🆕 업데이트 내용</h3><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.10 · 2026-12-28</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">내 차·일반 차·버스·트럭을 위에서 내려다본 귀여운 그림으로 바꿨어요. 내 차는 리본 곰 카트, 일반 차는 파랑·초록·노랑·주황 네 가지 색이에요. 터보 때는 내 차에 무지개 빛이 돌아요.</li><li style="margin:0 0 4px">하트·방패·번개 아이템과 왼쪽 위 체력 표시를 이모지 대신 그림으로 바꾸고, 도로 바닥도 아스팔트 그림이 아래로 흐르게 했어요. 점수 글자는 흰색 테두리 글씨로 읽기 쉽게 했어요.</li><li style="margin:0 0 4px">시작 화면의 레이싱카 이모지를 곰 카트 그림으로 바꿨어요.</li><li style="margin:0 0 4px">새 그림에 맞춰 차량의 길이를 조금 줄였어요(일반 차 170→125, 버스 240→170, 트럭 190→175). 규칙과 점수는 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.9 · 2026-12-25</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">모바일(특히 아이폰)에서 랭킹 닉네임 칸에 한글이 입력되지 않던 문제를 고쳤어요. 이제 한글도 영문·숫자처럼 바로 입력돼요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.8 · 2026-12-24</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 "TOP 10 오락실 랭킹"을 추가했어요. 한 판에서 얻은 점수가 높은 순서로 10위까지 모두가 함께 보고, 10위 안에 들면 닉네임(한글·영문·숫자 2~4글자)을 남길 수 있어요.</li><li style="margin:0 0 4px">이니셜 입력과 "명예의 전당" 목록을 없애고, 게임이 끝나면 바로 내 점수가 나오는 결과 창으로 바꿨어요. 대신 "랭킹 보기·등록" 버튼을 넣었고, 누르면 게임 아래 랭킹으로 바로 이동해요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.7 · 2026-12-18</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 제목 줄의 조회수 표시를 숨겼어요. 이 브라우저에서 센 방문 횟수라 실제 조회수와 달라서예요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 소개 박스 배경의 옅은 보라색 번짐 효과를 없애고 흰 배경으로 단순하게 했어요. 게임 규칙과 화면 구성은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.6 · 2026-12-14</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 아래에 스토어 소개 이미지처럼 세로로 읽는 소개 포스터(카드 7장)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.5 · 2026-12-12</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 설명·자주 묻는 질문을 공략 글로 옮겨 겹치는 내용을 없애고, 이 페이지는 소개·플레이 화면·조작법·만든 이유를 보여 주고 게임은 아래에서 하도록 정리했어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">페이지 맨 아래에 호호레이싱 공략 글로 가는 링크를 달았고, 다른 게임 목록 칸은 없앴어요.</li><li style="margin:0 0 4px">게임 제목 위의 "전체 리스트로 이동" 링크를 없앴어요. 게임 규칙과 화면은 그대로예요.</li><li style="margin:0 0 4px">게임 제목 줄을 호호타자RPG처럼 왼쪽에는 게임 이름, 오른쪽에는 분류·버전·조회수가 보이게 맞췄어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.4 · 2026-12-09</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">브라우저 창 크기를 바꾸거나 모바일 주소창이 오르내린 뒤 왼쪽 위 하트와 오른쪽 위 점수가 아주 작게 보이던 문제를 고쳤어요.</li><li style="margin:0 0 4px">터보가 끝날 때 속도·좌우 이동·차 수가 갑자기 줄어 느려진 것처럼 느껴지던 부분을 고쳤어요. 끝나기 전 1.5초 동안 서서히 평소로 돌아오고, 2초 전부터 터보 막대가 깜빡여요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.3 · 2026-12-05</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">게임 목록 이미지를 더 가벼운 형식(WebP)으로 바꿔 화면이 더 빨리 열려요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.2 · 2026-12-04</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">검색엔진이 게임 정보를 더 정확히 이해하도록 페이지 안내 정보(구조화 데이터)를 추가했어요. 게임 규칙과 화면은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.1 · 2026-12-03</p><ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">페이지 위쪽에 세부 항목 바로가기 목차를 넣고, 긴 문단을 나눠 읽기 편하게 정리했어요. 게임 규칙은 그대로예요.</li></ul><p style="font-size:13px;font-weight:800;color:#4f46e5;margin:0 0 6px">v2.0.0 · 2026-11-12</p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#475569;list-style:disc"><li style="margin:0 0 4px">시작 화면에 ‘📖 게임 방법 보기’를 추가했어요. 게임 안에서 조작법·시작하는 방법·알아두면 좋은 점을 3페이지로 볼 수 있고, ‘건너뛰기’로 바로 시작할 수도 있어요.</li><li style="margin:0 0 4px">시작 화면에 조작법 요약(← → 또는 A D, 모바일은 화면 좌우 절반 누르기)을 넣었어요.</li></ul></div>
                 </div>
             </div>
             <div id="guide-link" style="margin-top:1.5rem;background:radial-gradient(ellipse at top right,rgba(139,92,246,.35),transparent 55%),#1e1b4b;border-radius:2rem;padding:44px 32px;text-align:center;color:#fff">
