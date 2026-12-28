@@ -1841,7 +1841,7 @@ def style():
 body{font-family:'Noto Sans KR',sans-serif;background:#f8f9ff;color:#333;padding:16px}
 .wrap{max-width:720px;margin:auto}
 .hero{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-radius:18px;padding:36px 24px;text-align:center;margin-bottom:22px}
-.hero h2{font-size:26px;margin-bottom:8px}
+.hero h1{font-size:26px;margin-bottom:8px}
 .hero p{opacity:.85;font-size:15px}
 .card{background:#fff;border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
 .card p{font-size:15px;line-height:1.85;color:#444}
@@ -2515,12 +2515,7 @@ def build_quote_post(today_str):
     _a3 = (apply_ or "").strip() + f" 오늘 스스로에게 이런 질문을 던져 보세요. {_q1}"
 
     _faq_items = [(_q1_var, _a1), (_q2_var, _a2), (_q3_var, _a3)]
-    faq_html = (
-        '<div class="card"><h2 style="font-size:17px;color:#4c1d95;margin:0 0 10px">자주 묻는 질문</h2>' +
-        "".join(f'<h3 style="font-size:15px;color:#4c1d95;margin:14px 0 4px;line-height:1.5">Q. {_e(q)}</h3>'
-                f'<p style="font-size:14px;line-height:1.9;color:#374151;margin:0 0 8px;word-break:keep-all">{_e(a)}</p>'
-                for q, a in _faq_items if q and a.strip()) +
-        '</div>')
+    faq_html = ""   # [2026-12-28] 자주 묻는 질문 삭제
 
     content = f"""{style()}
 <style>
@@ -2576,7 +2571,7 @@ def build_quote_post(today_str):
 
     <!-- 헤더 -->
     <div class="qc-date">{today_str} · {category}</div>
-    <h2 class="qc-title">📖 오늘의 명언</h2>
+    <h1 class="qc-title">📖 오늘의 명언</h1>
     <p class="qc-sub">{author_ko}{("의 말로 전해지는 한 줄" if unsure else (("이" if (ord(author_ko[-1]) - 0xAC00) % 28 != 0 else "가") + " 오늘 당신에게 건네는 한 줄"))}</p>
     <div class="qc-rule">&middot; &middot; &middot;</div>
 
@@ -3441,7 +3436,7 @@ def build_zodiac_post(z, today_str):
     content = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h2>{z['emoji']} {z['kr']} 오늘의 운세</h2>
+    <h1>{z['emoji']} {z['kr']} 오늘의 운세</h1>
     <p>{today_sync} · {z['date']}</p>
     <div style="margin-top:10px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700">
@@ -3832,7 +3827,7 @@ def build_chinese_post(c, today_str):
     content = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#f59e0b,#92400e)">
-    <h2>{c['emoji']} {c['kr']} 오늘의 운세</h2>
+    <h1>{c['emoji']} {c['kr']} 오늘의 운세</h1>
     <p>{today_sync} · {', '.join(map(str, c['years']))}</p>
     <div style="margin-top:10px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:4px 14px;border-radius:20px;font-size:13px;font-weight:700">
@@ -4414,7 +4409,7 @@ def _t5_assemble(kind, ranked, stories, compact, period, subject, accent="#7c3ae
                          f"4위 {top[3][0]}, 5위 {top[4][0]} 순이며, 6~12위는 '한 박자 쉬어 가는 흐름'으로 짧게 정리했습니다.", "margin:0"))
     toc_links = [f'<a href="#{anchor(i)}">{_T5_MEDAL[i]} {nm}</a>' for i, (nm, *_r) in enumerate(top)]
     toc_links += [f'<a href="#t5-rest">6~12위 간단 정리</a>', '<a href="#t5-table">12개 전체 순위표</a>',
-                  '<a href="#t5-sum">한 번에 정리</a>', '<a href="#t5-faq">자주 묻는 질문</a>']
+                  '<a href="#t5-sum">한 번에 정리</a>']
     toc = _t5_box("📚 목차", f'<p style="margin:0;font-size:13px;line-height:2.3;word-break:keep-all">{" · ".join(toc_links)}</p>')
     # 2) 순위 기준 안내
     if kind == "week":
@@ -4474,16 +4469,8 @@ def _t5_assemble(kind, ranked, stories, compact, period, subject, accent="#7c3ae
     sumbox = (f'<div id="t5-sum">' + _t5_box("✅ 한 번에 정리 — TOP5",
               f'<ul style="margin:0 0 .6em 1.1em;padding:0;font-size:14px;line-height:1.9;color:#374151;word-break:keep-all">{li}</ul>'
               + _t5_p(f"6~12위도 {unit} 해 보면 좋은 일 한 가지씩만 챙기면 충분합니다. 순위는 재미로 보는 참고 지표이니 부담 없이 활용해 보시기 바랍니다.", "margin:0")) + '</div>')
-    # 7) FAQ
-    who = "별자리" if kind == "week" else "띠"
-    faqs = [
-        (f"순위는 어떻게 정했나요?", how.replace("<b>", "").replace("</b>", "").replace("&lsquo;", "'").replace("&rsquo;", "'")),
-        (f"순위가 낮으면 {unit} 운이 나쁜 건가요?", f"아닙니다. 순위는 하늘(또는 월지)과의 맞닿음 정도를 비교한 재미용 지표일 뿐, {unit} 일이 잘 풀리고 안 풀리고를 단정하지 않습니다. 6~12위는 서두르지 않고 속도를 조절하기 좋은 흐름으로 읽으시면 됩니다."),
-        (f"내 {who}는 어디서 찾나요?", f"위의 '12개 전체 순위표'에서 {who} 이름을 누르면 해당 설명으로 바로 이동합니다. 1~5위는 상세 풀이, 6~12위는 간단 정리로 연결됩니다."),
-    ]
-    fq = "".join(f'<p style="margin:0 0 .3em;font-size:14px;font-weight:700;color:#4c1d95">Q. {q}</p>'
-                 f'{_t5_p("A. " + a)}' for q, a in faqs)
-    faq = f'<div id="t5-faq">' + _t5_box("❓ 자주 묻는 질문", fq, "#fff", "#e5e7eb", "#374151") + '</div>'
+    # 7) FAQ — [2026-12-28] 자주 묻는 질문 삭제
+    faq = ""
     return intro, "\n".join(secs) + rest_html + table + sumbox + faq
 
 
@@ -4782,7 +4769,7 @@ def build_zodiac_weekly_post(today_str, combine=False):
         content_html = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h2>📅 {z['emoji']} {z['kr']} 주간운세</h2>
+    <h1>📅 {z['emoji']} {z['kr']} 주간운세</h1>
     <p>{week_range} · {z['date']}</p>
     <div style="margin-top:8px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:3px 12px;border-radius:20px;font-size:12px">{signal}</div>
@@ -4853,7 +4840,7 @@ def build_zodiac_weekly_post(today_str, combine=False):
         content_c = f"""{style()}
 <div class="wrap">
   <div class="hero">
-    <h2>📅 12별자리 주간운세</h2>
+    <h1>📅 12별자리 주간운세</h1>
     <p>{week_range} · {week_label}</p>
   </div>
 
@@ -5210,7 +5197,7 @@ def build_chinese_monthly_post(today_str, combine=False):
         content_html = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)">
-    <h2>🌙 {c['emoji']} {c['kr']} 월간운세</h2>
+    <h1>🌙 {c['emoji']} {c['kr']} 월간운세</h1>
     <p>{month_str}</p>
     <div style="margin-top:8px;display:inline-block;background:rgba(255,255,255,0.2);
                 padding:3px 12px;border-radius:20px;font-size:12px">{headline[:25]}</div>
@@ -5318,7 +5305,7 @@ def build_chinese_monthly_post(today_str, combine=False):
         content_c = f"""{style()}
 <div class="wrap">
   <div class="hero" style="background:linear-gradient(135deg,#7c3aed,#4c1d95)">
-    <h2>🌙 12띠 월간운세</h2>
+    <h1>🌙 12띠 월간운세</h1>
     <p>{month_str}</p>
   </div>
 
@@ -5745,7 +5732,7 @@ def build_omnibus_post(today_str: str) -> tuple:
         return f"""
   <div class="novel-page" id="{card_id}">
     <div class="novel-date">{today_str} · {season}</div>
-    <h2 class="novel-title">🌙 별과띠가만나는시간</h2>
+    <h1 class="novel-title">🌙 별과띠가만나는시간</h1>
     <p class="novel-subtitle">오늘 하늘이 당신에게 건네는 이야기</p>
     <h2 class="novel-part">{part_label} · {part_name}</h2>
     <div class="novel-rule">&middot; &middot; &middot;</div>
@@ -6186,7 +6173,7 @@ def build_omnibus_weekly_post(today_str: str) -> tuple:
 
     # ── 목차(📚) ──
     toc_items = [(f"ow-top{p['rank']}", f"{p['rank']}위 {p['z']} × {p['c']}") for p in top5]
-    toc_items += [("ow-table", "12개 조합 전체 순위표"), ("ow-sum", "한 번에 정리"), ("ow-faq", "자주 묻는 질문")]
+    toc_items += [("ow-table", "12개 조합 전체 순위표"), ("ow-sum", "한 번에 정리")]
     toc_box = (
         '<div style="margin:0 0 1.6em;padding:12px 16px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px">'
         '<div style="font-weight:800;color:#312e81;font-size:14px;margin-bottom:4px">📚 목차</div>'
@@ -6230,22 +6217,8 @@ def build_omnibus_weekly_post(today_str: str) -> tuple:
         f'<p style="margin:0;line-height:1.8;color:#334155;font-size:14px;font-weight:700">결국 {week_range}의 조화 지수 1위는 '
         f'{t1["z"]} × {t1["c"]}({t1["sc"]["score"]}점)이고, 5위는 {top5[4]["sc"]["score"]}점입니다.</p></div>')
 
-    # ── FAQ(코드 작성 — 계산 방식·확인 방법만) ──
-    _faq = [
-        ("TOP5는 어떻게 정하나요?",
-         f"이번 주({week_range}) 별자리 12개와 띠 12개가 짝지어진 열두 조합마다 조화 지수를 계산하고, 점수가 높은 순서로 다섯 개를 골랐습니다. "
-         "점수는 별자리 4원소와 띠 기운의 관계에 그 주의 변동값을 더한 재미용 지표입니다."),
-        ("내 조합이 TOP5에 없으면 나쁜 한 주인가요?",
-         "아닙니다. 순위는 두 기운이 얼마나 어우러지는지를 상대적으로 비교한 값일 뿐입니다. "
-         "아래 12개 조합 순위표에서 내 조합을 찾아 보고, 관계 설명을 참고하시면 됩니다."),
-        ("내 별자리와 띠는 어떻게 확인하나요?",
-         "별자리는 양력 생일 기준이고, 띠는 태어난 해 기준입니다. 1~2월생은 설날을 기준으로 보는지 입춘을 기준으로 보는지에 따라 "
-         "띠가 달라질 수 있어, 평소 보던 기준을 그대로 쓰시면 됩니다."),
-    ]
-    faq_html = (
-        '<h2 id="ow-faq" style="font-size:15px;color:#4c1d95;margin:1.6em 0 .6em">자주 묻는 질문</h2>' +
-        "".join(f'<h3 style="font-size:14px;color:#4c1d95;margin:.9em 0 .2em">Q. {q}</h3>'
-                f'<p style="margin:0 0 .6em;font-size:14px;line-height:1.9;color:#374151">{a}</p>' for q, a in _faq))
+    # ── FAQ — [2026-12-28] 자주 묻는 질문 삭제 ──
+    faq_html = ""
 
     content_html = f"""{style()}
 <style>
@@ -6261,7 +6234,7 @@ def build_omnibus_weekly_post(today_str: str) -> tuple:
 <div class="wrap">
   <div class="novel-page">
     <div class="novel-date">{week_range} · {week_label} · {season}</div>
-    <h2 class="novel-title">🌙 별과띠가만나는시간 · 이번 주 TOP5</h2>
+    <h1 class="novel-title">🌙 별과띠가만나는시간 · 이번 주 TOP5</h1>
     <p class="novel-subtitle">이번 주 내 별자리와 내 띠, 두 기운이 가장 잘 어우러지는 조합</p>
     <div class="novel-rule">&middot; &middot; &middot;</div>
     <p class="novel-opening">{opening}</p>
@@ -6388,7 +6361,7 @@ def _story_card(card_id, icon_title, subtitle, part_label, part_name, today_str,
     return f"""
   <div class="novel-page" id="{card_id}">
     <div class="novel-date">{today_str} · {season}</div>
-    <h2 class="novel-title">{icon_title}</h2>
+    <h1 class="novel-title">{icon_title}</h1>
     <p class="novel-subtitle">{subtitle}</p>
     <h2 class="novel-part">{part_label} · {part_name}</h2>
     <div class="novel-rule">&middot; &middot; &middot;</div>
