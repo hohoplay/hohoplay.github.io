@@ -546,7 +546,7 @@
                 var h = HERO[g.id] || { c: 'bn-s1', e: '🎮', a: g.name, b: '지금 플레이' };
                 return '<div class="bn-slide bn-hero ' + h.c + '" aria-label="' + (i + 1) + ' / ' + total + '">'
                     + '<span class="bn-deco" aria-hidden="true">' + h.e + '</span>'
-                    + (g.img ? '<div class="bn-art" aria-hidden="true"><img src="' + g.img + '" alt="" loading="' + (i === 0 ? 'eager' : 'lazy') + '"></div>' : '')
+                    + (g.img ? '<div class="bn-art" aria-hidden="true"><img src="' + g.img + '" alt="' + g.name + ' 게임 화면" loading="' + (i === 0 ? 'eager' : 'lazy') + '"></div>' : '')
                     + '<div class="bn-txt">'
                     + '<span class="bn-tag">🔥 ' + g.genre + (pcOnly[g.id] ? ' · PC 전용' : '') + '</span>'
                     + '<h2 class="bn-title">' + h.a + '<br><em>' + h.b + '</em></h2>'
@@ -923,7 +923,7 @@
         function ytCardHtml(v, i) {
             var d = String(v.published || '').slice(5, 10).replace('-', '.');
             return '<button type="button" class="bn-yt-card' + (v.short ? '' : ' is-wide') + '" data-i="' + i + '" aria-label="' + ytEsc(v.title) + ' 재생">'
-                + '<img src="' + ytThumb(v.id) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg\'">'
+                + '<img src="' + ytThumb(v.id) + '" alt="' + ytEsc(v.title) + ' 영상 썸네일" loading="lazy" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg\'">'
                 + '<span class="bn-yt-play" aria-hidden="true">▶</span>'
                 + '<span class="bn-yt-cap"><span class="bn-yt-t">' + ytEsc(v.title) + '</span><span class="bn-yt-d">' + (v.short ? 'SHORTS · ' : '') + d + '</span></span></button>';
         }
