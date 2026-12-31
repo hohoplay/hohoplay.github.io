@@ -1208,7 +1208,7 @@
         @keyframes hero-rf { 0%, 17% { opacity: 1; } 17.1%, 100% { opacity: 0; } }
         @keyframes hero-idle { from { transform: scale(1,1); } to { transform: scale(1.015,1.035); } }
         @keyframes hero-run { 0% { transform: translateY(-1px) rotate(1deg) scale(1,1); } 25% { transform: translateY(2px) rotate(2deg) scale(1.04,.96); } 75% { transform: translateY(-7px) rotate(-2deg) scale(.97,1.04); } 100% { transform: translateY(-1px) rotate(1deg) scale(1,1); } }
-        @keyframes hero-shoot { 0% { transform: translateX(0) scale(1); } 22% { transform: translateX(-9px) scale(.93,1.07); } 55% { transform: translateX(2px) scale(1.03,.98); } 100% { transform: translateX(0) scale(1); } }
+        @keyframes hero-shoot { 0% { transform: translateX(0) scale(1); } 22% { transform: translateX(-3px) scale(.97,1.03); } 55% { transform: translateX(1px) scale(1.01,.995); } 100% { transform: translateX(0) scale(1); } }
         /* 쏘기 3단계: 당기기(처음 0.15초) → 조준 유지 → 발사 순간(0.13초) */
         .archer.shooting.draw0:not(.hurt):not(.cheering) .hi-a-aim { display: none; }
         .archer.shooting.draw0:not(.hurt):not(.cheering) .hi-a-draw { display: block; }
@@ -2482,8 +2482,8 @@
     }
     // 몬스터 쪽으로 몸을 살짝 기울임 (바라보는 방향 기준)
     function heroTiltTo(angleRad) {
-        const deg = Math.atan2(Math.sin(angleRad), Math.abs(Math.cos(angleRad))) * 180 / Math.PI * 0.3;
-        const t = Math.max(-14, Math.min(14, deg)) * (playerSprite.classList.contains('face-l') ? -1 : 1);
+        const deg = Math.atan2(Math.sin(angleRad), Math.abs(Math.cos(angleRad))) * 180 / Math.PI * 0.15;
+        const t = Math.max(-7, Math.min(7, deg)) * (playerSprite.classList.contains('face-l') ? -1 : 1);
         playerSprite.style.setProperty('--tilt', t.toFixed(1) + 'deg');
     }
     // 타자를 칠 때(첫 글자부터) 입력한 글자로 시작하는 가장 가까운 몬스터 쪽을 바라봄
@@ -3225,8 +3225,8 @@
 
         const angleRad = Math.atan2(targetScreenY - playerY, targetScreenX - playerX);
         setHeroFace(Math.cos(angleRad) < -0.05); heroPose('shooting', playerSprite.classList.contains('walking') ? 250 : 700); _heroFiredAt = Date.now(); heroRelease();
-        const recoilX = -Math.cos(angleRad) * 12;
-        const recoilY = -Math.sin(angleRad) * 12;
+        const recoilX = -Math.cos(angleRad) * 5;
+        const recoilY = -Math.sin(angleRad) * 5;
         playerFixed.style.transform = `translate(calc(-50% + ${recoilX}px), calc(-50% + ${recoilY}px))`;
         setTimeout(() => {
             playerFixed.style.transform = `translate(-50%, -50%)`;
