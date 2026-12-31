@@ -29,7 +29,7 @@ TARGETS = ['contact/index.html', 'festival/list.html']
 
 # index.html 메뉴의 navigateTo('x') / mobileNav('x') 는 실제 주소로 바꿔서 쓴다
 PAGE_URL = {'blog': '/blog/', 'partner': '/partner/', 'terms': '/terms/', 'privacy': '/privacy/',
-            'copyright': '/copyright/', 'guide': '/guide/', 'about': '/about/', 'index': '/game/', 'fortune': '/fortune/'}
+            'copyright': '/copyright/', 'guide': '/blog/#faq', 'about': '/about/', 'index': '/game/', 'fortune': '/fortune/'}
 
 
 def _item_href(line):

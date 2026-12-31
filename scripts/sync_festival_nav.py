@@ -41,7 +41,7 @@ from sync_site_nav import ensure_boot  # noqa: E402  [ADD] 2026-12-24 상단 메
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = 'index.html'
-PAGE_URL = {'index': '/game/', 'about': '/about/', 'fortune': '/fortune/', 'guide': '/guide/', 'blog': '/blog/',
+PAGE_URL = {'index': '/game/', 'about': '/about/', 'fortune': '/fortune/', 'guide': '/blog/#faq', 'blog': '/blog/',
             'terms': '/terms/', 'privacy': '/privacy/', 'copyright': '/copyright/', 'partner': '/partner/'}
 SEARCH_URL = '/#sb-wrap'
 SHOW_SEARCH = False   # True 로 바꾸면 🔍 돋보기를 festival 5개 페이지 헤더에 다시 넣는다(기본: 넣지 않음)

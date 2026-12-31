@@ -2105,10 +2105,10 @@
         }
 
         // [ADD] 2026-12-14: 고객센터 = 공지·업데이트(기존 커뮤니티) + FAQ + 제휴·문의 를 한 페이지의 탭으로 합침.
-        //   FAQ 는 /guide/ 의 <main>, 제휴·문의는 /partner.html 의 <main> 을 그대로 불러와 보여준다(원본 페이지는 그대로 유지).
+        //   FAQ 는 이 페이지 안에 들어 있고(2026-12 이전 /guide/ 는 폐지), 제휴·문의는 /partner.html 의 <main> 을 그대로 불러와 보여준다.
         //   주소: /blog/ (공지) · /blog/#faq · /blog/#partner  (?tab=faq 도 같은 뜻)
-        const CS_TABS = { faq: { box: 'cs-faq', src: '/guide/', label: 'FAQ' }, partner: { box: 'cs-partner', src: '/partner.html', label: '제휴·문의' } };
-        const CS_FALLBACK = { faq: '/guide/', partner: '/partner/' };
+        const CS_TABS = { faq: { box: 'cs-faq', src: '/blog/', label: 'FAQ' }, partner: { box: 'cs-partner', src: '/partner.html', label: '제휴·문의' } };
+        const CS_FALLBACK = { faq: '/blog/#faq', partner: '/partner/' };
         async function csLoadPanel(name) {
             const cfg = CS_TABS[name]; const box = document.getElementById(cfg.box);
             if (!box || box.getAttribute('data-loaded')) return;
@@ -2153,7 +2153,7 @@
         }
         // 페이지가 열릴 때의 주소를 미리 기억한다(navigateTo('blog')가 주소의 # 를 지우기 때문).
         const CS_INIT = (location.hash || '').replace('#', '') || new URLSearchParams(location.search).get('tab') || 'notice';
-        // FAQ 위쪽 칩(게임·미니게임 / 익명투표 …) 이동: 주소를 바꾸지 않고 그 자리로 스크롤만 한다(/guide/ 의 동작을 그대로 옮김).
+        // FAQ 위쪽 칩(게임·미니게임 / 익명투표 …) 이동: 주소를 바꾸지 않고 그 자리로 스크롤만 한다(예전 /guide/ 의 동작을 그대로 옮김).
         function faqMark(id) {
             var tabs = document.querySelectorAll('#cs-faq [data-faq-tab]');
             var bar = document.querySelector('#cs-faq .faq-bar-in');
@@ -2280,7 +2280,6 @@
             if (a) {
                 const h = a.getAttribute('href');
                 if (h === '/partner/' || h === '/partner') { e.preventDefault(); csGo('partner'); }
-                else if (h === '/guide/' || h === '/guide') { e.preventDefault(); csGo('faq'); }
                 else if (h === '/blog/') { e.preventDefault(); csGo('notice'); }
             }
         });
