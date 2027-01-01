@@ -54,6 +54,7 @@
 const WORKER = 'https://old-rain-16f7.lyh0929mm.workers.dev';
 function $(id) { return document.getElementById(id); }
 function say(t, cls) { const m = $('msg'); m.className = cls || ''; m.textContent = t; }
+// 매거진 글 맨 위 "작성: … · 최초 발행 · 수정 …" 줄은 첫 문장으로 뽑지 않는다.
 function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
 
 async function getJson(url) {
@@ -79,7 +80,7 @@ function analyze(html) {
       h2.push(text);
       return;
     }
-    if (tag === 'P' && !firstP && !/^[-–—=_*\s]+$/.test(text) && !/^HOHO\s*PLAY\s*[·|]/i.test(text) && text.length > 30) {
+    if (tag === 'P' && !firstP && !/^작성\s*[:：]/.test(text) && !/^[-–—=_*\s]+$/.test(text) && !/^HOHO\s*PLAY\s*[·|]/i.test(text) && text.length > 30) {
       firstP = text;
     }
     if (!inFaq) return;
