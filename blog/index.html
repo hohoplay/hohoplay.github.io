@@ -18,7 +18,13 @@
          구글이 렌더링하는 타이밍과 안 맞을 수 있어서, 머리말에서 location.search만 보고
          바로(동기적으로) noindex를 박아 넣는다. -->
     <script>
-      if (/[?&]board=/.test(location.search)) {
+      // [FIX] 2027-01-01: 옛 주소 /blog/?board=magazine 은 고객센터 틀 안에 최신 매거진 글 1편만
+      // 띄우면서 주소창만 /blog/magazine/ 으로 바꿔, 진짜 매거진 목록과 다른 화면이 보였다.
+      // 화면을 그리기 전에 진짜 목록 페이지로 이동시킨다(글 번호 post= 가 있으면 기존 동작 유지).
+      var _bq = new URLSearchParams(location.search), _bb = _bq.get('board');
+      if ((_bb === 'magazine' || _bb === '호호 매거진') && !_bq.get('post')) {
+        location.replace('/blog/magazine/');
+      } else if (/[?&]board=/.test(location.search)) {
         document.write('<meta name="robots" content="noindex, follow">');
       }
     </script>
