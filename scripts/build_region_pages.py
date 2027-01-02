@@ -133,17 +133,37 @@ def excerpt(text, limit_one=0):
     return out if len(out) <= INTRO_MAX else out[:INTRO_TARGET].rstrip() + '…'
 
 
+_SP_RE = re.compile(r'<div class="detail-label">주최/주관</div><div class="detail-value">(.*?)</div>', re.S)
+
+
+def _organizers(page):
+    """상세 페이지의 '주최/주관' 칸에서 주최 기관 이름만 뽑는다(없거나 '정보 없음'이면 빈 목록). 없는 정보는 지어내지 않는다."""
+    m = _SP_RE.search(page)
+    if not m:
+        return []
+    raw = html.unescape(re.sub(r'<[^>]+>', ' ', m.group(1)))
+    out = []
+    for part in raw.split(' / '):
+        name = re.sub(r'\s+', ' ', part).strip()
+        if name and name != '정보 없음' and name not in out and len(name) <= 60:
+            out.append(name)
+    return out[:3]
+
+
 def attach_intros(root, items):
     for it in items:
         it['intro'] = ''
+        it['organizers'] = []
         path = os.path.join(root, 'festival', 'detail', it['id'] + '.html')
         try:
             with open(path, encoding='utf-8') as fp:
-                m = _OV_RE.search(fp.read())
+                page = fp.read()
         except OSError:
             continue
+        m = _OV_RE.search(page)
         if m:
             it['intro'] = excerpt(m.group(1), INTRO_LONG_MAX if it['long'] else 0)
+        it['organizers'] = _organizers(page)
 
 def load_raw(root):
     with open(os.path.join(root, DATA_REL), encoding='utf-8') as fp:
@@ -394,6 +414,12 @@ def jsonld(rg, items, today, url):
             ev['image'] = [it['img']]
         if it['fee'] == 'free':
             ev['isAccessibleForFree'] = True
+            ev['offers'] = {'@type': 'Offer', 'url': '%s/festival/detail/%s.html' % (DOMAIN, it['id']), 'price': '0',
+                            'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock'}
+        orgs = it.get('organizers') or []
+        if orgs:
+            org = [{'@type': 'Organization', 'name': n} for n in orgs]
+            ev['organizer'] = org[0] if len(org) == 1 else org
         els.append({'@type': 'ListItem', 'position': i, 'item': ev})
     data = {'@context': 'https://schema.org', '@type': 'ItemList', 'name': '%s 축제 (%d년 %d월 %d일 기준)' % (rg['name'], today.year, today.month, today.day),
             'url': url, 'numberOfItems': len(els), 'itemListElement': els}
